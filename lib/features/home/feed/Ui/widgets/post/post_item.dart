@@ -1,19 +1,15 @@
-// ignore_for_file: use_build_context_synchronously, deprecated_member_use
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:riff/core/networks/api_result.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
 import 'package:riff/core/social/post_source_link.dart';
 import 'package:riff/core/social/social_platform.dart';
 import 'package:riff/core/social/social_platform_labels.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/core/helpers/spacing.dart';
 import 'package:riff/core/di/dependency_injection.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
-import 'package:riff/features/home/feed/data/models/comment.dart';
 import 'package:riff/features/home/feed/Ui/widgets/comments/comment_sheet.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_header.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_content.dart';
@@ -25,10 +21,8 @@ import 'package:riff/features/home/feed/Ui/post_detail_screen.dart';
 import 'package:riff/features/home/follow/UI/follow_list_screen.dart';
 import 'package:riff/core/routing/animated_page_route.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
-import 'package:riff/features/home/feed/Ui/widgets/feed/lottie_loader.dart';
 import 'package:riff/features/home/reels/ui/reels_screen.dart';
 import 'package:riff/features/home/feed/logic/cubit/posts/post_cubit.dart';
-import 'package:riff/features/home/feed/logic/cubit/comments/comment_cubit.dart';
 import 'package:riff/features/home/feed/logic/view_tracker.dart';
 import 'package:riff/generated/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,7 +31,15 @@ class PostItem extends StatefulWidget {
   final Post post;
   final bool disableTap;
 
-  const PostItem({super.key, required this.post, this.disableTap = false});
+  /// A line above the author, such as why the post is here.
+  final String? label;
+
+  const PostItem({
+    super.key,
+    required this.post,
+    this.disableTap = false,
+    this.label,
+  });
 
   @override
   State<PostItem> createState() => _PostItemState();
@@ -134,98 +136,19 @@ class _PostItemState extends State<PostItem>
         // Fires from an async failure, so the row may be gone — `onRevert`
         // directly above already guards for the same reason.
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: ColorManager.primaryBlack,
-            content: Text(
-              error,
-              style: TextStyles.font12Medium.copyWith(
-                color: Theme.of(context).dividerColor,
-              ),
-            ),
-          ),
-        );
+        showRiffSnack(context, S.of(context).failedToLikePost);
       },
     );
   }
 
-  void _openComments(String postId) async {
-    final commentCubit = getIt<CommentCubit>();
-    // Resolved before the await: `context` is a getter over `_element!`, so it
-    // throws once this post scrolls out of the list and is disposed. The
-    // NavigatorState outlives the row, so the loading sheet still closes.
-    // Identical to the crash Sentry recorded in reel_item._openComments; this
-    // copy sits on the busiest screen in the app.
-    final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => SizedBox(
-        height: 220,
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context).dividerColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              S.of(context).commentsLabel,
-              style: TextStyles.font18Semibold,
-            ),
-            const Expanded(child: Center(child: LottieLoader())),
-          ],
-        ),
-      ),
-    );
-
-    final result = await commentCubit.getPostComments(postId);
-    navigator.pop();
-
-    // Everything past here touches `context` or this State; a disposed row has
-    // nothing left worth doing.
-    if (!mounted) return;
-
-    result.when(
-      success: (comments) {
-        setState(() => commentCount = comments.length);
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          builder: (_) => CommentsSheet(
-            comments: comments,
-            postId: postId,
-            initialCommentsCount: comments.length,
-            onCommentCreated: (Comment newComment) {
-              // The sheet outlives the row: it stays open while the feed
-              // rebuilds underneath it.
-              if (mounted) setState(() => commentCount++);
-            },
-          ),
-        );
-      },
-      failure: (_) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(S.of(context).failedToLoadComments)),
-        );
-      },
-    );
-  }
+  void _openComments() => showComments(
+    context,
+    postId: widget.post.id.toString(),
+    // The sheet outlives this row when the feed rebuilds underneath it.
+    onCountChanged: (count) {
+      if (mounted) setState(() => commentCount = count);
+    },
+  );
 
   /// Opens the list of people who liked [post].
   void _openLikers(Post post) {
@@ -240,29 +163,24 @@ class _PostItemState extends State<PostItem>
     );
   }
 
-  void _sharePost() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ShareSheet(
-        post: widget.post,
-        onShare: (caption) async {
-          await getIt<PostCubit>().sharePost(widget.post, caption: caption);
-          if (mounted) {
-            Navigator.pop(context);
-            setState(() => shareCount++);
-          }
-        },
-      ),
-    );
-  }
+  void _sharePost() => showShareSheet(
+    context,
+    post: widget.post,
+    onShared: () {
+      if (mounted) setState(() => shareCount++);
+    },
+  );
+
+  void _openPost(Post post) => Navigator.push(
+    context,
+    FadeSlidePageRoute(
+      page: withHomeCubit(context, PostDetailScreen(post: post)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
-    final shadowColor = isDark ? Colors.transparent : Colors.black.withOpacity(0.05);
+    final p = RiffPalette.of(context);
     final post = widget.post;
     // Not just the share-sheet columns: a link pasted into the composer never
     // wrote them, so those posts had no affordance at all. See
@@ -273,141 +191,106 @@ class _PostItemState extends State<PostItem>
       content: post.content,
     );
 
-    return Container(
-      margin: EdgeInsets.symmetric(vertical: 6.h),
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(18.r),
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor,
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border(bottom: BorderSide(color: p.line)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Tappable zone (opens post detail) ───────────────────────
           GestureDetector(
-            onTap: widget.disableTap ? null : () {
-              HomeCubit? homeCubit;
-              try { homeCubit = context.read<HomeCubit>(); } catch (_) {}
-              Navigator.push(
-                context,
-                FadeSlidePageRoute(
-                  page: homeCubit != null
-                      ? BlocProvider.value(
-                          value: homeCubit,
-                          child: PostDetailScreen(post: post),
-                        )
-                      : PostDetailScreen(post: post),
-                ),
-              );
-            },
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.disableTap ? null : () => _openPost(post),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header
-                Padding(
-                  padding: EdgeInsets.fromLTRB(14.w, 14.h, 8.w, 10.h),
-                  child: PostHeader(post: post, onMoreTapped: () {}),
-                ),
-
-                // Shared original post card
-                if (post.originalPost != null)
-                  SharedPostCard(
-                    originalPost: post.originalPost!,
-                    onTap: () {
-                      HomeCubit? homeCubit;
-                      try { homeCubit = context.read<HomeCubit>(); } catch (_) {}
-                      Navigator.push(
-                        context,
-                        FadeSlidePageRoute(
-                          page: homeCubit != null
-                              ? BlocProvider.value(
-                                  value: homeCubit,
-                                  child: PostDetailScreen(post: post.originalPost!),
-                                )
-                              : PostDetailScreen(post: post.originalPost!),
+                if (widget.label != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+                    child: Row(
+                      children: [
+                        RiffIcon(
+                          RiffIcons.flash,
+                          size: 16.r,
+                          color: p.accentText,
                         ),
-                      );
-                    },
-                  )
-                // The original was deleted; the share stays, quoting nothing.
-                else if (post.originalPostDeleted == true)
-                  const UnavailablePostCard(),
-
-                // Content + images
+                        SizedBox(width: 6.w),
+                        Expanded(
+                          child: Text(
+                            widget.label!,
+                            style: RiffText.s13.copyWith(color: p.accentText),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14.w),
-                  child: PostContent(
-                    post: post,
-                    onImageDoubleTap: _toggleLike,
-                    showHeartAnimation: showHeart,
-                    heartAnimation: _scaleAnimation,
-                    onVideoTap: (_) => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        fullscreenDialog: true,
-                        builder: (_) => ReelsScreen(initialPost: post),
-                      ),
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    16.w,
+                    12.h,
+                    4.w,
+                    10.h,
+                  ),
+                  child: PostHeader(post: post),
+                ),
+                PostContent(
+                  post: post,
+                  onDoubleTap: _toggleLike,
+                  heart: showHeart ? _scaleAnimation : null,
+                  onVideoTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      fullscreenDialog: true,
+                      builder: (_) => ReelsScreen(initialPost: post),
                     ),
                   ),
                 ),
-
-                // Divider + actions
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14.w),
-                  child: Column(children: [
-                    verticalSpace(12),
-                    Divider(height: 1, color: Theme.of(context).dividerColor),
-                    verticalSpace(10),
-                  ]),
-                ),
-                Padding(
-                  padding:
-                      EdgeInsets.fromLTRB(14.w, 0, 14.w, source != null ? 10.h : 14.h),
-                  child: PostActions(
-                    isLiked: isLiked,
-                    likeCount: likeCount,
-                    commentCount: commentCount,
-                    shareCount: shareCount,
-                    viewsCount: viewsCount,
-                    onLikeTap: _toggleLike,
-                    onLikeCountTap: () => _openLikers(post),
-                    onCommentTap: () => _openComments(post.id.toString()),
-                    onShareTap: _sharePost,
+                if (post.originalPost != null)
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    child: SharedPostCard(
+                      originalPost: post.originalPost!,
+                      onTap: () => _openPost(post.originalPost!),
+                    ),
+                  )
+                // The original was deleted; the share stays, quoting nothing.
+                else if (post.originalPostDeleted == true)
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    child: const UnavailablePostCard(),
                   ),
-                ),
               ],
             ),
           ),
-
-          // ── Platform play badge — outside the tap zone so it gets its own press ──
+          // Outside the area that opens the post, so it gets its own press.
           if (source != null)
-            Padding(
-              padding: EdgeInsets.fromLTRB(14.w, 0, 14.w, 14.h),
-              child: _PlatformPlayBadge(
-                platform: source.platform,
-                url: source.url,
-              ),
+            _SourceLink(platform: source.platform, url: source.url),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 14.h),
+            child: PostActions(
+              isLiked: isLiked,
+              likeCount: likeCount,
+              commentCount: commentCount,
+              shareCount: shareCount,
+              viewsCount: viewsCount,
+              onLikeTap: _toggleLike,
+              onLikeCountTap: () => _openLikers(post),
+              onCommentTap: _openComments,
+              onShareTap: _sharePost,
             ),
+          ),
         ],
       ),
     );
   }
 }
 
-// ── Platform play badge ───────────────────────────────────────────────────────
-
-class _PlatformPlayBadge extends StatelessWidget {
-  const _PlatformPlayBadge({required this.platform, required this.url});
+/// Opens the track or video this post links to, where it lives.
+class _SourceLink extends StatelessWidget {
+  const _SourceLink({required this.platform, required this.url});
 
   /// Null when the post carries a link from somewhere this build has no
-  /// branding for. The badge then reads "Open link" in the app's own grey
-  /// instead of borrowing whichever platform an if-chain happened to end on.
+  /// branding for. It then reads "Open link".
   final SocialPlatform? platform;
   final String url;
 
@@ -420,45 +303,44 @@ class _PlatformPlayBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
+    final p = RiffPalette.of(context);
     final brand = platform;
-
-    // Border keeps the brand colour on both themes; text and icon use the
-    // theme-safe variant, which is how TikTok's teal turns black on white.
-    final border = brand?.accent ?? ColorManager.lightGrey;
-    final foreground = brand?.accentOn(brightness) ?? ColorManager.normalGrey;
-
-    return GestureDetector(
-      onTap: _open,
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: foreground.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: border, width: 1),
-          boxShadow: brand == null
-              ? const []
-              : [
-                  BoxShadow(
-                    color: brand.accent.withValues(alpha: 0.2),
-                    blurRadius: 8,
-                    spreadRadius: 1,
+    return Semantics(
+      button: true,
+      child: Material(
+        color: p.surface,
+        child: InkWell(
+          onTap: _open,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 11.h),
+            child: Row(
+              children: [
+                Container(
+                  width: 34.r,
+                  height: 34.r,
+                  decoration: BoxDecoration(
+                    color: p.text,
+                    shape: BoxShape.circle,
                   ),
-                ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(brand?.icon ?? Icons.link_rounded, size: 20.r, color: foreground),
-            SizedBox(width: 8.w),
-            Text(
-              brand?.openLabel(context) ?? neutralLinkLabel(context),
-              style: TextStyles.font13SemiBold.copyWith(color: foreground),
+                  child: Center(
+                    child: RiffIcon(
+                      brand == null ? RiffIcons.link : RiffIcons.play,
+                      size: 17.r,
+                      color: p.background,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    brand?.openLabel(context) ?? neutralLinkLabel(context),
+                    style: RiffText.s14.copyWith(color: p.text),
+                  ),
+                ),
+                RiffIcon(RiffIcons.next, size: 18.r, color: p.muted),
+              ],
             ),
-            SizedBox(width: 6.w),
-            Icon(Icons.open_in_new_rounded, size: 14.r, color: foreground),
-          ],
+          ),
         ),
       ),
     );

@@ -28,62 +28,67 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m3(name) => "Send ${name} a message, a voice note or a track.";
 
-  static String m4(username) => "Type your username (${username}) to confirm";
+  static String m4(count) =>
+      "${Intl.plural(count, one: '1 like', other: '${count} likes')}";
 
-  static String m5(duration) => "Video, ${duration}";
+  static String m5(username) => "Type your username (${username}) to confirm";
 
-  static String m6(message) => "Error: ${message}";
+  static String m6(duration) => "Video, ${duration}";
 
-  static String m7(count) =>
+  static String m7(message) => "Error: ${message}";
+
+  static String m8(count) =>
       "${Intl.plural(count, one: '1 member', other: '${count} members')}";
 
-  static String m8(max) => "Maximum ${max} files allowed.";
+  static String m9(max) => "Maximum ${max} files allowed.";
 
-  static String m9(filterLabel) => "No posts in \"${filterLabel}\" yet";
-
-  static String m10(query) => "No results for \"${query}\"";
+  static String m10(filterLabel) => "No posts in \"${filterLabel}\" yet";
 
   static String m11(query) => "No results for \"${query}\"";
 
-  static String m12(time) => "Offline — saved ${time}";
+  static String m12(query) => "No results for \"${query}\"";
 
-  static String m13(platform) => "Play on ${platform}";
+  static String m13(time) => "Offline — saved ${time}";
 
-  static String m14(date) => "Last seen ${date}";
+  static String m14(n, total) => "${n} of ${total}";
 
-  static String m15(n) => "Last seen ${n}m ago";
+  static String m15(platform) => "Play on ${platform}";
 
-  static String m16(time) => "Last seen today at ${time}";
+  static String m16(date) => "Last seen ${date}";
 
-  static String m17(time) => "Last seen yesterday at ${time}";
+  static String m17(n) => "Last seen ${n}m ago";
 
-  static String m18(time) => "Recording, ${time}";
+  static String m18(time) => "Last seen today at ${time}";
 
-  static String m19(name) => "${name} follows you. Remove them too?";
+  static String m19(time) => "Last seen yesterday at ${time}";
 
-  static String m20(name) => "Replying to ${name}";
+  static String m20(time) => "Recording, ${time}";
 
-  static String m21(name) =>
+  static String m21(name) => "${name} follows you. Remove them too?";
+
+  static String m22(name) => "Replying to ${name}";
+
+  static String m23(name) =>
       "${name} wants to send you a message.\nThey can\'t see that you\'ve viewed this request.";
 
-  static String m22(seconds) => "You can ask for another code in ${seconds}s";
+  static String m24(seconds) => "You can ask for another code in ${seconds}s";
 
-  static String m23(count) => "${count} d ago";
+  static String m25(count) => "${count} d ago";
 
-  static String m24(count) => "${count} h ago";
+  static String m26(count) => "${count} h ago";
 
-  static String m25(count) => "${count} min ago";
+  static String m27(count) => "${count} min ago";
 
-  static String m26(platform) => "Sharing from ${platform}";
+  static String m28(platform) => "Sharing from ${platform}";
 
-  static String m27(reason) => "Sign-in failed: ${reason}";
+  static String m29(reason) => "Sign-in failed: ${reason}";
 
-  static String m28(username) =>
+  static String m30(username) =>
       "Are you sure you want to unblock @${username}?";
 
-  static String m29(username) => "@${username} has been blocked.";
+  static String m31(username) => "@${username} has been blocked.";
 
-  static String m30(platform) => "Watch on ${platform}";
+  static String m32(platform) => "Watch on ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -257,6 +262,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Comment cannot be empty",
     ),
     "commentDeleted": MessageLookupByLibrary.simpleMessage("Comment deleted"),
+    "commentLikes": m4,
+    "commentOptionsLabel": MessageLookupByLibrary.simpleMessage(
+      "Comment options",
+    ),
     "commentUpdated": MessageLookupByLibrary.simpleMessage("Comment updated"),
     "commentedOnYourPost": MessageLookupByLibrary.simpleMessage(
       "commented on your post.",
@@ -372,7 +381,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteAccountTitle": MessageLookupByLibrary.simpleMessage(
       "Delete account",
     ),
-    "deleteAccountUsernameLabel": m4,
+    "deleteAccountUsernameLabel": m5,
     "deleteAccountUsernameMismatch": MessageLookupByLibrary.simpleMessage(
       "That doesn\'t match your username",
     ),
@@ -492,6 +501,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "failedToDeletePost": MessageLookupByLibrary.simpleMessage(
       "Failed to delete post.",
     ),
+    "failedToLikePost": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t update your like. Try again.",
+    ),
     "failedToLoad": MessageLookupByLibrary.simpleMessage("Failed to load"),
     "failedToLoadComments": MessageLookupByLibrary.simpleMessage(
       "Failed to load comments",
@@ -501,6 +513,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "failedToSendComment": MessageLookupByLibrary.simpleMessage(
       "Failed to send comment",
+    ),
+    "failedToSharePost": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t share this post. Try again.",
     ),
     "failedToSubmit": MessageLookupByLibrary.simpleMessage(
       "Failed to submit. Please try again.",
@@ -536,6 +551,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "e.g. Dark mode for comments",
     ),
     "featureTitleLabel": MessageLookupByLibrary.simpleMessage("Feature title"),
+    "feedStartsHere": MessageLookupByLibrary.simpleMessage(
+      "Your feed starts here",
+    ),
     "feedTitle": MessageLookupByLibrary.simpleMessage("Feed"),
     "fileLabel": MessageLookupByLibrary.simpleMessage("File"),
     "findYourPeople": MessageLookupByLibrary.simpleMessage("Find your people"),
@@ -577,7 +595,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Allow photo access to pick from your gallery",
     ),
     "galleryPhotoItem": MessageLookupByLibrary.simpleMessage("Photo"),
-    "galleryVideoItem": m5,
+    "galleryVideoItem": m6,
     "gateBody": MessageLookupByLibrary.simpleMessage(
       "Riff keeps your account details, posts and messages so the app can work. We do not sell your personal data.",
     ),
@@ -619,7 +637,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "groupCreateFailed": MessageLookupByLibrary.simpleMessage(
       "Could not create the group.",
     ),
-    "groupCreationError": m6,
+    "groupCreationError": m7,
     "groupDescriptionHint": MessageLookupByLibrary.simpleMessage(
       "Description (optional)",
     ),
@@ -627,7 +645,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Description",
     ),
     "groupDetailsTitle": MessageLookupByLibrary.simpleMessage("Group Info"),
-    "groupMemberCount": m7,
+    "groupMemberCount": m8,
     "groupMemberRequired": MessageLookupByLibrary.simpleMessage(
       "Add at least one member",
     ),
@@ -715,7 +733,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "markAllReadFailed": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t mark notifications as read. Try again.",
     ),
-    "maximumFilesAllowed": m8,
+    "maximumFilesAllowed": m9,
     "mediaLabel": MessageLookupByLibrary.simpleMessage("Media"),
     "mediumSeverity": MessageLookupByLibrary.simpleMessage("Medium"),
     "messageBtn": MessageLookupByLibrary.simpleMessage("Message"),
@@ -775,14 +793,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "noNotificationsYet": MessageLookupByLibrary.simpleMessage(
       "No notifications yet",
     ),
-    "noPostsInCategory": m9,
+    "noPostsInCategory": m10,
     "noPostsLoaded": MessageLookupByLibrary.simpleMessage("No posts loaded"),
     "noPostsYet": MessageLookupByLibrary.simpleMessage("No posts yet"),
     "noReelsYet": MessageLookupByLibrary.simpleMessage(
       "No reels yet.\nPost a video to get started!",
     ),
-    "noResultsForQuery": m10,
-    "noResultsForQueryShort": m11,
+    "noResultsForQuery": m11,
+    "noResultsForQueryShort": m12,
     "noSuggestionsYet": MessageLookupByLibrary.simpleMessage(
       "No suggestions yet",
     ),
@@ -813,7 +831,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "offlineCachedNotice": MessageLookupByLibrary.simpleMessage(
       "Offline — showing content saved earlier",
     ),
-    "offlineCachedNoticeWithTime": m12,
+    "offlineCachedNoticeWithTime": m13,
     "offlineNothingSaved": MessageLookupByLibrary.simpleMessage(
       "You\'re offline and nothing was saved for this screen yet.",
     ),
@@ -877,6 +895,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "pauseRecording": MessageLookupByLibrary.simpleMessage("Pause recording"),
     "peopleSection": MessageLookupByLibrary.simpleMessage("People"),
+    "photoCounter": m14,
     "photoMode": MessageLookupByLibrary.simpleMessage("Photo"),
     "photoUploadFailed": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t upload your photo. Try again.",
@@ -884,7 +903,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "photoWontLoad": MessageLookupByLibrary.simpleMessage(
       "This photo won\'t load",
     ),
-    "playOnPlatform": m13,
+    "playOnPlatform": m15,
     "pleaseAddTitle": MessageLookupByLibrary.simpleMessage(
       "Please add a title",
     ),
@@ -915,6 +934,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pleaseSelectAReason": MessageLookupByLibrary.simpleMessage(
       "Please select a reason",
     ),
+    "popularPosts": MessageLookupByLibrary.simpleMessage("Popular posts"),
     "postBtn": MessageLookupByLibrary.simpleMessage("Post"),
     "postCreatedSuccessfully": MessageLookupByLibrary.simpleMessage(
       "Post created successfully!",
@@ -927,6 +947,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "postNotFoundDeleted": MessageLookupByLibrary.simpleMessage(
       "Post not found or was deleted.",
     ),
+    "postOptionsLabel": MessageLookupByLibrary.simpleMessage("Post options"),
     "postScreenTitle": MessageLookupByLibrary.simpleMessage("Post"),
     "postTextCopied": MessageLookupByLibrary.simpleMessage("Post text copied"),
     "postUnavailableReason": MessageLookupByLibrary.simpleMessage(
@@ -1000,13 +1021,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "ppSection9Title": MessageLookupByLibrary.simpleMessage(
       "9. Cookies & Local Storage",
     ),
-    "presenceLastSeenDate": m14,
+    "presenceLastSeenDate": m16,
     "presenceLastSeenJustNow": MessageLookupByLibrary.simpleMessage(
       "Last seen just now",
     ),
-    "presenceLastSeenMinutes": m15,
-    "presenceLastSeenTodayAt": m16,
-    "presenceLastSeenYesterdayAt": m17,
+    "presenceLastSeenMinutes": m17,
+    "presenceLastSeenTodayAt": m18,
+    "presenceLastSeenYesterdayAt": m19,
     "presenceOnline": MessageLookupByLibrary.simpleMessage("Online"),
     "privacyAppearance": MessageLookupByLibrary.simpleMessage(
       "Appearance & language",
@@ -1067,13 +1088,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "recordVoiceNote": MessageLookupByLibrary.simpleMessage(
       "Record a voice note",
     ),
-    "recordingElapsed": m18,
+    "recordingElapsed": m20,
     "recordingInProgress": MessageLookupByLibrary.simpleMessage("Recording…"),
     "recordingPaused": MessageLookupByLibrary.simpleMessage("Paused"),
     "reelsTitle": MessageLookupByLibrary.simpleMessage("Reels"),
     "releaseToStop": MessageLookupByLibrary.simpleMessage("Release to stop"),
     "removeBtn": MessageLookupByLibrary.simpleMessage("Remove"),
-    "removeFollowerBody": m19,
+    "removeFollowerBody": m21,
     "removeFollowerTitle": MessageLookupByLibrary.simpleMessage(
       "Remove Follower?",
     ),
@@ -1082,7 +1103,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "replyMessageOption": MessageLookupByLibrary.simpleMessage("Reply"),
     "replyToYou": MessageLookupByLibrary.simpleMessage("You"),
-    "replyingToLabel": m20,
+    "replyingToLabel": m22,
     "reportABugDrawer": MessageLookupByLibrary.simpleMessage("Report a Bug"),
     "reportABugTitle": MessageLookupByLibrary.simpleMessage("Report a Bug"),
     "reportCommentTitle": MessageLookupByLibrary.simpleMessage(
@@ -1098,7 +1119,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Request a Feature",
     ),
     "requestBtn": MessageLookupByLibrary.simpleMessage("Request"),
-    "requestInfoMessage": m21,
+    "requestInfoMessage": m23,
     "requestedBtn": MessageLookupByLibrary.simpleMessage("Requested"),
     "requestedToFollowYou": MessageLookupByLibrary.simpleMessage(
       "requested to follow you.",
@@ -1113,7 +1134,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resendCodeSent": MessageLookupByLibrary.simpleMessage(
       "We\'ve sent another code.",
     ),
-    "resendCodeWait": m22,
+    "resendCodeWait": m24,
     "resetPasswordBtn": MessageLookupByLibrary.simpleMessage("Reset Password"),
     "resetPasswordSubtitle": MessageLookupByLibrary.simpleMessage(
       "Set the new password for your account so you can login and access all the features.",
@@ -1130,10 +1151,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "saveChangesBtn": MessageLookupByLibrary.simpleMessage("Save Changes"),
     "saveEditBtn": MessageLookupByLibrary.simpleMessage("Save"),
     "saveProfileBtn": MessageLookupByLibrary.simpleMessage("Save Changes"),
-    "savedDaysAgo": m23,
-    "savedHoursAgo": m24,
+    "savedDaysAgo": m25,
+    "savedHoursAgo": m26,
     "savedJustNow": MessageLookupByLibrary.simpleMessage("just now"),
-    "savedMinutesAgo": m25,
+    "savedMinutesAgo": m27,
     "savingBtn": MessageLookupByLibrary.simpleMessage("Saving…"),
     "searchConversationsHint": MessageLookupByLibrary.simpleMessage(
       "Search people and conversations…",
@@ -1147,6 +1168,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Try a different name.",
     ),
     "searchUsersHint": MessageLookupByLibrary.simpleMessage("Search users…"),
+    "seeLikes": MessageLookupByLibrary.simpleMessage("See who liked this"),
     "selectGenres": MessageLookupByLibrary.simpleMessage(
       "Select the genres you love.\nThis helps us find your people.",
     ),
@@ -1155,6 +1177,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Select the instruments you play.\nPick as many as you like.",
     ),
     "sendCodeBtn": MessageLookupByLibrary.simpleMessage("Send Code"),
+    "sendComment": MessageLookupByLibrary.simpleMessage("Send comment"),
     "sendMessage": MessageLookupByLibrary.simpleMessage("Send"),
     "sendUsAnEmail": MessageLookupByLibrary.simpleMessage("Send us an email"),
     "sendingFile": MessageLookupByLibrary.simpleMessage("Sending file…"),
@@ -1180,13 +1203,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareYourSound": MessageLookupByLibrary.simpleMessage(
       "Share your sound. Find your people.",
     ),
+    "sharedAPost": MessageLookupByLibrary.simpleMessage("Shared a post"),
     "sharedPost": MessageLookupByLibrary.simpleMessage("Shared post"),
-    "sharingFromPlatform": m26,
+    "sharingFromPlatform": m28,
     "shortSummaryOfBug": MessageLookupByLibrary.simpleMessage(
       "Short summary of the bug",
     ),
     "showPassword": MessageLookupByLibrary.simpleMessage("Show password"),
-    "signInFailedWithReason": m27,
+    "signInFailedWithReason": m29,
     "signingIn": MessageLookupByLibrary.simpleMessage("Signing in…"),
     "skipBtn": MessageLookupByLibrary.simpleMessage("Skip"),
     "skipForNow": MessageLookupByLibrary.simpleMessage("Skip for now"),
@@ -1267,11 +1291,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "thisFieldIsRequired": MessageLookupByLibrary.simpleMessage(
       "This field is required",
     ),
+    "trendingLabel": MessageLookupByLibrary.simpleMessage("Trending"),
     "tryAgainBtn": MessageLookupByLibrary.simpleMessage("Try Again"),
     "tryDifferentName": MessageLookupByLibrary.simpleMessage(
       "Try a different name\nor search term.",
     ),
-    "unblockBody": m28,
+    "unblockBody": m30,
     "unblockBtn": MessageLookupByLibrary.simpleMessage("Unblock"),
     "unblockFailed": MessageLookupByLibrary.simpleMessage(
       "Could not unblock this account. Try again.",
@@ -1281,7 +1306,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unknown": MessageLookupByLibrary.simpleMessage("Unknown"),
     "unlike": MessageLookupByLibrary.simpleMessage("Unlike"),
     "updateBtn": MessageLookupByLibrary.simpleMessage("Update"),
-    "userBlocked": m29,
+    "userBlocked": m31,
     "userName": MessageLookupByLibrary.simpleMessage("Username"),
     "usernameAvailable": MessageLookupByLibrary.simpleMessage(
       "Username is available",
@@ -1306,6 +1331,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "videoTooLarge": MessageLookupByLibrary.simpleMessage(
       "That video is too large to upload. Please choose a shorter clip.",
     ),
+    "viewsLabel": MessageLookupByLibrary.simpleMessage("Views"),
     "violenceOrDangerous": MessageLookupByLibrary.simpleMessage(
       "Violence or dangerous content",
     ),
@@ -1313,7 +1339,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("Pause"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("Play"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("Playback speed"),
-    "watchOnPlatform": m30,
+    "watchOnPlatform": m32,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage(
       "What do you listen to?",
     ),
@@ -1351,6 +1377,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "youLabel": MessageLookupByLibrary.simpleMessage("You"),
     "yourCaption": MessageLookupByLibrary.simpleMessage("Your caption"),
+    "yourComment": MessageLookupByLibrary.simpleMessage("Your comment"),
     "yourMusicSocialFeed": MessageLookupByLibrary.simpleMessage(
       "Your music social feed",
     ),

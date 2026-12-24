@@ -10,22 +10,25 @@ class DeletePostCubit extends Cubit<DeletePostState> {
 
   DeletePostCubit(this._deletePostRepo) : super(const DeletePostState.initial());
 
-  Future<void> deletePost(String postId) async {
+  /// Whether the server deleted it.
+  Future<bool> deletePost(String postId) async {
     emit(const DeletePostState.loading());
 
     final response = await _deletePostRepo.deletePost(postId);
 
-    response.when(
+    return response.when(
       success: (_) {
         // Tell every list holding this post to drop it — the feed, reels,
         // discover and the author's profile each own their own copy.
         PostEvents.notifyDeleted(postId);
         emit(const DeletePostState.success());
+        return true;
       },
       failure: (apiErrorModel) {
         debugPrint('DeletePostCubit - deletePost failure: ${apiErrorModel.errors.toString()}');
         // Post deletion failed
         emit(DeletePostState.failure(apiErrorModel));
+        return false;
       },
     );
   }

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:riff/features/commercial/data/models/ad.dart';
 import 'package:riff/features/commercial/data/repos/ad_repo.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/home/feed/Ui/widgets/post/post_media.dart';
 import 'package:riff/core/utils/media_url.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -43,99 +47,79 @@ class _AdCardState extends State<AdCard> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  bool _isVideo(String url) {
-    final lower = url.toLowerCase();
-    return lower.endsWith('.mp4') ||
-        lower.endsWith('.mov') ||
-        lower.endsWith('.webm');
-  }
-
-
   @override
   Widget build(BuildContext context) {
     final ad = widget.ad;
     final media = ad.media ?? [];
     final storeName = ad.storeManager?.storeName ?? S.of(context).sponsored;
-    final logoUrl = ad.storeManager?.storeLogo;
 
     final hasLink = ad.link != null && ad.link!.isNotEmpty;
 
-    return GestureDetector(
-      onTap: hasLink ? _openLink : null,
-
-      child: Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Header ──────────────────────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-            child: Row(
-              children: [
-                // Store avatar
-                CircleAvatar(
-                  radius: 18,
-                  backgroundImage: logoUrl != null
-                      ? CachedNetworkImageProvider(MediaUrl.resolveOrEmpty(logoUrl))
-                      : null,
-                  backgroundColor: Colors.grey.shade300,
-                  child: logoUrl == null
-                      ? Text(storeName[0].toUpperCase(),
-                          style: const TextStyle(fontWeight: FontWeight.bold))
-                      : null,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(storeName,
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 1),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade100,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          S.of(context).sponsored,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.blue,
-                            fontWeight: FontWeight.w600,
+    final p = RiffPalette.of(context);
+    return Semantics(
+      button: hasLink,
+      child: GestureDetector(
+        onTap: hasLink ? _openLink : null,
+        behavior: HitTestBehavior.opaque,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: p.line)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 10.h),
+                child: Row(
+                  children: [
+                    RiffAvatar(
+                      seed: storeName,
+                      imageUrl: ad.storeManager?.storeLogo,
+                      size: 42,
+                    ),
+                    SizedBox(width: 11.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            storeName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: RiffText.s15.copyWith(color: p.text),
                           ),
-                        ),
+                          SizedBox(height: 2.h),
+                          Text(
+                            S.of(context).sponsored,
+                            style: RiffText.s13.copyWith(color: p.muted),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                    if (hasLink)
+                      RiffIcon(RiffIcons.link, size: 20.r, color: p.muted),
+                  ],
+                ),
+              ),
+              if (ad.caption != null && ad.caption!.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+                  child: Text(
+                    ad.caption!,
+                    style: RiffText.s15.copyWith(color: p.text),
                   ),
                 ),
-              ],
-            ),
+              if (media.isNotEmpty)
+                _AdMedia(
+                  mediaUrls: media.map(MediaUrl.resolveOrEmpty).toList(),
+                  isVideo: isVideoUrl(media.first),
+                ),
+              if (media.isEmpty) SizedBox(height: 2.h),
+            ],
           ),
-
-          // ── Caption ─────────────────────────────────────────────────────────
-          if (ad.caption != null && ad.caption!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Text(ad.caption!),
-            ),
-
-          // ── Media ────────────────────────────────────────────────────────────
-          if (media.isNotEmpty)
-            _AdMedia(
-              mediaUrls: media.map(MediaUrl.resolveOrEmpty).toList(),
-              isVideo: _isVideo(media.first),
-            ),
-
-          const SizedBox(height: 8),
-        ],
+        ),
       ),
-    ));
+    );
   }
 }
 
@@ -161,22 +145,24 @@ class _AdMediaState extends State<_AdMedia> {
     if (widget.isVideo && widget.mediaUrls.isNotEmpty) {
       _controller =
           VideoPlayerController.networkUrl(
-            Uri.parse(
-              MediaUrl.videoStream(widget.mediaUrls.first) ??
-                  widget.mediaUrls.first,
-            ),
-          )
-            ..initialize().then((_) {
-              if (mounted) setState(() => _videoReady = true);
-              _controller!.setLooping(true);
-              _controller!.play();
-            }).catchError((Object error) {
-              // Without an onError this rejection escapes into the zone and is
-              // reported as a fatal crash. An ad that will not decode should
-              // simply not play.
-              debugPrint('AdCard: video will not play — $error');
-              if (mounted) setState(() => _videoReady = false);
-            });
+              Uri.parse(
+                MediaUrl.videoStream(widget.mediaUrls.first) ??
+                    widget.mediaUrls.first,
+              ),
+            )
+            ..initialize()
+                .then((_) {
+                  if (mounted) setState(() => _videoReady = true);
+                  _controller!.setLooping(true);
+                  _controller!.play();
+                })
+                .catchError((Object error) {
+                  // Without an onError this rejection escapes into the zone and is
+                  // reported as a fatal crash. An ad that will not decode should
+                  // simply not play.
+                  debugPrint('AdCard: video will not play — $error');
+                  if (mounted) setState(() => _videoReady = false);
+                });
     }
   }
 
@@ -192,7 +178,7 @@ class _AdMediaState extends State<_AdMedia> {
       if (!_videoReady) {
         return const AspectRatio(
           aspectRatio: 16 / 9,
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(child: RiffSpinner()),
         );
       }
       return AspectRatio(
@@ -217,20 +203,10 @@ class _AdMediaState extends State<_AdMedia> {
       );
     }
 
-    // Image(s) — show first only
-    return CachedNetworkImage(
-      imageUrl: widget.mediaUrls.first,
-      width: double.infinity,
-      fit: BoxFit.cover,
-      placeholder: (_, __) => Container(
-        height: 200,
-        color: Colors.grey.shade200,
-      ),
-      errorWidget: (_, __, ___) => Container(
-        height: 200,
-        color: Colors.grey.shade200,
-        child: const Icon(Icons.broken_image, color: Colors.grey),
-      ),
+    // Several photos show the first only.
+    return AspectRatio(
+      aspectRatio: 1.1,
+      child: PostMedia(widget.mediaUrls.first),
     );
   }
 }

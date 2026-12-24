@@ -1,12 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/themes/riff_palette.dart';
-import 'package:riff/core/utils/media_url.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/features/home/feed/Ui/widgets/post/post_media.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/generated/l10n.dart';
-import 'package:video_player/video_player.dart';
 
 /// 9800 → "9.8k", as every tile shows it.
 String compactCount(int n) {
@@ -22,7 +20,7 @@ String compactCount(int n) {
 
 /// A post in a grid: its first photo or video, or its words when it has
 /// neither.
-class PostTile extends StatefulWidget {
+class PostTile extends StatelessWidget {
   const PostTile({
     super.key,
     required this.post,
@@ -36,13 +34,6 @@ class PostTile extends StatefulWidget {
   /// Names the author in the corner instead of counting views.
   final bool showAuthor;
 
-  @override
-  State<PostTile> createState() => _PostTileState();
-}
-
-class _PostTileState extends State<PostTile> {
-  VideoPlayerController? _controller;
-
   /// The post's own media, or the media of the post it shares.
   static String? _mediaOf(Post post) {
     for (final list in [post.media, post.originalPost?.media]) {
@@ -53,61 +44,12 @@ class _PostTileState extends State<PostTile> {
     return null;
   }
 
-  static bool _isVideo(String url) {
-    final lower = url.toLowerCase();
-    return const ['.mp4', '.mov', '.webm', '.avi', '.mkv'].any(lower.endsWith);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadVideoFrame();
-  }
-
-  @override
-  void didUpdateWidget(covariant PostTile old) {
-    super.didUpdateWidget(old);
-    // A grid reuses a tile's State when its posts change underneath it.
-    if (_mediaOf(old.post) == _mediaOf(widget.post)) return;
-    _controller?.dispose();
-    _controller = null;
-    _loadVideoFrame();
-  }
-
-  Future<void> _loadVideoFrame() async {
-    final media = _mediaOf(widget.post);
-    if (media == null || !_isVideo(media)) return;
-    final url = MediaUrl.resolveOrEmpty(media);
-    final controller = VideoPlayerController.networkUrl(
-      Uri.parse(MediaUrl.videoStream(url) ?? url),
-    );
-    try {
-      await controller.initialize();
-      await controller.seekTo(Duration.zero);
-      if (mounted && _mediaOf(widget.post) == media) {
-        setState(() => _controller = controller);
-        return;
-      }
-    } catch (_) {
-      // The tile keeps its plain background and play mark.
-    }
-    controller.dispose();
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final p = RiffPalette.of(context);
-    final post = widget.post;
     final media = _mediaOf(post);
-    final isVideo = media != null && _isVideo(media);
+    final isVideo = media != null && isVideoUrl(media);
     final isShare = post.originalPost != null;
-    final corner = widget.showAuthor
+    final corner = showAuthor
         ? (post.author?.fullName ?? '')
         : (post.viewsCount ?? 0) > 0
         ? compactCount(post.viewsCount!)
@@ -120,33 +62,16 @@ class _PostTileState extends State<PostTile> {
         post.content,
       ].where((t) => t != null && t.isNotEmpty).join(', '),
       excludeSemantics: true,
-      onTap: widget.onTap,
+      onTap: onTap,
       child: GestureDetector(
-        onTap: widget.onTap,
+        onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: media == null
             ? _WithoutMedia(post: post, corner: corner)
             : Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (isVideo)
-                    _VideoFrame(controller: _controller)
-                  else
-                    CachedNetworkImage(
-                      imageUrl: MediaUrl.resolveOrEmpty(media),
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => ColoredBox(color: p.raised),
-                      errorWidget: (_, __, ___) => ColoredBox(
-                        color: p.surface,
-                        child: Center(
-                          child: RiffIcon(
-                            RiffIcons.image,
-                            size: 26.r,
-                            color: p.muted,
-                          ),
-                        ),
-                      ),
-                    ),
+                  PostMedia(media),
                   // Photos can be any colour, so text over them brings its own
                   // background.
                   if (corner.isNotEmpty)
@@ -208,31 +133,6 @@ class _Mark extends StatelessWidget {
   );
 }
 
-class _VideoFrame extends StatelessWidget {
-  const _VideoFrame({required this.controller});
-
-  final VideoPlayerController? controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final video = controller;
-    return ColoredBox(
-      color: RiffPalette.dark.surface,
-      child: video == null
-          ? null
-          : FittedBox(
-              fit: BoxFit.cover,
-              clipBehavior: Clip.hardEdge,
-              child: SizedBox(
-                width: video.value.size.width,
-                height: video.value.size.height,
-                child: VideoPlayer(video),
-              ),
-            ),
-    );
-  }
-}
-
 /// Words, a music link, or a share whose original is gone.
 class _WithoutMedia extends StatelessWidget {
   const _WithoutMedia({required this.post, required this.corner});
@@ -259,7 +159,9 @@ class _WithoutMedia extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: RiffIcon(RiffIcons.eyeOff, size: 24.r, color: p.muted)),
+          Center(
+            child: RiffIcon(RiffIcons.eyeOff, size: 24.r, color: p.muted),
+          ),
           SizedBox(height: 8.h),
           Flexible(
             child: Text(

@@ -32,6 +32,20 @@ class Comment {
     this.likesCount = 0,
   });
 
+  Comment copyWith({
+    String? content,
+    Author? author,
+    bool? isLiked,
+    int? likesCount,
+  }) => Comment(
+    id: id,
+    content: content ?? this.content,
+    author: author ?? this.author,
+    createdAt: createdAt,
+    isLiked: isLiked ?? this.isLiked,
+    likesCount: likesCount ?? this.likesCount,
+  );
+
   factory Comment.fromJson(Map<String, dynamic> json) =>
       _$CommentFromJson(json);
 

@@ -887,5 +887,42 @@
   "gateCloseApp": "Close App",
   "@gateCloseApp": {},
   "gateGoBack": "Go Back",
-  "@gateGoBack": {}
+  "@gateGoBack": {},
+  "feedStartsHere": "Your feed starts here",
+  "@feedStartsHere": {},
+  "popularPosts": "Popular posts",
+  "@popularPosts": {},
+  "trendingLabel": "Trending",
+  "@trendingLabel": {},
+  "sharedAPost": "Shared a post",
+  "@sharedAPost": {},
+  "failedToSharePost": "Couldn't share this post. Try again.",
+  "@failedToSharePost": {},
+  "failedToLikePost": "Couldn't update your like. Try again.",
+  "@failedToLikePost": {},
+  "yourComment": "Your comment",
+  "@yourComment": {},
+  "photoCounter": "{n} of {total}",
+  "@photoCounter": {
+    "placeholders": {
+      "n": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "seeLikes": "See who liked this",
+  "@seeLikes": {},
+  "viewsLabel": "Views",
+  "@viewsLabel": {},
+  "sendComment": "Send comment",
+  "@sendComment": {},
+  "postOptionsLabel": "Post options",
+  "@postOptionsLabel": {},
+  "commentOptionsLabel": "Comment options",
+  "@commentOptionsLabel": {},
+  "commentLikes": "{count, plural, =1{1 like} other{{count} likes}}",
+  "@commentLikes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  }
 }

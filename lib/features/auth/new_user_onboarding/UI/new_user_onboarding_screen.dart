@@ -11,7 +11,7 @@ import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/auth/new_user_onboarding/data/repos/suggested_users_repo.dart';
 import 'package:riff/features/auth/widgets/auth_parts.dart';
-import 'package:riff/features/home/follow/logic/cubit/follow_cubit.dart';
+import 'package:riff/features/home/follow/UI/widgets/follow_pill.dart';
 import 'package:riff/features/home/profile/logic/cubit/profile_cubit.dart';
 import 'package:riff/features/home/search/data/models/search_user.dart';
 import 'package:riff/generated/l10n.dart';
@@ -33,10 +33,6 @@ class _NewUserOnboardingScreenState extends State<NewUserOnboardingScreen> {
 
   List<SearchUser> _suggested = [];
   bool _loadingSuggested = true;
-
-  /// The follow state of each person tapped so far.
-  final _status = <String, String>{};
-  final _inProgress = <String>{};
 
   final ProfileCubit _profileCubit = getIt<ProfileCubit>();
   final SuggestedUsersRepo _suggestedRepo = getIt<SuggestedUsersRepo>();
@@ -77,28 +73,6 @@ class _NewUserOnboardingScreenState extends State<NewUserOnboardingScreen> {
     } else {
       setState(() => _step = 2);
     }
-  }
-
-  bool _isFollowed(String id) =>
-      (_status[id] ?? 'not_following') != 'not_following';
-
-  Future<void> _toggleFollow(SearchUser user) async {
-    if (!_inProgress.add(user.id)) return;
-    setState(() {});
-    final cubit = getIt<FollowCubit>();
-    if (_isFollowed(user.id)) {
-      await cubit.unfollow(user.id);
-    } else {
-      await cubit.follow(user.id);
-    }
-    // The cubit never throws: what it ended on says whether it worked.
-    final after = cubit.state;
-    await cubit.close();
-    if (!mounted) return;
-    setState(() {
-      _inProgress.remove(user.id);
-      if (after is FollowSuccess) _status[user.id] = after.status;
-    });
   }
 
   void _finish() =>
@@ -233,19 +207,7 @@ class _NewUserOnboardingScreenState extends State<NewUserOnboardingScreen> {
                     imageUrl: user.profileImageUrl,
                     trailing: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: 150.w),
-                      child: RiffButton(
-                        small: true,
-                        loading: _inProgress.contains(user.id),
-                        kind: _isFollowed(user.id)
-                            ? RiffButtonKind.quiet
-                            : RiffButtonKind.primary,
-                        label: switch (_status[user.id]) {
-                          'pending' => s.requestedBtn,
-                          _ when _isFollowed(user.id) => s.followingStatus,
-                          _ => s.followBtn,
-                        },
-                        onPressed: () => _toggleFollow(user),
-                      ),
+                      child: FollowPill(userId: user.id),
                     ),
                   ),
               ],

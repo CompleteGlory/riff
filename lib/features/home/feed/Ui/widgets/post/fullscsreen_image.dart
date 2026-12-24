@@ -1,9 +1,16 @@
 // Fullscreen Image Viewer — supports single image or swipeable gallery
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/utils/media_url.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/home/feed/Ui/widgets/post/post_content.dart';
+import 'package:riff/generated/l10n.dart';
 
 class FullScreenImage extends StatefulWidget {
   final List<String> images;
@@ -24,15 +31,15 @@ class FullScreenImage extends StatefulWidget {
 
   /// Convenience constructor for a single image URL.
   FullScreenImage.single({super.key, required String imageUrl})
-      : images = [imageUrl],
-        initialIndex = 0,
-        isLocalFile = false;
+    : images = [imageUrl],
+      initialIndex = 0,
+      isLocalFile = false;
 
   /// A single image that hasn't been uploaded yet, read straight off disk.
   FullScreenImage.localFile({super.key, required String path})
-      : images = [path],
-        initialIndex = 0,
-        isLocalFile = true;
+    : images = [path],
+      initialIndex = 0,
+      isLocalFile = true;
 
   @override
   State<FullScreenImage> createState() => _FullScreenImageState();
@@ -55,111 +62,93 @@ class _FullScreenImageState extends State<FullScreenImage> {
     super.dispose();
   }
 
-
-  static const _broken = Icon(
-    Icons.broken_image_outlined,
-    color: Colors.white54,
-    size: 60,
+  static final _broken = RiffIcon(
+    RiffIcons.image,
+    size: 48.r,
+    color: RiffPalette.dark.muted,
   );
 
-  Widget _image(String source) {
-    if (widget.isLocalFile) {
-      return Image.file(
-        File(source),
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _broken,
-      );
-    }
-    return Image.network(
-      MediaUrl.resolveOrEmpty(source),
-      fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => _broken,
-    );
-  }
+  Widget _image(String source) => widget.isLocalFile
+      ? Image.file(
+          File(source),
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => _broken,
+        )
+      : CachedNetworkImage(
+          imageUrl: MediaUrl.resolveOrEmpty(source),
+          fit: BoxFit.contain,
+          placeholder: (_, __) => RiffSpinner(color: RiffPalette.dark.text),
+          errorWidget: (_, __, ___) => _broken,
+        );
 
   @override
   Widget build(BuildContext context) {
     final total = widget.images.length;
+    // Photos are always seen on black, whatever the theme.
+    const p = RiffPalette.dark;
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          PageView.builder(
-            controller: _controller,
-            itemCount: total,
-            onPageChanged: (i) => setState(() => _currentIndex = i),
-            itemBuilder: (_, i) => InteractiveViewer(
-              child: Center(child: _image(widget.images[i])),
-            ),
-          ),
-
-          // Close button
-          Positioned(
-            top: 48.h,
-            right: 16.w,
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.close, color: Colors.white, size: 22),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          children: [
+            PageView.builder(
+              controller: _controller,
+              itemCount: total,
+              onPageChanged: (i) => setState(() => _currentIndex = i),
+              itemBuilder: (_, i) => InteractiveViewer(
+                child: Center(child: _image(widget.images[i])),
               ),
             ),
-          ),
-
-          // Page indicator (only shown when > 1 image)
-          if (total > 1)
-            Positioned(
-              bottom: 32.h,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  total,
-                  (i) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: EdgeInsets.symmetric(horizontal: 3.w),
-                    width: i == _currentIndex ? 18.w : 6.w,
-                    height: 6.h,
-                    decoration: BoxDecoration(
-                      color: i == _currentIndex
-                          ? Colors.white
-                          : Colors.white38,
-                      borderRadius: BorderRadius.circular(99),
+            SafeArea(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      onPressed: () => Navigator.pop(context),
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0x8C000000),
+                      ),
+                      icon: RiffIcon(RiffIcons.close, size: 24, color: p.text),
                     ),
-                  ),
+                    Expanded(
+                      child: total == 1
+                          ? const SizedBox.shrink()
+                          : Text(
+                              S
+                                  .of(context)
+                                  .photoCounter(
+                                    '${_currentIndex + 1}',
+                                    '$total',
+                                  ),
+                              textAlign: TextAlign.center,
+                              style: RiffText.s15.copyWith(color: p.text),
+                            ),
+                    ),
+                    // As wide as the close button, to centre the count.
+                    const SizedBox(width: 48),
+                  ],
                 ),
               ),
             ),
-
-          // Counter badge
-          if (total > 1)
-            Positioned(
-              top: 52.h,
-              left: 20.w,
-              child: Container(
-                padding:
-                    EdgeInsets.symmetric(horizontal: 12.w, vertical: 5.h),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  '${_currentIndex + 1} / $total',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
+            if (total > 1)
+              Positioned(
+                bottom: 40.h,
+                left: 0,
+                right: 0,
+                child: PageDots(
+                  count: total,
+                  index: _currentIndex,
+                  color: p.text,
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

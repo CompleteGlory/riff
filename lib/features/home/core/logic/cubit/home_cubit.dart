@@ -136,3 +136,15 @@ class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
     return super.close();
   }
 }
+
+/// [page] with the caller's [HomeCubit] still within reach, when there is one.
+/// A pushed route sits beside the home screen rather than under it.
+Widget withHomeCubit(BuildContext context, Widget page) {
+  HomeCubit? cubit;
+  try {
+    cubit = context.read<HomeCubit>();
+  } catch (_) {
+    // Opened from a notification or a link, with no home screen around it.
+  }
+  return cubit == null ? page : BlocProvider.value(value: cubit, child: page);
+}

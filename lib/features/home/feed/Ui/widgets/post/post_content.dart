@@ -1,243 +1,209 @@
-// ignore_for_file: unused_element, deprecated_member_use
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:video_player/video_player.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:riff/core/helpers/spacing.dart';
 import 'package:riff/core/utils/media_url.dart';
 import 'package:riff/core/widgets/linkified_text.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/features/home/feed/data/models/post.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/fullscsreen_image.dart';
+import 'package:riff/features/home/feed/Ui/widgets/post/post_media.dart';
+import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/generated/l10n.dart';
 
+/// What a post says, and its photos and videos from edge to edge.
 class PostContent extends StatelessWidget {
-  final Post post;
-  final VoidCallback? onImageDoubleTap;
-  final bool showHeartAnimation;
-  final Animation<double>? heartAnimation;
-  final void Function(String videoUrl)? onVideoTap;
-
   const PostContent({
     super.key,
     required this.post,
-    this.onImageDoubleTap,
-    this.showHeartAnimation = false,
-    this.heartAnimation,
-    this.onVideoTap,
+    required this.onDoubleTap,
+    required this.onVideoTap,
+    this.heart,
   });
 
+  final Post post;
+  final VoidCallback onDoubleTap;
+  final VoidCallback onVideoTap;
 
-  bool _isVideo(String url) {
-    final lower = url.toLowerCase();
-    return lower.endsWith('.mp4') ||
-        lower.endsWith('.mov') ||
-        lower.endsWith('.webm') ||
-        lower.endsWith('.avi') ||
-        lower.endsWith('.mkv');
-  }
-
-  void _handleMediaTap(BuildContext context, List<String> allMedia, int index) {
-    if (_isVideo(allMedia[index])) {
-      onVideoTap?.call(MediaUrl.resolveOrEmpty(allMedia[index]));
-    } else {
-      // Build an image-only list for the gallery, keeping the original indices
-      final imageUrls =
-          allMedia.where((m) => !_isVideo(m)).map(MediaUrl.resolveOrEmpty).toList();
-      final imageIndex =
-          allMedia.where((m) => !_isVideo(m)).toList().indexOf(allMedia[index]);
-      if (imageUrls.isNotEmpty && imageIndex >= 0) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                FullScreenImage(images: imageUrls, initialIndex: imageIndex),
-          ),
-        );
-      }
-    }
-  }
+  /// Drawn over the media while it plays. Null when there is nothing to show.
+  final Animation<double>? heart;
 
   @override
   Widget build(BuildContext context) {
-    final images = (post.media ?? []).where((e) => e.isNotEmpty).toList();
+    final media = (post.media ?? []).where((e) => e.isNotEmpty).toList();
+    final text = post.content ?? '';
+    // A short thought with nothing beside it is the post, so it reads as one.
+    final large =
+        media.isEmpty &&
+        text.length <= 90 &&
+        post.originalPost == null &&
+        post.originalPostDeleted != true;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if ((post.content ?? '').isNotEmpty)
-          CopyablePostText(text: post.content!),
-        if (images.isNotEmpty) ...[
-          verticalSpace(12),
-          GestureDetector(
-            onDoubleTap: onImageDoubleTap,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                _buildImageGrid(context, images),
-                if (showHeartAnimation && heartAnimation != null)
-                  ScaleTransition(
-                    scale: heartAnimation!,
-                    child: const Icon(
-                      Icons.favorite,
-                      color: ColorManager.red,
-                      size: 90,
+        if (text.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+            child: CopyablePostText(text: text, large: large),
+          ),
+        if (media.isNotEmpty)
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              _Gallery(
+                media: media,
+                onDoubleTap: onDoubleTap,
+                onVideoTap: onVideoTap,
+              ),
+              if (heart != null)
+                IgnorePointer(
+                  child: ScaleTransition(
+                    scale: heart!,
+                    child: RiffIcon(
+                      RiffIcons.heartFilled,
+                      size: 90.r,
+                      color: RiffPalette.danger,
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-        ],
       ],
-    );
-  }
-
-  Widget _buildImageGrid(BuildContext context, List<String> images) {
-    switch (images.length) {
-      case 1:
-        return _single(context, images, 0);
-      case 2:
-        return _two(context, images);
-      case 3:
-        return _three(context, images);
-      default:
-        return _fourPlus(context, images);
-    }
-  }
-
-  /// Returns a video or image tile for the given index.
-  Widget _mediaTile(
-    BuildContext context,
-    List<String> allMedia,
-    int index, {
-    required double height,
-    double? width,
-    bool rightGap = false,
-    bool bottomGap = false,
-  }) {
-    final raw = allMedia[index];
-    final resolved = MediaUrl.resolveOrEmpty(raw);
-    void onTap() => _handleMediaTap(context, allMedia, index);
-
-    if (_isVideo(raw)) {
-      return _VideoCell(
-        url: resolved,
-        height: height,
-        width: width,
-        onTap: onTap,
-        rightGap: rightGap,
-        bottomGap: bottomGap,
-      );
-    }
-    return _NetImg(
-      url: resolved,
-      height: height,
-      width: width,
-      onTap: onTap,
-      rightGap: rightGap,
-      bottomGap: bottomGap,
-    );
-  }
-
-  Widget _single(BuildContext context, List<String> images, int index) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14.r),
-      child: _mediaTile(
-        context, images, index,
-        width: double.infinity,
-        height: 260.h,
-      ),
-    );
-  }
-
-  Widget _two(BuildContext context, List<String> images) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14.r),
-      child: Row(
-        children: [
-          Expanded(
-            child: _mediaTile(context, images, 0, height: 200.h, rightGap: true),
-          ),
-          Expanded(
-            child: _mediaTile(context, images, 1, height: 200.h),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _three(BuildContext context, List<String> images) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14.r),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: _mediaTile(context, images, 0, height: 200.h, rightGap: true),
-          ),
-          Expanded(
-            flex: 2,
-            child: Column(
-              children: [
-                _mediaTile(context, images, 1, height: 99.h, bottomGap: true),
-                _mediaTile(context, images, 2, height: 99.h),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _fourPlus(BuildContext context, List<String> images) {
-    final extra = images.length - 4;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14.r),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _mediaTile(context, images, 0,
-                    height: 140.h, rightGap: true, bottomGap: true),
-              ),
-              Expanded(
-                child: _mediaTile(context, images, 1,
-                    height: 140.h, bottomGap: true),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: _mediaTile(context, images, 2,
-                    height: 140.h, rightGap: true),
-              ),
-              Expanded(
-                child: extra > 0
-                    ? _MoreCell(
-                        url: MediaUrl.resolveOrEmpty(images[3]),
-                        extra: extra,
-                        onTap: () => _handleMediaTap(context, images, 3),
-                        height: 140.h,
-                      )
-                    : _mediaTile(context, images, 3, height: 140.h),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Post text — long-press to copy
-// ---------------------------------------------------------------------------
+/// One photo or video at a time, swiped sideways when there are more.
+class _Gallery extends StatefulWidget {
+  const _Gallery({
+    required this.media,
+    required this.onDoubleTap,
+    required this.onVideoTap,
+  });
+
+  final List<String> media;
+  final VoidCallback onDoubleTap;
+  final VoidCallback onVideoTap;
+
+  @override
+  State<_Gallery> createState() => _GalleryState();
+}
+
+class _GalleryState extends State<_Gallery> {
+  int _index = 0;
+
+  void _open(String url) {
+    if (isVideoUrl(url)) {
+      widget.onVideoTap();
+      return;
+    }
+    final photos = widget.media.where((m) => !isVideoUrl(m)).toList();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FullScreenImage(
+          images: photos.map(MediaUrl.resolveOrEmpty).toList(),
+          initialIndex: photos.indexOf(url),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(String url) => GestureDetector(
+    onTap: () => _open(url),
+    onDoubleTap: widget.onDoubleTap,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [PostMedia(url), if (isVideoUrl(url)) const PlayMark()],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    final media = widget.media;
+    final frame = AspectRatio(
+      aspectRatio: 1.1,
+      child: media.length == 1
+          ? _item(media.first)
+          : PageView.builder(
+              itemCount: media.length,
+              onPageChanged: (i) => setState(() => _index = i),
+              itemBuilder: (_, i) => _item(media[i]),
+            ),
+    );
+    if (media.length == 1) return frame;
+    return Column(
+      children: [
+        Stack(
+          children: [
+            frame,
+            PositionedDirectional(
+              top: 12.h,
+              end: 12.w,
+              child: IgnorePointer(
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 5.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xB3000000),
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Text(
+                    '${_index + 1}/${media.length}',
+                    textDirection: TextDirection.ltr,
+                    style: RiffText.s13.copyWith(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 10.h),
+        PageDots(count: media.length, index: _index, color: p.text),
+      ],
+    );
+  }
+}
+
+/// Which page of several is showing.
+class PageDots extends StatelessWidget {
+  const PageDots({
+    super.key,
+    required this.count,
+    required this.index,
+    required this.color,
+  });
+
+  final int count;
+  final int index;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < count; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: EdgeInsets.symmetric(horizontal: 3.w),
+            width: i == index ? 16.w : 6.w,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: i == index ? 1 : .35),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+      ],
+    ),
+  );
+}
 
 /// The body of a post, copied to the clipboard on a long press.
 ///
@@ -255,247 +221,36 @@ class PostContent extends StatelessWidget {
 /// recognizer in the same arena and it resolves the same way: a link's own
 /// recognizer only competes for touches landing on its glyphs, so tapping a
 /// URL opens the URL, tapping the rest of the paragraph still opens the post,
-/// and a long press anywhere copies. Before this, a link pasted into a post
-/// was unreachable text — copy the whole body, leave Riff, paste.
+/// and a long press anywhere copies.
 @visibleForTesting
 class CopyablePostText extends StatelessWidget {
-  const CopyablePostText({super.key, required this.text});
+  const CopyablePostText({super.key, required this.text, this.large = false});
 
   final String text;
+  final bool large;
 
   Future<void> _copy(BuildContext context) async {
-    // Resolved before the await — `context` is not safe to touch after it.
-    final messenger = ScaffoldMessenger.of(context);
-    final message = S.of(context).postTextCopied;
-
     await Clipboard.setData(ClipboardData(text: text));
     unawaited(HapticFeedback.selectionClick());
-
-    messenger.showSnackBar(SnackBar(
-      content: Text(message),
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 2),
-    ));
+    if (!context.mounted) return;
+    showRiffSnack(context, S.of(context).postTextCopied, icon: RiffIcons.check);
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    final style = (large ? RiffText.s24 : RiffText.s15).copyWith(color: p.text);
     return GestureDetector(
       // opaque so the whole line box responds, not just the glyphs.
       behavior: HitTestBehavior.opaque,
       onLongPress: () => _copy(context),
-      child: LinkifiedText(text: text, style: TextStyles.font16Medium),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Network image tile
-// ---------------------------------------------------------------------------
-
-class _NetImg extends StatelessWidget {
-  const _NetImg({
-    required this.url,
-    required this.height,
-    required this.onTap,
-    this.width,
-    this.rightGap = false,
-    this.bottomGap = false,
-  });
-
-  final String url;
-  final double height;
-  final double? width;
-  final VoidCallback onTap;
-  final bool rightGap;
-  final bool bottomGap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: width,
-        height: height,
-        margin: EdgeInsets.only(
-          right: rightGap ? 2.w : 0,
-          bottom: bottomGap ? 2.h : 0,
-        ),
-        color: ColorManager.lighterGrey,
-        child: Image.network(
-          url,
-          fit: BoxFit.cover,
-          loadingBuilder: (_, child, progress) => progress == null
-              ? child
-              : Container(
-                  color: ColorManager.lighterGrey,
-                  child: const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-          errorBuilder: (_, __, ___) => Container(
-            color: ColorManager.lighterGrey,
-            child: Icon(
-              Icons.broken_image_outlined,
-              color: ColorManager.normalGrey,
-              size: 28,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Video thumbnail tile — shows first frame of video as background
-// ---------------------------------------------------------------------------
-
-class _VideoCell extends StatefulWidget {
-  const _VideoCell({
-    required this.url,
-    required this.height,
-    required this.onTap,
-    this.width,
-    this.rightGap = false,
-    this.bottomGap = false,
-  });
-
-  final String url;
-  final double height;
-  final double? width;
-  final VoidCallback onTap;
-  final bool rightGap;
-  final bool bottomGap;
-
-  @override
-  State<_VideoCell> createState() => _VideoCellState();
-}
-
-class _VideoCellState extends State<_VideoCell> {
-  VideoPlayerController? _controller;
-  bool _thumbReady = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadThumbnail();
-  }
-
-  Future<void> _loadThumbnail() async {
-    final c = VideoPlayerController.networkUrl(
-      Uri.parse(MediaUrl.videoStream(widget.url) ?? widget.url),
-    );
-    try {
-      await c.initialize();
-      await c.seekTo(Duration.zero); // park on first frame
-      if (mounted) {
-        setState(() {
-          _controller = c;
-          _thumbReady = true;
-        });
-      } else {
-        c.dispose();
-      }
-    } catch (_) {
-      c.dispose();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onTap,
-      child: Container(
-        width: widget.width,
-        height: widget.height,
-        margin: EdgeInsets.only(
-          right: widget.rightGap ? 2.w : 0,
-          bottom: widget.bottomGap ? 2.h : 0,
-        ),
-        color: const Color(0xFF1A1A1A),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // First-frame thumbnail
-            if (_thumbReady && _controller != null)
-              FittedBox(
-                fit: BoxFit.cover,
-                clipBehavior: Clip.hardEdge,
-                child: SizedBox(
-                  width: _controller!.value.size.width,
-                  height: _controller!.value.size.height,
-                  child: VideoPlayer(_controller!),
-                ),
-              ),
-            // Play icon overlay
-            Center(
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: Colors.black38,
-                  shape: BoxShape.circle,
-                ),
-                padding: EdgeInsets.all(10.r),
-                child: SvgPicture.asset(
-                  'assets/svgs/play.svg',
-                  width: 26.r,
-                  height: 26.r,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// "+N more" overlay cell
-// ---------------------------------------------------------------------------
-
-class _MoreCell extends StatelessWidget {
-  const _MoreCell({
-    required this.url,
-    required this.extra,
-    required this.onTap,
-    required this.height,
-  });
-
-  final String url;
-  final int extra;
-  final VoidCallback onTap;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.network(url, fit: BoxFit.cover),
-            Container(color: Colors.black.withOpacity(0.52)),
-            Center(
-              child: Text(
-                '+$extra',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 26.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
+      child: LinkifiedText(
+        text: text,
+        style: style,
+        linkStyle: style.copyWith(
+          color: p.accentText,
+          decoration: TextDecoration.underline,
+          decorationColor: p.accentText,
         ),
       ),
     );

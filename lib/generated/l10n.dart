@@ -5530,6 +5530,138 @@ class S {
   String get gateGoBack {
     return Intl.message('Go Back', name: 'gateGoBack', desc: '', args: []);
   }
+
+  /// `Your feed starts here`
+  String get feedStartsHere {
+    return Intl.message(
+      'Your feed starts here',
+      name: 'feedStartsHere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Popular posts`
+  String get popularPosts {
+    return Intl.message(
+      'Popular posts',
+      name: 'popularPosts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Trending`
+  String get trendingLabel {
+    return Intl.message('Trending', name: 'trendingLabel', desc: '', args: []);
+  }
+
+  /// `Shared a post`
+  String get sharedAPost {
+    return Intl.message(
+      'Shared a post',
+      name: 'sharedAPost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't share this post. Try again.`
+  String get failedToSharePost {
+    return Intl.message(
+      'Couldn\'t share this post. Try again.',
+      name: 'failedToSharePost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't update your like. Try again.`
+  String get failedToLikePost {
+    return Intl.message(
+      'Couldn\'t update your like. Try again.',
+      name: 'failedToLikePost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your comment`
+  String get yourComment {
+    return Intl.message(
+      'Your comment',
+      name: 'yourComment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{n} of {total}`
+  String photoCounter(String n, String total) {
+    return Intl.message(
+      '$n of $total',
+      name: 'photoCounter',
+      desc: '',
+      args: [n, total],
+    );
+  }
+
+  /// `See who liked this`
+  String get seeLikes {
+    return Intl.message(
+      'See who liked this',
+      name: 'seeLikes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Views`
+  String get viewsLabel {
+    return Intl.message('Views', name: 'viewsLabel', desc: '', args: []);
+  }
+
+  /// `Send comment`
+  String get sendComment {
+    return Intl.message(
+      'Send comment',
+      name: 'sendComment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Post options`
+  String get postOptionsLabel {
+    return Intl.message(
+      'Post options',
+      name: 'postOptionsLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Comment options`
+  String get commentOptionsLabel {
+    return Intl.message(
+      'Comment options',
+      name: 'commentOptionsLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 like} other{{count} likes}}`
+  String commentLikes(int count) {
+    return Intl.plural(
+      count,
+      one: '1 like',
+      other: '$count likes',
+      name: 'commentLikes',
+      desc: '',
+      args: [count],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

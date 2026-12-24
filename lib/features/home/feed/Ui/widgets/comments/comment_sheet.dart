@@ -1,33 +1,22 @@
-// ignore_for_file: unused_field, deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:riff/core/di/dependency_injection.dart';
-import 'package:riff/core/widgets/linkified_text.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
-import 'package:riff/core/helpers/spacing.dart';
 import 'package:riff/core/helpers/time_ago.dart';
 import 'package:riff/core/networks/api_result.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/core/widgets/button.dart';
-import 'package:riff/core/networks/api_constants.dart';
 import 'package:riff/core/routing/animated_page_route.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/linkified_text.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
-import 'package:riff/features/home/feed/Ui/screens/report_comment_screen.dart';
-import 'package:riff/features/home/feed/data/repos/report_repo.dart';
-import 'package:riff/features/home/feed/logic/cubit/report/report_cubit.dart';
+import 'package:riff/features/home/feed/Ui/widgets/report_sheet.dart';
 import 'package:riff/features/home/feed/data/models/author.dart';
 import 'package:riff/features/home/feed/data/models/comment.dart';
 import 'package:riff/features/home/feed/logic/cubit/comments/comment_cubit.dart';
 import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
 import 'package:riff/generated/l10n.dart';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CommentsSheet — redesigned with animations and full dark-mode support
-// ─────────────────────────────────────────────────────────────────────────────
 
 /// The saved comment, keeping [fallbackAuthor] when the server didn't send one.
 ///
@@ -40,711 +29,590 @@ import 'package:riff/generated/l10n.dart';
 /// The API returns the author now too. This stays as the belt-and-braces half:
 /// it fixes the app before that deploy lands, covers older builds still in the
 /// wild, and stops the response from ever downgrading what is already on screen.
-Comment commentWithAuthorFallback(Comment comment, Author fallbackAuthor) {
-  if (comment.author != null) return comment;
-  return Comment(
-    id: comment.id,
-    content: comment.content,
-    author: fallbackAuthor,
-    createdAt: comment.createdAt,
-    isLiked: comment.isLiked,
-    likesCount: comment.likesCount,
-  );
-}
+Comment commentWithAuthorFallback(Comment comment, Author fallbackAuthor) =>
+    comment.author != null ? comment : comment.copyWith(author: fallbackAuthor);
+
+/// Opens a post's comments. [onCountChanged] hears how many there are once
+/// they load, and again whenever one is added or deleted.
+Future<void> showComments(
+  BuildContext context, {
+  required String postId,
+  required ValueChanged<int> onCountChanged,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: RiffPalette.of(context).surface,
+  barrierColor: RiffPalette.scrim,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+  ),
+  clipBehavior: Clip.antiAlias,
+  builder: (_) => FractionallySizedBox(
+    heightFactor: .82,
+    child: CommentsSheet(postId: postId, onCountChanged: onCountChanged),
+  ),
+);
 
 class CommentsSheet extends StatefulWidget {
-  final List<Comment> comments;
-  final String postId;
-  final int initialCommentsCount;
-  final Function(Comment) onCommentCreated;
-
   const CommentsSheet({
     super.key,
-    required this.comments,
     required this.postId,
-    required this.initialCommentsCount,
-    required this.onCommentCreated,
+    required this.onCountChanged,
   });
+
+  final String postId;
+  final ValueChanged<int> onCountChanged;
 
   @override
   State<CommentsSheet> createState() => _CommentsSheetState();
 }
 
 class _CommentsSheetState extends State<CommentsSheet> {
-  late List<Comment> _comments;
-  final TextEditingController _controller = TextEditingController();
-  final TextEditingController _editController = TextEditingController();
-  final Set<dynamic> _pendingIds = {};
-  final Map<dynamic, bool> _commentLikes = {};
-  bool _isSending = false;
-  String? _errorMessage;
-  String? _currentUserId;
-  String? _currentUserImageUrl;
-  dynamic _editingCommentId;
-  dynamic _heartCommentId; // tracks which comment is showing the double-tap heart
+  final _input = TextEditingController();
+  final CommentCubit _cubit = getIt<CommentCubit>();
+
+  List<Comment>? _comments;
+  bool _failed = false;
+  bool _sending = false;
+  String _myId = '';
+  String? _myPhoto;
+
+  /// The comment whose heart is bursting after a double tap.
+  int? _burst;
 
   @override
   void initState() {
     super.initState();
-    _comments = List.from(widget.comments);
-    _initializeCommentLikes();
-    _loadCurrentUserId();
-  }
-
-  void _initializeCommentLikes() {
-    for (var comment in _comments) {
-      _commentLikes[comment.id] = comment.isLiked ?? false;
-    }
-  }
-
-  Future<void> _loadCurrentUserId() async {
-    _currentUserId = await SharedPrefHelper.getString(SharedPrefKeys.userId);
-    _currentUserImageUrl =
-        await SharedPrefHelper.getString(SharedPrefKeys.userProfileImage);
-    if (mounted) setState(() {});
+    _load();
+    _loadMe();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
-    _editController.dispose();
+    _input.dispose();
     super.dispose();
   }
 
-  bool _isCommentMine(Comment comment) =>
-      _currentUserId != null && comment.author?.id == _currentUserId;
+  Future<void> _load() async {
+    setState(() => _failed = false);
+    final result = await _cubit.getPostComments(widget.postId);
+    if (!mounted) return;
+    result.when(
+      success: (comments) {
+        setState(() => _comments = List.of(comments));
+        widget.onCountChanged(comments.length);
+      },
+      failure: (_) => setState(() => _failed = true),
+    );
+  }
 
-  Future<void> _sendComment() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-
+  Future<void> _loadMe() async {
+    final id = await SharedPrefHelper.getString(SharedPrefKeys.userId);
+    final photo = await SharedPrefHelper.getString(
+      SharedPrefKeys.userProfileImage,
+    );
+    if (!mounted) return;
     setState(() {
-      _isSending = true;
-      _errorMessage = null;
+      _myId = id ?? '';
+      _myPhoto = photo;
     });
+  }
 
-    final tempId = -DateTime.now().millisecondsSinceEpoch;
-    final tempAuthor = Author(
-      id: _currentUserId?.isNotEmpty == true ? _currentUserId! : 'me',
+  /// Not on the server yet. Real ids are positive.
+  static bool _isPending(Comment comment) => (comment.id ?? 0) < 0;
+
+  void _replace(int? id, Comment Function(Comment) change) {
+    final list = _comments;
+    final index = list?.indexWhere((c) => c.id == id) ?? -1;
+    if (index != -1) setState(() => list![index] = change(list[index]));
+  }
+
+  Future<void> _send() async {
+    final text = _input.text.trim();
+    final comments = _comments;
+    if (text.isEmpty || _sending || comments == null) return;
+
+    final me = Author(
+      id: _myId.isEmpty ? 'me' : _myId,
       fullName: S.of(context).youLabel,
       username: '',
-      profileImageUrl: _currentUserImageUrl,
+      profileImageUrl: _myPhoto,
     );
-    final tempComment = Comment(
-      id: tempId,
+    final draft = Comment(
+      id: -DateTime.now().millisecondsSinceEpoch,
       content: text,
-      author: tempAuthor,
-      createdAt: DateTime.now().toIso8601String(),
+      author: me,
+      createdAt: DateTime.now().toUtc().toIso8601String(),
     );
-
     setState(() {
-      _comments.insert(0, tempComment);
-      _pendingIds.add(tempId);
-      _commentLikes[tempId] = false;
-      _controller.clear();
+      _sending = true;
+      comments.insert(0, draft);
+      _input.clear();
     });
 
-    final commentCubit = getIt<CommentCubit>();
-    final res = await commentCubit.createComment(widget.postId, text);
-
-    // Deliberately NOT a blanket `if (!mounted) return`. The sheet is
-    // dismissible mid-send — swipe it down, tap the scrim, press back — but
-    // the post underneath is still mounted and owns the visible comment
-    // count, so `onCommentCreated` has to fire whether this sheet survived or
-    // not. Only the parts that touch this State are guarded.
-    if (mounted) setState(() => _isSending = false);
-
-    res.when(
+    final result = await _cubit.createComment(widget.postId, text);
+    // Deliberately no early return for a closed sheet. It can be swiped away
+    // mid-send while the post underneath still shows the count, so
+    // `onCountChanged` has to run either way.
+    result.when(
       success: (comment) {
-        final saved = commentWithAuthorFallback(comment, tempAuthor);
         if (mounted) {
-          final index = _comments.indexWhere((c) => c.id == tempId);
-          if (index != -1) {
-            setState(() {
-              _comments[index] = saved;
-              _pendingIds.remove(tempId);
-              _commentLikes[saved.id] = saved.isLiked ?? false;
-            });
-          }
+          _replace(draft.id, (_) => commentWithAuthorFallback(comment, me));
         }
-        // The comment was saved; the count must move even if the sheet is gone.
-        widget.onCommentCreated(saved);
+        widget.onCountChanged(comments.length);
       },
       failure: (_) {
-        // The optimistic bubble and the banner both died with the sheet.
         if (!mounted) return;
         setState(() {
-          _comments.removeWhere((c) => c.id == tempId);
-          _pendingIds.remove(tempId);
-          _commentLikes.remove(tempId);
-          _errorMessage = S.of(context).failedToSendComment;
+          comments.remove(draft);
+          // Handed back rather than lost, unless something new was started.
+          if (_input.text.isEmpty) _input.text = text;
         });
-        Future.delayed(const Duration(seconds: 3), () {
-          if (mounted) setState(() => _errorMessage = null);
-        });
+        showRiffSnack(context, S.of(context).failedToSendComment);
       },
     );
+    if (mounted) setState(() => _sending = false);
   }
 
-  Future<void> _likeComment(Comment comment) async {
-    final isCurrentlyLiked = _commentLikes[comment.id] ?? false;
-    setState(() => _commentLikes[comment.id] = !isCurrentlyLiked);
+  Future<void> _toggleLike(Comment comment) async {
+    if (_isPending(comment)) return;
+    final liked = comment.isLiked ?? false;
+    Comment change(Comment c, bool like) => c.copyWith(
+      isLiked: like,
+      likesCount: ((c.likesCount ?? 0) + (like ? 1 : -1)).clamp(0, 1 << 31),
+    );
+    _replace(comment.id, (c) => change(c, !liked));
 
-    final commentCubit = getIt<CommentCubit>();
-    final res = isCurrentlyLiked
-        ? await commentCubit.unlikeComment(comment.id.toString())
-        : await commentCubit.likeComment(comment.id.toString());
-
+    final id = comment.id.toString();
+    final result = liked
+        ? await _cubit.unlikeComment(id)
+        : await _cubit.likeComment(id);
     if (!mounted) return;
-    res.when(
+    result.when(
       success: (_) {},
       failure: (_) {
-        setState(() => _commentLikes[comment.id] = isCurrentlyLiked);
-        _showErrorSnackBar(S.of(context).failedToUpdateLike);
+        _replace(comment.id, (c) => change(c, liked));
+        showRiffSnack(context, S.of(context).failedToUpdateLike);
       },
     );
   }
 
-  Future<void> _deleteComment(Comment comment) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).deleteCommentTitle, style: TextStyles.font28Bold),
-        content: Text(
-          S.of(context).areYouSureDeleteComment,
-          style: TextStyles.font16Medium,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).cancelBtn, style: TextStyles.font14regular),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              'Delete',
-              style: TextStyles.font14regular.copyWith(color: ColorManager.red),
-            ),
-          ),
-        ],
-      ),
+  void _onDoubleTap(Comment comment) {
+    if (_isPending(comment)) return;
+    // The heart plays either way, but only ever adds a like.
+    if (!(comment.isLiked ?? false)) _toggleLike(comment);
+    setState(() => _burst = comment.id);
+  }
+
+  Future<void> _delete(Comment comment) async {
+    final s = S.of(context);
+    final confirmed = await showRiffConfirm(
+      context,
+      title: s.deleteCommentTitle,
+      body: s.areYouSureDeleteComment,
+      cancelLabel: s.cancelBtn,
+      confirmLabel: s.deleteBtn,
     );
-
-    if (confirmed != true) return;
-
-    final res = await getIt<CommentCubit>().deleteComment(comment.id.toString());
-    if (!mounted) return;
-    res.when(
+    if (!confirmed) return;
+    final result = await _cubit.deleteComment(comment.id.toString());
+    result.when(
       success: (_) {
-        setState(() {
-          _comments.removeWhere((c) => c.id == comment.id);
-          _commentLikes.remove(comment.id);
-        });
-        _showSuccessSnackBar(S.of(context).commentDeleted);
+        _comments?.removeWhere((c) => c.id == comment.id);
+        widget.onCountChanged(_comments?.length ?? 0);
+        if (!mounted) return;
+        setState(() {});
+        showRiffSnack(context, s.commentDeleted, icon: RiffIcons.check);
       },
-      failure: (_) => _showErrorSnackBar(S.of(context).failedToDeleteComment),
-    );
-  }
-
-  Future<void> _updateComment(Comment comment) async {
-    final text = _editController.text.trim();
-    if (text.isEmpty) return;
-
-    final previousContent = comment.content;
-
-    setState(() {
-      final index = _comments.indexWhere((c) => c.id == comment.id);
-      if (index != -1) {
-        _comments[index] = Comment(
-          id: comment.id,
-          content: text,
-          author: comment.author,
-          createdAt: comment.createdAt,
-          isLiked: comment.isLiked,
-        );
-      }
-      _editingCommentId = null;
-      _editController.clear();
-    });
-
-    final res = await getIt<CommentCubit>().updateComment(comment.id.toString(), text);
-    if (!mounted) return;
-    res.when(
-      success: (_) => _showSuccessSnackBar(S.of(context).commentUpdated),
       failure: (_) {
-        setState(() {
-          final index = _comments.indexWhere((c) => c.id == comment.id);
-          if (index != -1) {
-            _comments[index] = Comment(
-              id: comment.id,
-              content: previousContent,
-              author: comment.author,
-              createdAt: comment.createdAt,
-              isLiked: comment.isLiked,
-            );
-          }
-        });
-        _showErrorSnackBar(S.of(context).failedToUpdateComment);
+        if (mounted) showRiffSnack(context, s.failedToDeleteComment);
       },
     );
   }
 
-  void _onDoubleTapComment(Comment comment) {
-    final isPending = _pendingIds.contains(comment.id) || (comment.id ?? 0) < 0;
-    if (isPending) return;
-    // Like if not already liked (always show the heart burst regardless)
-    if (!(_commentLikes[comment.id] ?? false)) {
-      _likeComment(comment);
-    }
-    setState(() => _heartCommentId = comment.id);
-    Future.delayed(const Duration(milliseconds: 750), () {
-      if (mounted && _heartCommentId == comment.id) {
-        setState(() => _heartCommentId = null);
-      }
-    });
+  Future<void> _edit(Comment comment) async {
+    final text = await showRiffSheet<String>(
+      context,
+      children: (_) => [_EditComment(comment.content ?? '')],
+    );
+    if (text == null || text == comment.content || !mounted) return;
+    final s = S.of(context);
+    _replace(comment.id, (c) => c.copyWith(content: text));
+    final result = await _cubit.updateComment(comment.id.toString(), text);
+    if (!mounted) return;
+    result.when(
+      success: (_) =>
+          showRiffSnack(context, s.commentUpdated, icon: RiffIcons.check),
+      failure: (_) {
+        _replace(comment.id, (c) => c.copyWith(content: comment.content));
+        showRiffSnack(context, s.failedToUpdateComment);
+      },
+    );
   }
 
-  void _navigateToProfile(String? userId) {
-    if (userId == null || userId.isEmpty) return;
-    HomeCubit? homeCubit;
-    try {
-      homeCubit = context.read<HomeCubit>();
-    } catch (_) {}
+  void _openOptions(Comment comment) {
+    if (_isPending(comment)) return;
+    final s = S.of(context);
+    showRiffSheet<void>(
+      context,
+      children: (sheet) {
+        void pick(VoidCallback action) {
+          Navigator.pop(sheet);
+          if (mounted) action();
+        }
+
+        return [
+          if (_myId.isNotEmpty && comment.author?.id == _myId) ...[
+            RiffSheetOption(
+              icon: RiffIcons.edit,
+              label: s.editLabel,
+              onTap: () => pick(() => _edit(comment)),
+            ),
+            RiffSheetOption(
+              icon: RiffIcons.trash,
+              label: s.deleteBtn,
+              destructive: true,
+              onTap: () => pick(() => _delete(comment)),
+            ),
+          ] else
+            RiffSheetOption(
+              icon: RiffIcons.flag,
+              label: s.reportLabel,
+              onTap: () => pick(
+                () => showReportSheet(
+                  context,
+                  target: ReportTarget.comment,
+                  id: comment.id.toString(),
+                ),
+              ),
+            ),
+        ];
+      },
+    );
+  }
+
+  void _openProfile(Comment comment) {
+    final id = comment.author?.id;
+    if (id == null || id == 'me') return;
     Navigator.push(
       context,
       FadeSlidePageRoute(
-        page: homeCubit != null
-            ? BlocProvider.value(
-                value: homeCubit,
-                child: UserProfileScreen(userId: userId),
-              )
-            : UserProfileScreen(userId: userId),
+        page: withHomeCubit(context, UserProfileScreen(userId: id)),
       ),
     );
   }
 
-  void _showCommentOptions(Comment comment) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+  @override
+  Widget build(BuildContext context) {
+    // Its own messenger: the app's draws its messages on the screen below,
+    // where this sheet covers them.
+    return ScaffoldMessenger(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        // Inside the messenger, so that messages find it.
+        body: Builder(builder: _content),
       ),
-      builder: (context) => SafeArea(
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final p = RiffPalette.of(context);
+    final s = S.of(context);
+    final comments = _comments;
+    return Column(
+      children: [
+        Container(
+          width: 38.w,
+          height: 4,
+          margin: EdgeInsets.only(top: 10.h, bottom: 12.h),
+          decoration: BoxDecoration(
+            color: p.line,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+          child: Row(
+            children: [
+              Text(
+                s.commentsLabel,
+                style: RiffText.s18.copyWith(color: p.text),
+              ),
+              if (comments != null && comments.isNotEmpty) ...[
+                SizedBox(width: 9.w),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                  decoration: BoxDecoration(
+                    color: p.raised,
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Text(
+                    '${comments.length}',
+                    style: RiffText.s13.copyWith(color: p.text),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Expanded(child: _list(p, s)),
+        _composer(p, s),
+      ],
+    );
+  }
+
+  Widget _list(RiffPalette p, S s) {
+    final comments = _comments;
+    if (comments == null && _failed) {
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            verticalSpace(10),
-            Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: ColorManager.lighterGrey,
-                borderRadius: BorderRadius.circular(10.r),
-              ),
+            Text(
+              s.failedToLoadComments,
+              style: RiffText.s15.copyWith(color: p.muted),
             ),
-            verticalSpace(16),
-            if (_isCommentMine(comment)) ...[
-              _OptionTile(
-                svgAsset: 'assets/svgs/edit.svg',
-                label: S.of(context).editLabel,
-                onTap: () {
-                  Navigator.pop(context);
-                  _showEditDialog(comment);
-                },
-              ),
-              _OptionTile(
-                svgAsset: 'assets/svgs/delete.svg',
-                label: S.of(context).deleteBtn,
-                color: ColorManager.red,
-                onTap: () {
-                  Navigator.pop(context);
-                  _deleteComment(comment);
-                },
-              ),
-            ] else
-              _OptionTile(
-                svgAsset: 'assets/svgs/report.svg',
-                label: S.of(context).reportLabel,
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => BlocProvider(
-                        create: (_) => ReportCubit(getIt<ReportRepo>()),
-                        child: ReportCommentScreen(
-                          commentId: comment.id.toString(),
-                          commentPreview: comment.content ?? '',
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            verticalSpace(8),
+            SizedBox(height: 12.h),
+            RiffButton(
+              label: s.retryBtn,
+              kind: RiffButtonKind.quiet,
+              small: true,
+              onPressed: _load,
+            ),
           ],
         ),
-      ),
+      );
+    }
+    if (comments == null) {
+      return ListView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
+        itemCount: 4,
+        itemBuilder: (_, _) => Padding(
+          padding: EdgeInsets.symmetric(vertical: 10.h),
+          child: const RiffPersonSkeleton(),
+        ),
+      );
+    }
+    if (comments.isEmpty) {
+      return RiffEmptyState(
+        art: RiffArt.microphone,
+        title: s.noCommentsYet,
+        body: s.beFirstToSaySomething,
+      );
+    }
+    return ListView.builder(
+      padding: EdgeInsets.only(bottom: 12.h),
+      itemCount: comments.length,
+      itemBuilder: (_, i) {
+        final comment = comments[i];
+        return _CommentRow(
+          key: ValueKey(comment.id),
+          comment: comment,
+          pending: _isPending(comment),
+          burst: _burst == comment.id,
+          onBurstEnd: () => setState(() => _burst = null),
+          onLike: () => _toggleLike(comment),
+          onDoubleTap: () => _onDoubleTap(comment),
+          onOptions: () => _openOptions(comment),
+          onProfile: () => _openProfile(comment),
+        );
+      },
     );
   }
 
-  void _showEditDialog(Comment comment) {
-    _editController.text = comment.content!;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.of(context).editCommentTitle, style: TextStyles.font28Bold),
-        content: SizedBox(
-          width: 300.w,
-          child: TextField(
-            controller: _editController,
-            maxLines: 4,
-            decoration: InputDecoration(
-              hintText: S.of(context).editYourComment,
-              hintStyle: TextStyles.font14regular.copyWith(
-                color: ColorManager.normalGrey,
-              ),
-              enabledBorder: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(8)),
-                borderSide: BorderSide(color: ColorManager.normalGrey),
-              ),
-              focusedBorder: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(8)),
-                borderSide: BorderSide(color: ColorManager.normalGrey),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: const BorderRadius.all(Radius.circular(8)),
-                borderSide: BorderSide(color: ColorManager.primaryBlack),
+  Widget _composer(RiffPalette p, S s) => Container(
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: p.line)),
+    ),
+    padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 10.h),
+    child: SafeArea(
+      top: false,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _input,
+              minLines: 1,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              style: RiffText.s15.copyWith(color: p.text),
+              cursorColor: p.accentText,
+              decoration: InputDecoration(
+                hintText: s.addAComment,
+                hintStyle: RiffText.s15.copyWith(color: p.muted),
+                filled: true,
+                fillColor: p.raised,
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 12.h,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22.r),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22.r),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22.r),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
-        ),
-        actions: [
-          SizedBox(
-            width: 120.w,
-            child: AppButton(
-              onPressed: () => Navigator.pop(context),
-              text: S.of(context).cancelBtn,
-              isWhite: false,
-            ),
-          ),
-          SizedBox(
-            width: 120.w,
-            child: AppButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _updateComment(comment);
-              },
-              text: S.of(context).updateBtn,
-              isWhite: true,
+          SizedBox(width: 10.w),
+          ValueListenableBuilder(
+            valueListenable: _input,
+            builder: (_, value, _) => RiffRoundButton(
+              icon: RiffIcons.up,
+              label: s.sendComment,
+              filled: true,
+              onPressed:
+                  value.text.trim().isEmpty || _sending || _comments == null
+                  ? null
+                  : _send,
             ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: ColorManager.primaryBlack,
-        content: Text(
-          message,
-          style: TextStyles.font12Medium.copyWith(color: ColorManager.white),
-        ),
-      ),
-    );
-  }
+class _CommentRow extends StatelessWidget {
+  const _CommentRow({
+    super.key,
+    required this.comment,
+    required this.pending,
+    required this.burst,
+    required this.onBurstEnd,
+    required this.onLike,
+    required this.onDoubleTap,
+    required this.onOptions,
+    required this.onProfile,
+  });
 
-  void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: ColorManager.primaryBlack,
-        content: Text(
-          message,
-          style: TextStyles.font12Medium.copyWith(color: ColorManager.white),
-        ),
-      ),
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // Build
-  // ─────────────────────────────────────────────────────────────────────────
+  final Comment comment;
+  final bool pending;
+  final bool burst;
+  final VoidCallback onBurstEnd;
+  final VoidCallback onLike;
+  final VoidCallback onDoubleTap;
+  final VoidCallback onOptions;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
-
-    return AnimatedPadding(
-      padding: EdgeInsets.only(bottom: keyboardInset),
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-      child: Container(
-        constraints: BoxConstraints(maxHeight: 540.h),
-        padding: EdgeInsets.only(top: 10.h),
-        child: Column(
+    final p = RiffPalette.of(context);
+    final s = S.of(context);
+    final liked = comment.isLiked ?? false;
+    final likes = comment.likesCount ?? 0;
+    final small = RiffText.s13.copyWith(color: p.muted);
+    final text = RiffText.s15.copyWith(color: p.text);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onDoubleTap: onDoubleTap,
+      onLongPress: onOptions,
+      child: Opacity(
+        opacity: pending ? .55 : 1,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            // ── Drag handle ────────────────────────────────────────────────
-            _DragHandle(),
-            verticalSpace(14),
-
-            // ── Header ─────────────────────────────────────────────────────
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
+              padding: EdgeInsetsDirectional.fromSTEB(16.w, 8.h, 4.w, 4.h),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(S.of(context).commentsLabel, style: TextStyles.font18Semibold),
-                  SizedBox(width: 8.w),
-                  _CountBadge(count: _comments.length),
+                  GestureDetector(
+                    onTap: onProfile,
+                    child: RiffAvatar(
+                      seed: comment.author?.id ?? '',
+                      imageUrl: comment.author?.profileImageUrl,
+                      size: 38,
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GestureDetector(
+                          onTap: onProfile,
+                          child: Text(
+                            comment.author?.fullName ?? s.unknown,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: small,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        LinkifiedText(
+                          text: comment.content ?? '',
+                          style: text,
+                          linkStyle: text.copyWith(color: p.accentText),
+                        ),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 14.w,
+                          children: [
+                            Text(timeAgo(comment.createdAt), style: small),
+                            if (likes > 0)
+                              Text(s.commentLikes(likes), style: small),
+                            if (!pending)
+                              IconButton(
+                                tooltip: s.commentOptionsLabel,
+                                visualDensity: VisualDensity.compact,
+                                onPressed: onOptions,
+                                icon: RiffIcon(
+                                  RiffIcons.more,
+                                  size: 18.r,
+                                  color: p.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!pending)
+                    IconButton(
+                      tooltip: liked ? s.unlike : s.likeBtn,
+                      onPressed: onLike,
+                      icon: RiffIcon(
+                        liked ? RiffIcons.heartFilled : RiffIcons.heart,
+                        size: 19.r,
+                        color: liked ? RiffPalette.danger : p.muted,
+                      ),
+                    ),
                 ],
               ),
             ),
-            verticalSpace(12),
-            Divider(height: 1, color: Theme.of(context).dividerColor),
-
-            // ── Error banner ───────────────────────────────────────────────
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              transitionBuilder: (child, animation) => SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, -1),
-                  end: Offset.zero,
-                ).animate(CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                )),
-                child: FadeTransition(opacity: animation, child: child),
-              ),
-              child: _errorMessage != null
-                  ? _ErrorBanner(
-                      key: const ValueKey('error'),
-                      message: _errorMessage!,
-                      onDismiss: () => setState(() => _errorMessage = null),
-                    )
-                  : const SizedBox.shrink(key: ValueKey('no-error')),
-            ),
-
-            // ── Comment list / empty state ─────────────────────────────────
-            Expanded(
-              child: _comments.isEmpty
-                  ? _EmptyCommentsState()
-                  : ListView.separated(
-                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
-                      itemCount: _comments.length,
-                      separatorBuilder: (_, __) => Divider(
-                        height: 1,
-                        color: Theme.of(context).dividerColor.withOpacity(0.5),
+            if (burst)
+              IgnorePointer(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 700),
+                  onEnd: onBurstEnd,
+                  builder: (_, t, child) => Opacity(
+                    opacity: t < .6 ? 1 : (1 - t) / .4,
+                    child: Transform.scale(
+                      scale: Curves.easeOutBack.transform(
+                        (t * 2.5).clamp(0, 1),
                       ),
-                      itemBuilder: (context, index) {
-                        final c = _comments[index];
-                        final isPending =
-                            _pendingIds.contains(c.id) || (c.id ?? 0) < 0;
-                        final isLiked = _commentLikes[c.id] ?? false;
-
-                        return TweenAnimationBuilder<double>(
-                          key: ValueKey(c.id),
-                          tween: Tween(begin: 0.0, end: 1.0),
-                          duration: const Duration(milliseconds: 350),
-                          curve: Curves.easeOutCubic,
-                          builder: (_, value, child) => Opacity(
-                            opacity: value,
-                            child: Transform.translate(
-                              offset: Offset(0, 16 * (1 - value)),
-                              child: child,
-                            ),
-                          ),
-                          child: GestureDetector(
-                            onDoubleTap: () => _onDoubleTapComment(c),
-                            behavior: HitTestBehavior.opaque,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Opacity(
-                                  opacity: isPending ? 0.55 : 1.0,
-                                  child: Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 12.h),
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        // Avatar — tappable → navigate to profile
-                                        GestureDetector(
-                                          onTap: () => _navigateToProfile(c.author?.id),
-                                          child: _CommentAvatar(author: c.author),
-                                        ),
-                                        horizontalSpace(10),
-
-                                        // Content column
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              // Name + options
-                                              Row(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.center,
-                                                children: [
-                                                  // Name — tappable → navigate to profile
-                                                  Expanded(
-                                                    child: GestureDetector(
-                                                      onTap: () => _navigateToProfile(c.author?.id),
-                                                      behavior: HitTestBehavior.opaque,
-                                                      child: Text(
-                                                        c.author?.fullName ?? '',
-                                                        style: TextStyles.font14semiBold
-                                                            .copyWith(color: onSurface),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow.ellipsis,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  GestureDetector(
-                                                    onTap: () =>
-                                                        _showCommentOptions(c),
-                                                    behavior:
-                                                        HitTestBehavior.opaque,
-                                                    child: Padding(
-                                                      padding: EdgeInsets.only(
-                                                          left: 8.w),
-                                                      child: SvgPicture.asset(
-                                                        'assets/svgs/more_options.svg',
-                                                        width: 18.r,
-                                                        height: 18.r,
-                                                        colorFilter: ColorFilter.mode(
-                                                          ColorManager.normalGrey,
-                                                          BlendMode.srcIn,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              verticalSpace(4),
-
-                                              // Comment text
-                                              LinkifiedText(
-                                                text: c.content ?? '',
-                                                style: TextStyles.font14regular
-                                                    .copyWith(
-                                                  color: onSurface.withOpacity(0.78),
-                                                ),
-                                              ),
-                                              verticalSpace(6),
-
-                                              // Time + like
-                                              Row(
-                                                children: [
-                                                  Text(
-                                                    timeAgo(c.createdAt),
-                                                    style: TextStyles.font12regular
-                                                        .copyWith(
-                                                      color: ColorManager.normalGrey,
-                                                    ),
-                                                  ),
-                                                  if (!isPending) ...[
-                                                    horizontalSpace(14),
-                                                    _LikeButton(
-                                                      isLiked: isLiked,
-                                                      onTap: () => _likeComment(c),
-                                                    ),
-                                                  ],
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-
-                                // ── Double-tap heart burst overlay ──────────
-                                if (_heartCommentId == c.id)
-                                  IgnorePointer(
-                                    child: _CommentHeartFlash(key: ValueKey('heart_${c.id}')),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                      child: child,
                     ),
-            ),
-
-            // ── Input area ─────────────────────────────────────────────────
-            Container(
-              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                border: Border(
-                  top: BorderSide(
-                    color: Theme.of(context).dividerColor,
+                  ),
+                  child: RiffIcon(
+                    RiffIcons.heartFilled,
+                    size: 56.r,
+                    color: RiffPalette.danger,
                   ),
                 ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      decoration: InputDecoration(
-                        hintText: S.of(context).addAComment,
-                      ),
-                    ),
-                  ),
-                  horizontalSpace(10),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    transitionBuilder: (child, anim) => ScaleTransition(
-                      scale: CurvedAnimation(
-                          parent: anim, curve: Curves.easeOutBack),
-                      child: FadeTransition(opacity: anim, child: child),
-                    ),
-                    child: _isSending
-                        ? Container(
-                            key: const ValueKey('loading'),
-                            width: 40.r,
-                            height: 40.r,
-                            padding: EdgeInsets.all(10.r),
-                            decoration: BoxDecoration(
-                              color: ColorManager.accent.withOpacity(0.15),
-                              shape: BoxShape.circle,
-                            ),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: ColorManager.accent,
-                            ),
-                          )
-                        : GestureDetector(
-                            key: const ValueKey('send'),
-                            onTap: _sendComment,
-                            child: Container(
-                              width: 40.r,
-                              height: 40.r,
-                              padding: EdgeInsets.all(9.r),
-                              decoration: const BoxDecoration(
-                                color: ColorManager.accent,
-                                shape: BoxShape.circle,
-                              ),
-                              child: SvgPicture.asset(
-                                'assets/svgs/send.svg',
-                                colorFilter: const ColorFilter.mode(
-                                  Colors.black,
-                                  BlendMode.srcIn,
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -752,330 +620,58 @@ class _CommentsSheetState extends State<CommentsSheet> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helper widgets
-// ─────────────────────────────────────────────────────────────────────────────
+/// Pops with the new text.
+class _EditComment extends StatefulWidget {
+  const _EditComment(this.text);
 
-class _DragHandle extends StatelessWidget {
+  final String text;
+
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 40.w,
-        height: 4.h,
-        decoration: BoxDecoration(
-          color: Theme.of(context).dividerColor,
-          borderRadius: BorderRadius.circular(10.r),
-        ),
-      ),
-    );
-  }
+  State<_EditComment> createState() => _EditCommentState();
 }
 
-class _CountBadge extends StatelessWidget {
-  final int count;
-  const _CountBadge({required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      transitionBuilder: (child, anim) =>
-          ScaleTransition(scale: anim, child: child),
-      child: Container(
-        key: ValueKey(count),
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-        decoration: BoxDecoration(
-          color: ColorManager.accent.withOpacity(0.18),
-          borderRadius: BorderRadius.circular(20.r),
-        ),
-        child: Text(
-          '$count',
-          style: TextStyles.font12semiBold.copyWith(color: ColorManager.accent),
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  final String message;
-  final VoidCallback onDismiss;
-  const _ErrorBanner(
-      {super.key, required this.message, required this.onDismiss});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 0),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: ColorManager.red.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(10.r),
-          border: Border.all(color: ColorManager.red.withOpacity(0.28)),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.error_outline, color: ColorManager.red, size: 18.r),
-            SizedBox(width: 8.w),
-            Expanded(
-              child: Text(
-                message,
-                style:
-                    TextStyles.font12Medium.copyWith(color: ColorManager.red),
-              ),
-            ),
-            GestureDetector(
-              onTap: onDismiss,
-              child:
-                  Icon(Icons.close, color: ColorManager.red, size: 16.r),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyCommentsState extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 700),
-        curve: Curves.elasticOut,
-        builder: (_, value, child) => Transform.scale(
-          scale: value.clamp(0.0, 1.2),
-          child: Opacity(
-            opacity: value.clamp(0.0, 1.0),
-            child: child,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SvgPicture.asset(
-              'assets/svgs/Chat.svg',
-              width: 52.r,
-              height: 52.r,
-              colorFilter: ColorFilter.mode(ColorManager.accent, BlendMode.srcIn),
-            ),
-            SizedBox(height: 14.h),
-            Text(
-              S.of(context).noCommentsYet,
-              style: TextStyles.font16Medium.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            SizedBox(height: 4.h),
-            Text(
-              S.of(context).beFirstToSaySomething,
-              style: TextStyles.font14regular.copyWith(
-                color: ColorManager.normalGrey,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Animated like/unlike button with icon swap animation
-class _LikeButton extends StatelessWidget {
-  final bool isLiked;
-  final VoidCallback onTap;
-  const _LikeButton({required this.isLiked, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            transitionBuilder: (child, anim) => ScaleTransition(
-              scale: CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
-              child: child,
-            ),
-            child: SvgPicture.asset(
-              isLiked
-                  ? 'assets/svgs/Heart-filled.svg'
-                  : 'assets/svgs/Heart.svg',
-              key: ValueKey(isLiked),
-              width: 14.w,
-              height: 14.h,
-              colorFilter: ColorFilter.mode(
-                isLiked ? ColorManager.red : ColorManager.normalGrey,
-                BlendMode.srcIn,
-              ),
-            ),
-          ),
-          SizedBox(width: 4.w),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            transitionBuilder: (child, anim) => FadeTransition(
-              opacity: anim,
-              child: child,
-            ),
-            child: Text(
-              isLiked ? S.of(context).unlike : S.of(context).likeBtn,
-              key: ValueKey(isLiked),
-              style: TextStyles.font12regular.copyWith(
-                color: isLiked ? ColorManager.red : ColorManager.normalGrey,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Option row inside the comment options sheet
-class _OptionTile extends StatelessWidget {
-  final String svgAsset;
-  final String label;
-  final Color? color;
-  final VoidCallback onTap;
-
-  const _OptionTile({
-    required this.svgAsset,
-    required this.label,
-    required this.onTap,
-    this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.onSurface;
-    return ListTile(
-      leading: SvgPicture.asset(
-        svgAsset,
-        width: 22.r,
-        height: 22.r,
-        colorFilter: ColorFilter.mode(c, BlendMode.srcIn),
-      ),
-      title: Text(
-        label,
-        style: TextStyles.font14regular.copyWith(color: c),
-      ),
-      onTap: onTap,
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Heart burst shown on double-tap — scale up then fade out
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _CommentHeartFlash extends StatefulWidget {
-  const _CommentHeartFlash({super.key});
-
-  @override
-  State<_CommentHeartFlash> createState() => _CommentHeartFlashState();
-}
-
-class _CommentHeartFlashState extends State<_CommentHeartFlash>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _scale;
-  late final Animation<double> _opacity;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-
-    // Scale: pops in then settles
-    _scale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.2, end: 1.25), weight: 35),
-      TweenSequenceItem(tween: Tween(begin: 1.25, end: 1.0), weight: 20),
-      TweenSequenceItem(tween: ConstantTween(1.0), weight: 45),
-    ]).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
-
-    // Opacity: fade in quickly, hold, then fade out
-    _opacity = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 15),
-      TweenSequenceItem(tween: ConstantTween(1.0), weight: 45),
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 40),
-    ]).animate(_ctrl);
-
-    _ctrl.forward();
-  }
+class _EditCommentState extends State<_EditComment> {
+  late final _text = TextEditingController(text: widget.text);
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _text.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (_, __) => Opacity(
-        opacity: _opacity.value,
-        child: Transform.scale(
-          scale: _scale.value,
-          child: Icon(
-            Icons.favorite,
-            color: ColorManager.red,
-            size: 64.r,
+    final s = S.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 8.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            s.editCommentTitle,
+            style: RiffText.s18.copyWith(color: RiffPalette.of(context).text),
           ),
-        ),
+          SizedBox(height: 14.h),
+          RiffField(
+            label: s.yourComment,
+            controller: _text,
+            minLines: 2,
+            maxLines: 5,
+            onRaised: true,
+            capitalization: TextCapitalization.sentences,
+          ),
+          SizedBox(height: 16.h),
+          ValueListenableBuilder(
+            valueListenable: _text,
+            builder: (_, value, _) => RiffButton(
+              label: s.updateBtn,
+              onPressed: value.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(context, value.text.trim()),
+            ),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Comment avatar — profile image or initials fallback
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _CommentAvatar extends StatelessWidget {
-  const _CommentAvatar({this.author});
-  final Author? author;
-
-  @override
-  Widget build(BuildContext context) {
-    final rawUrl = author?.profileImageUrl;
-    final imageUrl = rawUrl == null || rawUrl.isEmpty
-        ? null
-        : rawUrl.startsWith('http')
-            ? rawUrl
-            : '${ApiConstants.apiBASEURL}$rawUrl';
-
-    final initials = (author?.fullName ?? '')
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .take(2)
-        .map((w) => w[0].toUpperCase())
-        .join();
-
-    return CircleAvatar(
-      radius: 18.r,
-      backgroundColor: ColorManager.lighterGrey,
-      backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
-      child: imageUrl == null
-          ? Text(
-              initials.isEmpty ? '?' : initials,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w600,
-                color: ColorManager.normalGrey,
-              ),
-            )
-          : null,
     );
   }
 }

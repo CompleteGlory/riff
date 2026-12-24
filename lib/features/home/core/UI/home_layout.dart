@@ -1,8 +1,11 @@
-// ignore_for_file: deprecated_member_use
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:riff/core/networks/api_error_handler.dart';
 import 'package:riff/features/home/add_post/ui/widgets/create_post_wrapper.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/auth/widgets/auth_parts.dart';
 import 'package:riff/generated/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -93,7 +96,9 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
 
   Future<void> _connectChatSocket() async {
     // Load the current user ID so we can filter own messages from unread count.
-    final id = await SharedPrefHelper.getString(SharedPrefKeys.userId) as String? ?? '';
+    final id =
+        await SharedPrefHelper.getString(SharedPrefKeys.userId) as String? ??
+        '';
     // Point the offline cache at this user before any screen writes to it.
     OfflineCache.instance.useScope(id);
     if (mounted) setState(() => _myId = id);
@@ -156,12 +161,6 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
     });
   }
 
-  
-
-
-
-
-
   /// When app comes back to foreground, silently refresh so badge and list
   /// reflect any notifications received while in background.
   /// silentRefresh() already emits to onNewNotification stream for new items,
@@ -214,7 +213,8 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
                 initialCaption: content.captionText,
                 sourceUrl: content.isSocialShare ? content.url : null,
                 sourcePlatform: content.isSocialShare ? content.platform : null,
-                popOnSubmit: true, // pushed route → pop to reveal feed on submit
+                popOnSubmit:
+                    true, // pushed route → pop to reveal feed on submit
               ),
             ),
           ),
@@ -255,41 +255,26 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
     _convDeletedSub?.cancel();
     _msgDeletedSub?.cancel();
     _msgEditedSub?.cancel();
-    ShareReceiverService.instance.receivedContent.removeListener(_onSharedContent);
+    ShareReceiverService.instance.receivedContent.removeListener(
+      _onSharedContent,
+    );
     ShareReceiverService.instance.receivedMedia.removeListener(_onSharedMedia);
     ShareReceiverService.instance.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  Future<bool> _onWillPop() async {
+  Future<void> _confirmExit() async {
     final s = S.of(context);
-    final shouldExit = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.exitAppTitle),
-        content: Text(s.doYouWantToExit),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(s.cancelBtn)),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(s.exitBtn)),
-        ],
-      ),
+    final exit = await showRiffConfirm(
+      context,
+      title: s.exitAppTitle,
+      body: s.doYouWantToExit,
+      cancelLabel: s.cancelBtn,
+      confirmLabel: s.exitBtn,
+      destructive: false,
     );
-    if (shouldExit == true) SystemNavigator.pop();
-    return false;
-  }
-
-  String _navTitle(BuildContext context, int index) {
-    final s = S.of(context);
-    switch (index) {
-      case 0: return s.feedTitle;
-      case 1: return s.searchTitle;
-      case 2: return s.postScreenTitle;
-      case 3: return s.reelsTitle;
-      default: return '';
-    }
+    if (exit) await SystemNavigator.pop();
   }
 
   /// Tabs the user has actually opened.
@@ -328,7 +313,8 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
     return BlocListener<CreatePostCubit, CreatePostState>(
       // Only react to terminal states — uploading progress is shown via
       // the global UploadProgressService overlay in RiffApp.
-      listenWhen: (_, curr) => curr is Loading || curr is Success || curr is Failure,
+      listenWhen: (_, curr) =>
+          curr is Loading || curr is Success || curr is Failure,
       listener: (ctx, state) {
         state.whenOrNull(
           // Switch to feed the moment the upload starts so the user
@@ -339,10 +325,10 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
             } catch (_) {}
           },
           success: (_) {
-            ScaffoldMessenger.of(ctx).showSnackBar(
-              SnackBar(
-                content: Text(S.of(ctx).postCreatedSuccessfully),
-              ),
+            showRiffSnack(
+              ctx,
+              S.of(ctx).postCreatedSuccessfully,
+              icon: RiffIcons.check,
             );
             // Reload the feed now that the post is on the server so it appears
             // at the top without a manual pull-to-refresh. (The tab switch on
@@ -354,127 +340,109 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
             final msg = err.isTooLarge
                 ? S.of(ctx).videoTooLarge
                 : err.errors?[0].message ?? S.of(ctx).failedToCreatePost;
-            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(msg)));
+            showRiffSnack(ctx, msg);
             getIt<CreatePostCubit>().reset();
           },
         );
       },
-      child: WillPopScope(
-      onWillPop: _onWillPop,
-      child: BlocBuilder<HomeCubit, HomeState>(
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _confirmExit();
+        },
+        child: BlocBuilder<HomeCubit, HomeState>(
           builder: (context, state) {
             final cubit = context.read<HomeCubit>();
-            // Search and the profile draw their own top, and reels fill the
-            // screen.
-            final hasOwnTop = const {1, 3, 4}.contains(cubit.currentIndex);
-
             return Scaffold(
               extendBody: true,
-              appBar: hasOwnTop
-                  ? null
-                  : AppBar(
-                      title: Text(_navTitle(context, cubit.currentIndex)),
-                      actions: [
-                        if (cubit.currentIndex == 0)
-                          BlocBuilder<ChatsListCubit, ChatsListState>(
-                            builder: (ctx, chatState) {
-                              final totalUnread = chatState is ChatsListLoaded
-                                  ? chatState.conversations.fold<int>(
-                                      0, (sum, c) => sum + c.unreadCount)
-                                  : 0;
-                              return Stack(children: [
-                                IconButton(
-                                  icon: const Icon(Icons.chat_bubble_outline_rounded),
-                                  onPressed: () => Navigator.pushNamed(context, Routes.chatsList),
-                                ),
-                                if (totalUnread > 0)
-                                  Positioned(
-                                    right: 8,
-                                    top: 8,
-                                    child: Container(
-                                      width: 16,
-                                      height: 16,
-                                      decoration: const BoxDecoration(
-                                        color: Colors.red,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          totalUnread > 9 ? '9+' : '$totalUnread',
-                                          style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ]);
-                            },
-                          ),
-                        if (cubit.currentIndex == 0)
-                          BlocBuilder<NotificationsCubit, NotificationsState>(
-                            builder: (ctx, notifState) {
-                              final unread = notifState is NotificationsLoaded
-                                  ? notifState.unreadCount
-                                  : 0;
-                              return Stack(children: [
-                                IconButton(
-                                  icon: const Icon(
-                                      Icons.notifications_outlined),
-                                  onPressed: () async {
-                                    await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => BlocProvider.value(
-                                          value: ctx
-                                              .read<NotificationsCubit>(),
-                                          child:
-                                              const NotificationsScreen(),
-                                        ),
-                                      ),
-                                    );
-                                    if (context.mounted) {
-                                      ctx
-                                          .read<NotificationsCubit>()
-                                          .silentRefresh();
-                                    }
-                                  },
-                                ),
-                                if (unread > 0)
-                                  Positioned(
-                                    right: 8,
-                                    top: 8,
-                                    child: Container(
-                                      width: 16,
-                                      height: 16,
-                                      decoration: const BoxDecoration(
-                                        color: Colors.red,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          unread > 9 ? '9+' : '$unread',
-                                          style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ]);
-                            },
-                          ),
-                      ],
-                    ),
+              backgroundColor: RiffPalette.of(context).background,
+              // Every other tab draws its own top.
+              appBar: cubit.currentIndex == 0 ? const _FeedBar() : null,
               drawer: const AppDrawer(),
               body: _buildTabs(cubit),
               bottomNavigationBar: AppBottomNav(cubit: cubit),
             );
           },
         ),
-      ), // WillPopScope
+      ),
     ); // BlocListener<CreatePostCubit>
   }
+}
+
+/// The logo, with notifications and chats beside it.
+class _FeedBar extends StatelessWidget implements PreferredSizeWidget {
+  const _FeedBar();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(56);
+
+  Future<void> _openNotifications(BuildContext context) async {
+    final cubit = context.read<NotificationsCubit>();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: cubit,
+          child: const NotificationsScreen(),
+        ),
+      ),
+    );
+    if (context.mounted) cubit.silentRefresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return RiffAppBar(
+      titleWidget: const RiffLogo(),
+      actions: [
+        BlocBuilder<NotificationsCubit, NotificationsState>(
+          builder: (context, state) => _BarButton(
+            icon: RiffIcons.bell,
+            label: s.notificationsTitle,
+            unread: state is NotificationsLoaded ? state.unreadCount : 0,
+            onPressed: () => _openNotifications(context),
+          ),
+        ),
+        BlocBuilder<ChatsListCubit, ChatsListState>(
+          builder: (context, state) => _BarButton(
+            icon: RiffIcons.chat,
+            label: s.chatMessagesTitle,
+            unread: state is ChatsListLoaded
+                ? state.conversations.fold(0, (sum, c) => sum + c.unreadCount)
+                : 0,
+            onPressed: () => Navigator.pushNamed(context, Routes.chatsList),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BarButton extends StatelessWidget {
+  const _BarButton({
+    required this.icon,
+    required this.label,
+    required this.unread,
+    required this.onPressed,
+  });
+
+  final RiffIcons icon;
+  final String label;
+  final int unread;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: label,
+    onPressed: onPressed,
+    icon: Badge(
+      isLabelVisible: unread > 0,
+      backgroundColor: RiffPalette.lime,
+      textColor: RiffPalette.ink,
+      textStyle: RiffText.s12.copyWith(fontSize: 10),
+      label: Text(unread > 9 ? '9+' : '$unread'),
+      child: RiffIcon(icon, color: RiffPalette.of(context).text),
+    ),
+  );
 }

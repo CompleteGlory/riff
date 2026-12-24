@@ -99,7 +99,7 @@ lib/core/
 
 ### The redesign (in progress on `feature/ui-redesign`)
 
-Chat, groups, search, the tab bar, profiles, settings and sign-in are done; every other area still
+Chat, groups, search, the tab bar, profiles, settings, sign-in and the feed are done; every other area still
 has the old look. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
 rather than `ColorManager` / `TextStyles`:
 
@@ -111,6 +111,9 @@ rather than `ColorManager` / `TextStyles`:
   settings rows (`RiffTile`, `RiffSwitch`).
 - `lib/features/home/feed/Ui/widgets/post/post_tile.dart`: `PostTile`, a post in
   any grid.
+- `lib/features/home/feed/Ui/widgets/`: `PostMedia` (photo or video frame),
+  `showComments`, `showShareSheet`, `showReportSheet` (post, comment, account).
+- `lib/features/home/follow/UI/widgets/follow_pill.dart`: `FollowPill`.
 - `lib/features/home/profile/UI/widgets/`: the parts both profile screens share,
   and `musicArt`, the one map of genre and instrument artwork.
 - `AppErrorWidget`, `OfflineEmptyState` and `OfflineCachedNotice` already have
@@ -733,6 +736,7 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Reaction chips + "edited" marker | `test/features/home/chat/UI/widgets/message_reactions_test.dart` | [message_reactions_test.md](test/features/home/chat/UI/widgets/message_reactions_test.md) |
 | Chat and group screens, every state, theme, language | `test/features/home/chat/UI/chat_screens_test.dart` | [chat_screens_test.md](test/features/home/chat/UI/chat_screens_test.md) |
 | Your profile and other people's | `test/features/home/profile/UI/profile_screens_test.dart` | [profile_screens_test.md](test/features/home/profile/UI/profile_screens_test.md) |
+| Feed, posts, comments, sharing, reporting | `test/features/home/feed/UI/feed_screens_test.dart` | [feed_screens_test.md](test/features/home/feed/UI/feed_screens_test.md) |
 | Followers, following and likes list | `test/features/home/follow/UI/follow_list_screen_test.dart` | [follow_list_screen_test.md](test/features/home/follow/UI/follow_list_screen_test.md) |
 | The drawer and every settings screen | `test/features/home/settings/UI/settings_screens_test.dart` | [settings_screens_test.md](test/features/home/settings/UI/settings_screens_test.md) |
 | Every sign-in, reset and setup screen | `test/features/auth/auth_screens_test.dart` | [auth_screens_test.md](test/features/auth/auth_screens_test.md) |
@@ -873,6 +877,8 @@ not (it drives `image_picker` directly).
 | The Private Account switch always started off | `PrivacyCubit`, `AccountSettingsScreen` | The drawer passed a constant `false`, because `GET /users/me` has no `is_private`. Someone with a private account saw "off", and one tap to "turn it on" sent `true` again while a second made them public. It now reads `is_private` from the public profile endpoint and shows no switch until that arrives |
 | A pasted reset code kept only its first digit; a failed resend said "sent" | `EnterCodeFormField`, `EmailNotRecievedText` | Six separate fields became one real field drawn as six boxes, so paste and one-time-code autofill work. The resend message now reads the cubit's state |
 | Setup showed failed follows and photo uploads as done | `NewUserOnboardingScreen` | `FollowCubit` and `ProfileCubit` never throw, so awaiting them proves nothing. The screen now reads the state they end on |
+| Closing comments while they loaded closed the page underneath | `showComments` / `CommentsSheet` | A separate loading sheet was dismissed with `navigator.pop()` whether or not the user had already swiped it away. The sheet now loads its own comments, in the feed, reels and notifications alike |
+| A failed share was counted | `PostCubit.sharePost`, `showShareSheet` | It returned nothing and only emitted, so callers added one regardless. It now returns whether the server took it |
 | iOS would not build with Xcode 27 | `ios/Podfile` | Xcode 27 errors on any pod whose deployment target is below 15.0, and most plugins still declare 9.0-13.0. `post_install` raises them to the app's own minimum |
 
 ---

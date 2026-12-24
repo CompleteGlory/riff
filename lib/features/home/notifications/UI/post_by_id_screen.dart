@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/di/dependency_injection.dart';
 import 'package:riff/core/networks/api_result.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
+import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/widgets/app_error_widget.dart';
-import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
-import 'package:riff/features/home/feed/data/models/comment.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/features/home/feed/data/repos/feed_repo.dart';
-import 'package:riff/features/home/feed/logic/cubit/comments/comment_cubit.dart';
 import 'package:riff/features/home/feed/Ui/widgets/comments/comment_sheet.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_item.dart';
 import 'package:riff/generated/l10n.dart';
@@ -45,12 +40,18 @@ class _PostByIdScreenState extends State<PostByIdScreen> {
   }
 
   Future<void> _fetchPost() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     final result = await getIt<FeedRepo>().getPostById(widget.postId);
     if (!mounted) return;
     result.when(
       success: (post) {
-        setState(() { _post = post; _loading = false; });
+        setState(() {
+          _post = post;
+          _loading = false;
+        });
         if (widget.openComments && !_commentsOpened) {
           _commentsOpened = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -65,117 +66,32 @@ class _PostByIdScreenState extends State<PostByIdScreen> {
     );
   }
 
-  Future<void> _openComments() async {
-    if (_post == null || !mounted) return;
-    final postId = _post!.id.toString();
-    final commentCubit = getIt<CommentCubit>();
-
-    // Show loading sheet while fetching
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => SizedBox(
-        height: 220,
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context).dividerColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(S.of(context).commentsLabel, style: TextStyles.font18Semibold),
-            const Expanded(child: Center(child: CircularProgressIndicator())),
-          ],
-        ),
-      ),
-    );
-
-    final result = await commentCubit.getPostComments(postId);
-    if (!mounted) return;
-    Navigator.pop(context);
-
-    result.when(
-      success: (comments) {
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          builder: (_) => CommentsSheet(
-            comments: comments,
-            postId: postId,
-            initialCommentsCount: comments.length,
-            onCommentCreated: (Comment _) {},
-          ),
-        );
-      },
-      failure: (_) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.of(context).failedToLoadComments)),
-        );
-      },
-    );
-  }
+  void _openComments() => showComments(
+    context,
+    postId: widget.postId.toString(),
+    // The post below reads its own count.
+    onCountChanged: (_) {},
+  );
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final p = RiffPalette.of(context);
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(S.of(context).postScreenTitle),
-        centerTitle: false,
-      ),
+      backgroundColor: p.background,
+      appBar: RiffAppBar(title: S.of(context).postScreenTitle),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? AppErrorWidget(message: _error, onRetry: _fetchPost)
-              : _post == null
-                  ? Center(
-                      child: Text(S.of(context).postNotFoundDeleted,
-                          style: TextStyles.font14Medium.copyWith(
-                              color: ColorManager.normalGrey)))
-                  : RefreshIndicator(
-                      onRefresh: _fetchPost,
-                      color: isDark
-                          ? const Color(0xFFC6FF00)
-                          : ColorManager.primaryBlack,
-                      backgroundColor:
-                          isDark ? const Color(0xFF252525) : Colors.white,
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 12.w, vertical: 10.h),
-                        child: Builder(
-                          builder: (ctx) {
-                            HomeCubit? homeCubit;
-                            try {
-                              homeCubit = ctx.read<HomeCubit>();
-                            } catch (_) {}
-                            final item = PostItem(post: _post!, disableTap: true);
-                            return homeCubit != null
-                                ? BlocProvider.value(
-                                    value: homeCubit, child: item)
-                                : item;
-                          },
-                        ),
-                      ),
-                    ),
+          ? const Center(child: RiffSpinner())
+          : _post == null
+          ? AppErrorWidget(message: _error, onRetry: _fetchPost)
+          : RefreshIndicator(
+              onRefresh: _fetchPost,
+              color: p.accentText,
+              backgroundColor: p.raised,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: PostItem(post: _post!, disableTap: true),
+              ),
+            ),
     );
   }
 }

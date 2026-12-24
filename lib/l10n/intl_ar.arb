@@ -823,5 +823,42 @@
   "gateCloseApp": "إغلاق التطبيق",
   "@gateCloseApp": {},
   "gateGoBack": "رجوع",
-  "@gateGoBack": {}
+  "@gateGoBack": {},
+  "feedStartsHere": "هنا يبدأ موجزك",
+  "@feedStartsHere": {},
+  "popularPosts": "منشورات رائجة",
+  "@popularPosts": {},
+  "trendingLabel": "رائج",
+  "@trendingLabel": {},
+  "sharedAPost": "شارك منشورًا",
+  "@sharedAPost": {},
+  "failedToSharePost": "تعذرت مشاركة المنشور. حاول مرة أخرى.",
+  "@failedToSharePost": {},
+  "failedToLikePost": "تعذر تحديث إعجابك. حاول مرة أخرى.",
+  "@failedToLikePost": {},
+  "yourComment": "تعليقك",
+  "@yourComment": {},
+  "photoCounter": "{n} من {total}",
+  "@photoCounter": {
+    "placeholders": {
+      "n": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "seeLikes": "عرض من أعجبهم المنشور",
+  "@seeLikes": {},
+  "viewsLabel": "المشاهدات",
+  "@viewsLabel": {},
+  "sendComment": "إرسال التعليق",
+  "@sendComment": {},
+  "postOptionsLabel": "خيارات المنشور",
+  "@postOptionsLabel": {},
+  "commentOptionsLabel": "خيارات التعليق",
+  "@commentOptionsLabel": {},
+  "commentLikes": "{count, plural, =1{إعجاب واحد} =2{إعجابان} few{{count} إعجابات} other{{count} إعجابًا}}",
+  "@commentLikes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  }
 }

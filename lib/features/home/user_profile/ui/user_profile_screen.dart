@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/di/dependency_injection.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
-import 'package:riff/core/networks/api_result.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/utils/media_url.dart';
 import 'package:riff/core/widgets/app_error_widget.dart';
@@ -17,7 +16,7 @@ import 'package:riff/features/home/chat/data/services/chat_socket_service.dart';
 import 'package:riff/features/home/chat/logic/cubit/chat_cubit.dart';
 import 'package:riff/features/home/chat/logic/cubit/chats_list_cubit.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/fullscsreen_image.dart';
-import 'package:riff/features/home/feed/data/repos/report_repo.dart';
+import 'package:riff/features/home/feed/Ui/widgets/report_sheet.dart';
 import 'package:riff/features/home/follow/UI/follow_list_screen.dart';
 import 'package:riff/features/home/notifications/logic/cubit/notifications_cubit.dart';
 import 'package:riff/features/home/profile/UI/widgets/music_tags.dart';
@@ -177,9 +176,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     if (mounted) action?.call();
   }
 
-  void _report() => showRiffSheet<void>(
+  void _report() => showReportSheet(
     context,
-    children: (_) => [_ReportAccount(userId: widget.userId, screen: context)],
+    target: ReportTarget.account,
+    id: widget.userId,
   );
 
   Future<void> _block(String username) async {
@@ -389,91 +389,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _ReportAccount extends StatefulWidget {
-  const _ReportAccount({required this.userId, required this.screen});
-
-  final String userId;
-
-  /// The profile underneath, which outlives the sheet and shows the result.
-  final BuildContext screen;
-
-  @override
-  State<_ReportAccount> createState() => _ReportAccountState();
-}
-
-class _ReportAccountState extends State<_ReportAccount> {
-  String? _reason;
-  bool _sending = false;
-
-  Future<void> _submit() async {
-    setState(() => _sending = true);
-    final result = await getIt<ReportRepo>().reportUser(
-      userId: widget.userId,
-      reason: _reason!,
-    );
-    if (!mounted) return;
-    final s = S.of(context);
-    Navigator.pop(context);
-    if (!widget.screen.mounted) return;
-    result.when(
-      success: (_) => showRiffSnack(
-        widget.screen,
-        s.reportSubmittedThankYou,
-        icon: RiffIcons.check,
-      ),
-      failure: (_) => showRiffSnack(widget.screen, s.failedToSubmitReport),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RiffPalette.of(context);
-    final s = S.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 8.h),
-          child: Text(
-            s.whyReportingAccount,
-            style: RiffText.s18.copyWith(color: p.text),
-          ),
-        ),
-        RiffChoices(
-          // The keys are what the moderators read, so they stay in English.
-          options: {
-            'Spam or misleading': s.spamOrMisleading,
-            'Hate speech or discrimination': s.hateSpeechOrDiscrimination,
-            'Harassment or bullying': s.harassmentOrBullying,
-            'Impersonation': s.impersonation,
-            'Violence or dangerous content': s.violenceOrDangerous,
-            'Nudity or sexual content': s.nudityOrSexual,
-            'Intellectual property violation': s.intellectualPropertyViolation,
-            'Other': s.otherReason,
-          },
-          selected: _reason,
-          onSelected: (reason) => setState(() => _reason = reason),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 14.h),
-          child: Text(
-            s.yourReportIsAnonymous,
-            style: RiffText.s13.copyWith(color: p.muted),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 8.h),
-          child: RiffButton(
-            label: s.submitReportBtn,
-            loading: _sending,
-            onPressed: _reason == null ? null : _submit,
-          ),
-        ),
-      ],
     );
   }
 }

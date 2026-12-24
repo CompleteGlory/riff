@@ -67,14 +67,23 @@ class PostCubit extends Cubit<PostState> {
     }
   }
 
-  /// Share a post via the backend API with an optional caption
-  Future<void> sharePost(Post post, {String? caption}) async {
-    final result =
-        await _feedRepo.sharePost(post.id.toString(), caption: caption);
-    result.when(
-      success: (_) => emit(const PostState.shareSuccess()),
-      failure: (error) =>
-          emit(PostState.likeError(error.message ?? 'Failed to share post')),
+  /// Share a post via the backend API with an optional caption. Returns
+  /// whether the server accepted it, so the caller never counts one that
+  /// didn't happen.
+  Future<bool> sharePost(Post post, {String? caption}) async {
+    final result = await _feedRepo.sharePost(
+      post.id.toString(),
+      caption: caption,
+    );
+    return result.when(
+      success: (_) {
+        emit(const PostState.shareSuccess());
+        return true;
+      },
+      failure: (error) {
+        emit(PostState.likeError(error.message ?? 'Failed to share post'));
+        return false;
+      },
     );
   }
 }

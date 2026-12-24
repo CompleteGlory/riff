@@ -15,17 +15,14 @@ import 'package:video_player/video_player.dart';
 import 'package:riff/core/di/dependency_injection.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
-import 'package:riff/core/networks/api_result.dart';
 import 'package:riff/core/themes/colors/color_manager.dart';
 import 'package:riff/core/themes/text_styles/text_styles.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
-import 'package:riff/features/home/feed/data/models/comment.dart';
 import 'package:riff/features/home/feed/Ui/widgets/comments/comment_sheet.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/share_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
 import 'package:riff/features/home/feed/logic/cubit/posts/post_cubit.dart';
-import 'package:riff/features/home/feed/logic/cubit/comments/comment_cubit.dart';
 import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
 import 'package:riff/features/home/follow/logic/cubit/follow_cubit.dart';
 import 'package:riff/features/home/feed/logic/view_tracker.dart';
@@ -286,76 +283,22 @@ class _ReelItemState extends State<ReelItem> {
 
   // ── Comments ────────────────────────────────────────────────────────────
 
-  void _openComments() async {
-    final commentCubit = getIt<CommentCubit>();
-    // Resolved before the await. `context` is a getter over `_element!`, so it
-    // throws the moment this State is disposed — and swiping to the next reel
-    // while the comments load does exactly that. The NavigatorState outlives
-    // the reel, so the loading sheet can still be dismissed either way.
-    final navigator = Navigator.of(context);
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => const Center(
-          child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-    );
+  void _openComments() => showComments(
+    context,
+    postId: widget.post.id.toString(),
+    // The sheet outlives this reel when the pager moves on underneath it.
+    onCountChanged: (count) {
+      if (mounted) setState(() => _commentCount = count);
+    },
+  );
 
-    final result = await commentCubit.getPostComments(widget.post.id.toString());
-    navigator.pop();
-
-    // Past this point everything touches `context` or this State's fields, so
-    // there is nothing safe left to do for a reel the user has scrolled away
-    // from.
-    if (!mounted) return;
-
-    result.when(
-      success: (comments) {
-        setState(() => _commentCount = comments.length);
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          builder: (_) => Padding(
-            padding: EdgeInsets.all(16.w),
-            child: CommentsSheet(
-              comments: comments,
-              postId: widget.post.id.toString(),
-              initialCommentsCount: comments.length,
-              onCommentCreated: (Comment _) {
-                if (mounted) setState(() => _commentCount++);
-              },
-            ),
-          ),
-        );
-      },
-      failure: (_) {},
-    );
-  }
-
-  void _sharePost() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ShareSheet(
-        post: widget.post,
-        onShare: (caption) async {
-          await getIt<PostCubit>().sharePost(widget.post, caption: caption);
-          if (mounted) {
-            Navigator.pop(context);
-            setState(() => _shareCount++);
-          }
-        },
-      ),
-    );
-  }
+  void _sharePost() => showShareSheet(
+    context,
+    post: widget.post,
+    onShared: () {
+      if (mounted) setState(() => _shareCount++);
+    },
+  );
 
   // ── Playback speed ──────────────────────────────────────────────────────────
 
