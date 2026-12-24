@@ -1,16 +1,19 @@
-import 'dart:math' as math show sin, pi;
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/social_share/data/models/spotify_now_playing.dart';
 import 'package:riff/features/social_share/data/repos/spotify_now_playing_repo.dart';
 import 'package:riff/features/social_share/services/platform_share_service.dart';
 import 'package:riff/features/social_share/services/spotify_auth_service.dart';
+import 'package:riff/generated/l10n.dart';
 
+/// The strip under a profile's name: what they are playing on Spotify.
+///
+/// On your own profile it also covers connecting, a failed connection and
+/// nothing playing. On anyone else's it is only there when there is a song.
 class NowPlayingCard extends StatefulWidget {
   final bool isOwnProfile;
 
@@ -18,70 +21,67 @@ class NowPlayingCard extends StatefulWidget {
   /// fetches their now-playing via the backend instead of the current user's.
   final String? userId;
 
-  const NowPlayingCard({super.key, this.isOwnProfile = false, this.userId});
+  /// Replace the real Spotify calls in tests.
+  final SpotifyNowPlayingRepo? repo;
+  final Future<bool> Function()? isConnected;
+  final Future<SpotifyConnectResult> Function()? connect;
+
+  const NowPlayingCard({
+    super.key,
+    this.isOwnProfile = false,
+    this.userId,
+    this.repo,
+    this.isConnected,
+    this.connect,
+  });
 
   @override
   State<NowPlayingCard> createState() => _NowPlayingCardState();
 }
 
-class _NowPlayingCardState extends State<NowPlayingCard>
-    with TickerProviderStateMixin {
-  static const _green = Color(0xFF1DB954);
+class _NowPlayingCardState extends State<NowPlayingCard> {
+  late final _repo = widget.repo ?? SpotifyNowPlayingRepo();
 
-  final _repo = SpotifyNowPlayingRepo();
-
-  bool _connected  = false;
-  bool _loading    = true;
+  bool _connected = false;
+  bool _loading = true;
   bool _connecting = false; // true only while OAuth is in flight
-  SpotifyNowPlaying? _track;
 
-  late final AnimationController _pulseCtrl;
-  late final AnimationController _dotsCtrl;
+  /// Why the last attempt to connect failed; empty when Spotify gave no reason.
+  String? _failure;
+  SpotifyNowPlaying? _track;
 
   @override
   void initState() {
     super.initState();
-    _pulseCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-
-    _dotsCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat();
-
     _init();
-  }
-
-  @override
-  void dispose() {
-    _pulseCtrl.dispose();
-    _dotsCtrl.dispose();
-    super.dispose();
   }
 
   Future<void> _init() async {
     if (widget.isOwnProfile) {
-      _connected = await SpotifyAuthService.instance.isConnected;
+      _connected = widget.isConnected != null
+          ? await widget.isConnected!()
+          : await SpotifyAuthService.instance.isConnected;
       if (_connected) _track = await _repo.fetch();
     } else if (widget.userId != null) {
       // Fetch the other user's now-playing from the backend.
-      _connected = true; // skip connect-prompt for other users
       _track = await _repo.fetchForUser(widget.userId!);
     }
     if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _connect() async {
-    setState(() { _loading = true; _connecting = true; });
-    final result = await SpotifyAuthService.instance.connect();
+    setState(() {
+      _connecting = true;
+      _failure = null;
+    });
+    final result =
+        await (widget.connect ?? SpotifyAuthService.instance.connect)();
     if (result.isConnected) {
       _connected = true;
       _track = await _repo.fetch();
     }
     if (!mounted) return;
-    setState(() { _loading = false; _connecting = false; });
+    setState(() => _connecting = false);
     _reportConnectResult(result);
   }
 
@@ -90,370 +90,289 @@ class _NowPlayingCardState extends State<NowPlayingCard>
   /// which is why the feature was reported as "doesn't work" with nothing to go
   /// on — a cancelled browser and a Spotify-side rejection looked identical.
   void _reportConnectResult(SpotifyConnectResult result) {
-    final l10n = S.of(context);
-    final String message;
+    final s = S.of(context);
     switch (result.status) {
       case SpotifyConnectStatus.connected:
       case SpotifyConnectStatus.cancelled:
         return; // Nothing to say: it worked, or the user backed out on purpose.
       case SpotifyConnectStatus.connectedLocalOnly:
-        message = l10n.spotifyConnectedNotShared;
+        showRiffSnack(context, s.spotifyConnectedNotShared);
       case SpotifyConnectStatus.notConfigured:
-        message = l10n.spotifyConnectUnavailable;
+        showRiffSnack(context, s.spotifyConnectUnavailable);
       case SpotifyConnectStatus.failed:
         // Spotify's own wording when there is any — an app still in
         // Development Mode on the Spotify dashboard rejects accounts that
         // aren't on its allowlist, and only says so here.
-        message = result.detail == null
-            ? l10n.spotifyConnectFailed
-            : '${l10n.spotifyConnectFailed}: ${result.detail}';
+        setState(() => _failure = result.detail ?? '');
     }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        action: result.status == SpotifyConnectStatus.failed
-            ? SnackBarAction(
-                label: l10n.spotifyConnectRetry,
-                onPressed: _connect,
-              )
-            : null,
-      ),
-    );
   }
 
   Future<void> _disconnect() async {
     await SpotifyAuthService.instance.disconnect();
-    if (mounted) setState(() { _connected = false; _track = null; });
+    if (mounted) {
+      setState(() {
+        _connected = false;
+        _track = null;
+      });
+    }
+  }
+
+  void _showOptions() {
+    final s = S.of(context);
+    final track = _track;
+    showRiffSheet<void>(
+      context,
+      children: (sheet) => [
+        if (track?.trackUrl != null)
+          RiffSheetOption(
+            icon: RiffIcons.share,
+            label: s.shareSong,
+            onTap: () {
+              Navigator.pop(sheet);
+              PlatformShareService.shareSpotifyLink(
+                track!.trackUrl!,
+                title: [
+                  track.trackName,
+                  track.artistName,
+                ].where((part) => part.isNotEmpty).join(' – '),
+              );
+            },
+          ),
+        if (widget.isOwnProfile)
+          RiffSheetOption(
+            icon: RiffIcons.close,
+            label: s.disconnectSpotify,
+            destructive: true,
+            onTap: () {
+              Navigator.pop(sheet);
+              _disconnect();
+            },
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return _connecting ? _buildConnectingAnimation() : _buildSkeleton();
+    final p = RiffPalette.of(context);
+    final s = S.of(context);
+
+    if (!widget.isOwnProfile) {
+      return _track == null ? const SizedBox.shrink() : _playing(_track!);
     }
-    if (!_connected && widget.isOwnProfile) return _buildConnectPrompt();
-    if (_track == null) return const SizedBox.shrink();
-    return _buildTrackCard(_track!);
-  }
-
-  // ─── Initial skeleton (checking if already connected) ───────────────────
-
-  Widget _buildSkeleton() {
-    return AnimatedBuilder(
-      animation: _pulseCtrl,
-      builder: (_, __) => Container(
-        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        height: 72.h,
-        decoration: BoxDecoration(
-          color: Color.lerp(
-            const Color(0xFF121212),
-            const Color(0xFF1A1A1A),
-            _pulseCtrl.value,
-          ),
-          borderRadius: BorderRadius.circular(14.r),
+    if (_loading) {
+      return const _Strip(
+        leading: RiffSkeleton(width: 22, height: 22, radius: 11),
+        content: RiffSkeleton(width: 150, height: 14),
+      );
+    }
+    if (_connecting) {
+      return _Strip(
+        leading: RiffSpinner(size: 22, color: p.accentText),
+        content: _Lines(s.spotifyConnecting, s.spotifyApprove),
+      );
+    }
+    if (_failure != null) {
+      return _Strip(
+        leading: RiffIcon(RiffIcons.warn, size: 22.r, color: p.error),
+        content: _Lines(s.spotifyConnectFailed, _failure!),
+        trailing: RiffButton(
+          label: s.spotifyConnectRetry,
+          kind: RiffButtonKind.quiet,
+          small: true,
+          onPressed: _connect,
         ),
-      ),
-    );
+      );
+    }
+    if (!_connected) {
+      return _Strip(
+        leading: RiffIcon(RiffIcons.note, size: 22.r, color: p.text),
+        content: _Lines(s.spotifyPromptTitle, s.spotifyPromptBody),
+        trailing: RiffButton(
+          label: s.connectSpotifyBtn,
+          small: true,
+          onPressed: _connect,
+        ),
+      );
+    }
+    if (_track == null) {
+      return _Strip(
+        leading: RiffIcon(RiffIcons.pause, size: 22.r, color: p.muted),
+        content: _Lines(s.spotifyNothingPlaying, s.spotifyConnected),
+        trailing: _more(p.text),
+      );
+    }
+    return _playing(_track!);
   }
 
-  // ─── OAuth in-flight animation ───────────────────────────────────────────
+  Widget _more(Color color) => IconButton(
+    tooltip: S.of(context).moreOptions,
+    onPressed: _showOptions,
+    visualDensity: VisualDensity.compact,
+    icon: RiffIcon(RiffIcons.more, size: 22.r, color: color),
+  );
 
-  Widget _buildConnectingAnimation() {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-      padding: EdgeInsets.symmetric(vertical: 24.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF121212),
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: _green.withValues(alpha: 0.25)),
+  Widget _playing(SpotifyNowPlaying track) {
+    final p = RiffPalette.of(context);
+    final s = S.of(context);
+    final live = track.isPlaying;
+    final color = live ? RiffPalette.ink : p.text;
+    final duration = track.durationMs ?? 0;
+    final art = track.albumArtUrl;
+    return _Strip(
+      live: live,
+      onTap: track.trackUrl == null
+          ? null
+          : () => PlatformShareService.openSpotify(track.trackUrl!),
+      leading: art == null
+          ? RiffIcon(RiffIcons.note, size: 22.r, color: color)
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(6.r),
+              child: CachedNetworkImage(
+                imageUrl: art,
+                width: 40.r,
+                height: 40.r,
+                fit: BoxFit.cover,
+                errorWidget: (_, __, ___) => SizedBox.square(
+                  dimension: 40.r,
+                  child: Center(
+                    child: RiffIcon(RiffIcons.note, size: 22.r, color: color),
+                  ),
+                ),
+              ),
+            ),
+      content: _Lines(
+        track.artistName.isEmpty
+            ? track.trackName
+            : '${track.trackName} · ${track.artistName}',
+        live ? s.listeningNow : s.lastPlayed,
+        color: live ? RiffPalette.ink : null,
       ),
-      child: Column(
+      trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Pulsing ring + Spotify logo
-          AnimatedBuilder(
-            animation: _pulseCtrl,
-            builder: (_, child) {
-              final scale = 1.0 + _pulseCtrl.value * 0.12;
-              final opacity = 1.0 - _pulseCtrl.value * 0.5;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Outer glow ring
-                  Transform.scale(
-                    scale: scale,
-                    child: Container(
-                      width: 64.r, height: 64.r,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: _green.withValues(alpha: opacity),
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Second ring
-                  Transform.scale(
-                    scale: scale * 1.2,
-                    child: Container(
-                      width: 64.r, height: 64.r,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: _green.withValues(alpha: opacity * 0.4),
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Spotify logo
-                  child!,
-                ],
-              );
-            },
-            child: _SpotifyIcon(size: 64.r),
-          ),
-
-          SizedBox(height: 16.h),
-
-          Text(
-            'Connecting to Spotify',
-            style: TextStyles.font14Medium.copyWith(color: Colors.white),
-          ),
-          SizedBox(height: 6.h),
-
-          // Animated dots
-          AnimatedBuilder(
-            animation: _dotsCtrl,
-            builder: (_, __) => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(3, (i) {
-                final delay = i / 3.0;
-                final t = (_dotsCtrl.value - delay).clamp(0.0, 1.0);
-                final bounce = math.sin(t * math.pi);
-                return Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 3.w),
-                  child: Transform.translate(
-                    offset: Offset(0, -4 * bounce),
-                    child: Container(
-                      width: 6.r, height: 6.r,
-                      decoration: BoxDecoration(
-                        color: _green.withValues(alpha: 0.4 + 0.6 * bounce),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                );
-              }),
+          if (live)
+            _Bars(
+              progress: duration > 0
+                  ? ((track.progressMs ?? 0) / duration).clamp(0.0, 1.0)
+                  : 1,
             ),
-          ),
-
-          SizedBox(height: 4.h),
-          Text(
-            'Approve access in the browser',
-            style: TextStyles.font12regular.copyWith(
-              color: const Color(0xFF888888),
-              fontSize: 11,
-            ),
-          ),
+          _more(color),
         ],
       ),
     );
   }
+}
 
-  // ─── Connect prompt ──────────────────────────────────────────────────────
+class _Strip extends StatelessWidget {
+  const _Strip({
+    required this.leading,
+    required this.content,
+    this.trailing,
+    this.live = false,
+    this.onTap,
+  });
 
-  Widget _buildConnectPrompt() {
-    return GestureDetector(
-      onTap: _connect,
+  final Widget leading;
+  final Widget content;
+  final Widget? trailing;
+  final bool live;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: live ? RiffPalette.lime : RiffPalette.of(context).surface,
+    child: InkWell(
+      onTap: onTap,
       child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-        decoration: BoxDecoration(
-          color: const Color(0xFF121212),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: _green.withValues(alpha: 0.35)),
-        ),
-        child: Row(children: [
-          _SpotifyIcon(size: 42.r),
-          SizedBox(width: 14.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Connect Spotify',
-                  style: TextStyles.font14Medium.copyWith(color: Colors.white),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  'Show what you\'re listening to',
-                  style: TextStyles.font12regular
-                      .copyWith(color: const Color(0xFFAAAAAA)),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: _green),
-        ]),
-      ),
-    );
-  }
-
-  // ─── Now Playing card ────────────────────────────────────────────────────
-
-  Widget _buildTrackCard(SpotifyNowPlaying track) {
-    final progress = track.durationMs != null && track.progressMs != null
-        ? track.progressMs! / track.durationMs!
-        : null;
-
-    return GestureDetector(
-      onTap: track.trackUrl != null
-          ? () => PlatformShareService.openSpotify(track.trackUrl!)
-          : null,
-      child: Container(
-      margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF121212),
-        borderRadius: BorderRadius.circular(14.r),
-      ),
-      child: Column(children: [
-        Padding(
-          padding: EdgeInsets.all(12.r),
-          child: Row(children: [
-            // Album art
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8.r),
-              child: track.albumArtUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: track.albumArtUrl!,
-                      width: 52.r, height: 52.r,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => _AlbumArtPlaceholder(),
-                    )
-                  : _AlbumArtPlaceholder(),
-            ),
+        constraints: BoxConstraints(minHeight: 60.h),
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+        child: Row(
+          children: [
+            leading,
             SizedBox(width: 12.w),
-            // Track info
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    _SpotifyIcon(size: 12),
-                    SizedBox(width: 4.w),
-                    Text(
-                      track.isPlaying ? 'Now Playing' : 'Last Played',
-                      style: TextStyles.font12regular
-                          .copyWith(color: _green, fontSize: 10),
-                    ),
-                  ]),
-                  SizedBox(height: 2.h),
-                  Text(
-                    track.trackName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyles.font14Medium
-                        .copyWith(color: Colors.white),
-                  ),
-                  if (track.artistName.isNotEmpty) Text(
-                    track.artistName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyles.font12regular
-                        .copyWith(color: const Color(0xFFAAAAAA)),
-                  ),
-                ],
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                heightFactor: 1,
+                child: content,
               ),
             ),
-            // Share button
-            if (track.trackUrl != null)
-              IconButton(
-                icon: const Icon(Icons.share_rounded,
-                    color: _green, size: 18),
-                onPressed: () => PlatformShareService.shareSpotifyLink(
-                  track.trackUrl!,
-                  title: [track.trackName, track.artistName]
-                      .where((part) => part.isNotEmpty)
-                      .join(' – '),
-                ),
-                padding: EdgeInsets.zero,
-                constraints:
-                    BoxConstraints(minWidth: 32.r, minHeight: 32.r),
+            if (trailing != null) ...[
+              SizedBox(width: 10.w),
+              // Leaves room for the words when the system text is large.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 150.w),
+                child: trailing,
               ),
-          ]),
-        ),
-        // Progress bar
-        if (progress != null)
-          ClipRRect(
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(14.r),
-              bottomRight: Radius.circular(14.r),
-            ),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              backgroundColor: const Color(0xFF282828),
-              valueColor: const AlwaysStoppedAnimation(_green),
-              minHeight: 3,
-            ),
-          ),
-        if (widget.isOwnProfile)
-          TextButton(
-            onPressed: _disconnect,
-            child: Text(
-              'Disconnect Spotify',
-              style: TextStyles.font12regular
-                  .copyWith(color: Colors.white38, fontSize: 11),
-            ),
-          ),
-      ]),
-    ));
-  }
-}
-
-// ─── Real Spotify icon (official SVG from Spotify's CDN) ──────────────────
-
-class _SpotifyIcon extends StatelessWidget {
-  final double size;
-  const _SpotifyIcon({required this.size});
-
-  // Spotify's official icon SVG (green circle + three white sound-wave arcs).
-  // Source: https://developer.spotify.com/documentation/design#using-our-logo
-  static const _svgUrl =
-      'https://upload.wikimedia.org/wikipedia/commons/8/84/Spotify_icon.svg';
-
-  @override
-  Widget build(BuildContext context) {
-    return SvgPicture.network(
-      _svgUrl,
-      width: size,
-      height: size,
-      placeholderBuilder: (_) => SizedBox(
-        width: size,
-        height: size,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: const Color(0xFF1DB954),
-            shape: BoxShape.circle,
-          ),
+            ],
+          ],
         ),
       ),
+    ),
+  );
+}
+
+class _Lines extends StatelessWidget {
+  const _Lines(this.title, this.subtitle, {this.color});
+
+  final String title;
+  final String subtitle;
+
+  /// Both lines, on the lime strip. Otherwise the usual text colours.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: RiffText.s14.copyWith(color: color ?? p.text),
+        ),
+        if (subtitle.isNotEmpty)
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: RiffText.s12.copyWith(color: color ?? p.muted),
+          ),
+      ],
     );
   }
 }
 
-// ─── Album art placeholder ─────────────────────────────────────────────────
+/// How far into the song they are, drawn as a sound wave.
+class _Bars extends StatelessWidget {
+  const _Bars({required this.progress});
 
-class _AlbumArtPlaceholder extends StatelessWidget {
+  final double progress;
+
+  static const _heights = [6, 12, 18, 10, 22, 14, 20, 8, 16, 11, 19, 9, 14, 6];
+
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 52, height: 52,
-      color: const Color(0xFF282828),
-      child: Center(child: _SpotifyIcon(size: 28)),
-    );
-  }
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, height) in _heights.indexed)
+          Container(
+            width: 2.w,
+            height: height.r,
+            margin: EdgeInsets.symmetric(horizontal: 1.w),
+            decoration: BoxDecoration(
+              color: i / _heights.length <= progress
+                  ? RiffPalette.ink
+                  : RiffPalette.ink.withValues(alpha: .25),
+              borderRadius: BorderRadius.circular(1.r),
+            ),
+          ),
+      ],
+    ),
+  );
 }

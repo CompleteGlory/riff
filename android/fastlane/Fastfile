@@ -25,13 +25,17 @@ platform :android do
 
         Date: 2026-12-24 (build 10029)
 
-        New look (chats, groups and search so far)
+        New look (chats, groups, search and profiles so far)
 
         - Chats, message requests, new group and group info are redesigned,
           in light and dark.
         - Search is redesigned, with a new wall of posts to discover, and
           the tab bar at the bottom is new. The other screens still have
           the old look.
+        - Your profile and other people's are redesigned, along with the
+          lists of followers, following and likes.
+        - If following someone from a list fails, the button now goes back
+          to Follow instead of staying on Following.
         - Try again on a failed search now repeats your search.
         - Messages from one person are grouped together, with a label for
           each day.

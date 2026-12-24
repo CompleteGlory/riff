@@ -687,6 +687,93 @@ class RiffSheetOption extends StatelessWidget {
   }
 }
 
+/// Pick one of several. [options] maps each value to what the reader sees.
+class RiffChoices extends StatelessWidget {
+  const RiffChoices({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final Map<String, String> options;
+  final String? selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    return Column(
+      children: [
+        for (final MapEntry(key: value, value: label) in options.entries)
+          Semantics(
+            inMutuallyExclusiveGroup: true,
+            checked: value == selected,
+            child: InkWell(
+              onTap: () => onSelected(value),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 11.h),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 24.r,
+                      height: 24.r,
+                      padding: EdgeInsets.all(4.5.r),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: value == selected ? p.accentText : p.muted,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: value == selected
+                          ? DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: p.accentText,
+                                shape: BoxShape.circle,
+                              ),
+                            )
+                          : null,
+                    ),
+                    SizedBox(width: 14.w),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: RiffText.s15.copyWith(color: p.text),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A [RiffPersonRow]'s picture and two lines while they load.
+class RiffPersonSkeleton extends StatelessWidget {
+  const RiffPersonSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const RiffSkeleton(width: 48, height: 48, radius: 24),
+      SizedBox(width: 13.w),
+      const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RiffSkeleton(width: 130, height: 13),
+          SizedBox(height: 9),
+          RiffSkeleton(width: 90, height: 11),
+        ],
+      ),
+    ],
+  );
+}
+
 /// A bottom sheet with the redesign's handle, corners and scrim. Lifts itself
 /// above the keyboard, and scrolls if it is taller than the room it has.
 Future<T?> showRiffSheet<T>(

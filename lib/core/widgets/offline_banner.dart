@@ -172,10 +172,6 @@ class OfflineCachedNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final p = RiffPalette.of(context);
-    final label = savedAt == null
-        ? s.offlineCachedNotice
-        : s.offlineCachedNoticeWithTime(_relative(s, savedAt!));
-
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 9.h),
@@ -187,12 +183,16 @@ class OfflineCachedNotice extends StatelessWidget {
           RiffIcon(RiffIcons.info, size: 16.r, color: p.muted),
           SizedBox(width: 8.w),
           Expanded(
-            child: Text(label, style: RiffText.s13.copyWith(color: p.muted)),
+            child: Text(label(s, savedAt), style: RiffText.s13.copyWith(color: p.muted)),
           ),
         ],
       ),
     );
   }
+
+  static String label(S s, DateTime? savedAt) => savedAt == null
+      ? s.offlineCachedNotice
+      : s.offlineCachedNoticeWithTime(_relative(s, savedAt));
 
   static String _relative(S s, DateTime when) {
     final diff = DateTime.now().difference(when);

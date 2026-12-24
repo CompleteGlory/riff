@@ -99,9 +99,8 @@ lib/core/
 
 ### The redesign (in progress on `feature/ui-redesign`)
 
-Chat, groups, search and the tab bar are done; every other area still has the
-old look. Boards for
-all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
+Chat, groups, search, the tab bar and profiles are done; every other area still
+has the old look. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
 rather than `ColorManager` / `TextStyles`:
 
 - `lib/core/themes/riff_palette.dart`: colours for both themes
@@ -111,6 +110,8 @@ rather than `ColorManager` / `TextStyles`:
   chips, sheets, dialogs and snackbars.
 - `lib/features/home/feed/Ui/widgets/post/post_tile.dart`: `PostTile`, a post in
   any grid.
+- `lib/features/home/profile/UI/widgets/`: the parts both profile screens share,
+  and `musicArt`, the one map of genre and instrument artwork.
 - `AppErrorWidget`, `OfflineEmptyState` and `OfflineCachedNotice` already have
   the new look. Test a screen with `test/helpers/pump_screen.dart`.
 
@@ -730,6 +731,9 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Chat image → fullscreen | `test/features/home/chat/UI/widgets/message_bubble_test.dart` | [message_bubble_test.md](test/features/home/chat/UI/widgets/message_bubble_test.md) |
 | Reaction chips + "edited" marker | `test/features/home/chat/UI/widgets/message_reactions_test.dart` | [message_reactions_test.md](test/features/home/chat/UI/widgets/message_reactions_test.md) |
 | Chat and group screens, every state, theme, language | `test/features/home/chat/UI/chat_screens_test.dart` | [chat_screens_test.md](test/features/home/chat/UI/chat_screens_test.md) |
+| Your profile and other people's | `test/features/home/profile/UI/profile_screens_test.dart` | [profile_screens_test.md](test/features/home/profile/UI/profile_screens_test.md) |
+| Followers, following and likes list | `test/features/home/follow/UI/follow_list_screen_test.dart` | [follow_list_screen_test.md](test/features/home/follow/UI/follow_list_screen_test.md) |
+| Now-playing strip, every state | `test/features/social_share/UI/widgets/now_playing_card_test.dart` | [now_playing_card_test.md](test/features/social_share/UI/widgets/now_playing_card_test.md) |
 | Search and explore, every state | `test/features/home/search/UI/search_screen_test.dart` | [search_screen_test.md](test/features/home/search/UI/search_screen_test.md) |
 | Chat list re-sort after a delete | `test/features/home/chat/logic/conversation_ordering_test.dart` | [conversation_ordering_test.md](test/features/home/chat/logic/conversation_ordering_test.md) |
 | Chat user search (debounce, stale results) | `test/features/home/chat/logic/cubit/user_search_cubit_test.dart` | [user_search_cubit_test.md](test/features/home/chat/logic/cubit/user_search_cubit_test.md) |

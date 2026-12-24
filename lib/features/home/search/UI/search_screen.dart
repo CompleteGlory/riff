@@ -414,7 +414,11 @@ class _Mosaic extends StatelessWidget {
           if (block.isEven && group.length == 3) {
             final large = tile(0, span: 2);
             final small = Column(
-              children: [tile(1), const SizedBox(height: _gap), tile(2)],
+              children: [
+                tile(1),
+                const SizedBox(height: _gap),
+                tile(2),
+              ],
             );
             row = Row(
               spacing: _gap,
@@ -521,23 +525,7 @@ class _PeopleSkeleton extends StatelessWidget {
     itemCount: 4,
     itemBuilder: (_, __) => Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-      child: Row(
-        children: [
-          SizedBox.square(
-            dimension: 48.r,
-            child: const RiffSkeleton(width: 48, height: 48, radius: 24),
-          ),
-          SizedBox(width: 13.w),
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              RiffSkeleton(width: 130, height: 13),
-              SizedBox(height: 9),
-              RiffSkeleton(width: 90, height: 11),
-            ],
-          ),
-        ],
-      ),
+      child: const RiffPersonSkeleton(),
     ),
   );
 }

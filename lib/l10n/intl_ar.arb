@@ -703,5 +703,63 @@
   "tabPost": "منشور جديد",
   "@tabPost": {},
   "tabProfile": "الملف الشخصي",
-  "@tabProfile": {}
+  "@tabProfile": {},
+  "accountIsPrivate": "هذا الحساب خاص",
+  "@accountIsPrivate": {},
+  "onlyFollowersSeePosts": "المتابعون الموافق عليهم فقط يمكنهم رؤية هذه المنشورات",
+  "@onlyFollowersSeePosts": {},
+  "editProfileBtn": "تعديل الملف الشخصي",
+  "@editProfileBtn": {},
+  "blockLabel": "حظر",
+  "@blockLabel": {},
+  "blockUserTitle": "حظر @{username}؟",
+  "@blockUserTitle": {
+    "placeholders": {
+      "username": {"type": "String"}
+    }
+  },
+  "blockUserBody": "لن يتمكن من مراسلتك أو رؤية منشوراتك. يمكنك إلغاء الحظر من القائمة في أي وقت.",
+  "@blockUserBody": {},
+  "userBlocked": "تم حظر @{username}.",
+  "@userBlocked": {
+    "placeholders": {
+      "username": {"type": "String"}
+    }
+  },
+  "blockFailed": "تعذر حظر هذا الحساب. حاول مرة أخرى.",
+  "@blockFailed": {},
+  "whyReportingAccount": "لماذا تبلغ عن هذا الحساب؟",
+  "@whyReportingAccount": {},
+  "impersonation": "انتحال شخصية",
+  "@impersonation": {},
+  "removeFollowerBody": "{name} يتابعك. هل تريد إزالته أيضًا؟",
+  "@removeFollowerBody": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "couldNotStartChat": "تعذر بدء هذه المحادثة. حاول مرة أخرى.",
+  "@couldNotStartChat": {},
+  "listeningNow": "يستمع الآن على Spotify",
+  "@listeningNow": {},
+  "lastPlayed": "آخر ما تم تشغيله على Spotify",
+  "@lastPlayed": {},
+  "spotifyPromptTitle": "اعرض ما تستمع إليه",
+  "@spotifyPromptTitle": {},
+  "spotifyPromptBody": "يراه متابعوك مباشرة",
+  "@spotifyPromptBody": {},
+  "connectSpotifyBtn": "ربط Spotify",
+  "@connectSpotifyBtn": {},
+  "spotifyNothingPlaying": "لا شيء قيد التشغيل",
+  "@spotifyNothingPlaying": {},
+  "spotifyConnected": "متصل بـ Spotify",
+  "@spotifyConnected": {},
+  "spotifyConnecting": "جارٍ الاتصال بـ Spotify",
+  "@spotifyConnecting": {},
+  "spotifyApprove": "وافق على الوصول من المتصفح",
+  "@spotifyApprove": {},
+  "disconnectSpotify": "إلغاء ربط Spotify",
+  "@disconnectSpotify": {},
+  "shareSong": "مشاركة الأغنية",
+  "@shareSong": {}
 }

@@ -5035,6 +5035,226 @@ class S {
   String get tabProfile {
     return Intl.message('Profile', name: 'tabProfile', desc: '', args: []);
   }
+
+  /// `This account is private`
+  String get accountIsPrivate {
+    return Intl.message(
+      'This account is private',
+      name: 'accountIsPrivate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only approved followers can see these posts`
+  String get onlyFollowersSeePosts {
+    return Intl.message(
+      'Only approved followers can see these posts',
+      name: 'onlyFollowersSeePosts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit profile`
+  String get editProfileBtn {
+    return Intl.message(
+      'Edit profile',
+      name: 'editProfileBtn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block`
+  String get blockLabel {
+    return Intl.message('Block', name: 'blockLabel', desc: '', args: []);
+  }
+
+  /// `Block @{username}?`
+  String blockUserTitle(String username) {
+    return Intl.message(
+      'Block @$username?',
+      name: 'blockUserTitle',
+      desc: '',
+      args: [username],
+    );
+  }
+
+  /// `They won't be able to message you or see your posts. You can unblock them from the menu at any time.`
+  String get blockUserBody {
+    return Intl.message(
+      'They won\'t be able to message you or see your posts. You can unblock them from the menu at any time.',
+      name: 'blockUserBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `@{username} has been blocked.`
+  String userBlocked(String username) {
+    return Intl.message(
+      '@$username has been blocked.',
+      name: 'userBlocked',
+      desc: '',
+      args: [username],
+    );
+  }
+
+  /// `Could not block this account. Try again.`
+  String get blockFailed {
+    return Intl.message(
+      'Could not block this account. Try again.',
+      name: 'blockFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Why are you reporting this account?`
+  String get whyReportingAccount {
+    return Intl.message(
+      'Why are you reporting this account?',
+      name: 'whyReportingAccount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Impersonation`
+  String get impersonation {
+    return Intl.message(
+      'Impersonation',
+      name: 'impersonation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{name} follows you. Remove them too?`
+  String removeFollowerBody(String name) {
+    return Intl.message(
+      '$name follows you. Remove them too?',
+      name: 'removeFollowerBody',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Could not start this chat. Try again.`
+  String get couldNotStartChat {
+    return Intl.message(
+      'Could not start this chat. Try again.',
+      name: 'couldNotStartChat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Listening now on Spotify`
+  String get listeningNow {
+    return Intl.message(
+      'Listening now on Spotify',
+      name: 'listeningNow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last played on Spotify`
+  String get lastPlayed {
+    return Intl.message(
+      'Last played on Spotify',
+      name: 'lastPlayed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show what you're playing`
+  String get spotifyPromptTitle {
+    return Intl.message(
+      'Show what you\'re playing',
+      name: 'spotifyPromptTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Followers see it live`
+  String get spotifyPromptBody {
+    return Intl.message(
+      'Followers see it live',
+      name: 'spotifyPromptBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect Spotify`
+  String get connectSpotifyBtn {
+    return Intl.message(
+      'Connect Spotify',
+      name: 'connectSpotifyBtn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing playing`
+  String get spotifyNothingPlaying {
+    return Intl.message(
+      'Nothing playing',
+      name: 'spotifyNothingPlaying',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connected to Spotify`
+  String get spotifyConnected {
+    return Intl.message(
+      'Connected to Spotify',
+      name: 'spotifyConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connecting to Spotify`
+  String get spotifyConnecting {
+    return Intl.message(
+      'Connecting to Spotify',
+      name: 'spotifyConnecting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Approve access in the browser`
+  String get spotifyApprove {
+    return Intl.message(
+      'Approve access in the browser',
+      name: 'spotifyApprove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnect Spotify`
+  String get disconnectSpotify {
+    return Intl.message(
+      'Disconnect Spotify',
+      name: 'disconnectSpotify',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Share song`
+  String get shareSong {
+    return Intl.message('Share song', name: 'shareSong', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

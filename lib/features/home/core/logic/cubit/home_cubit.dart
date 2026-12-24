@@ -8,13 +8,13 @@ import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
 import 'package:riff/core/logic/reconnect_refresh.dart';
 import 'package:riff/core/networks/api_result.dart';
-import 'package:riff/core/widgets/app_error_widget.dart';
 import 'package:riff/features/home/add_post/ui/widgets/create_post_wrapper.dart';
 import 'package:riff/features/home/core/data/repos/home_repo.dart';
 import 'package:riff/features/home/core/logic/cubit/home_state.dart';
 import 'package:riff/features/home/feed/Ui/widgets/feed/feed_screen.dart';
 import 'package:riff/features/home/reels/ui/reels_screen.dart';
 import 'package:riff/features/home/profile/UI/profile_screen.dart';
+import 'package:riff/features/home/profile/UI/widgets/profile_parts.dart';
 import 'package:riff/features/home/search/UI/search_screen.dart';
 
 class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
@@ -47,14 +47,14 @@ class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
     const SearchScreen(),
     CreatePostWrapper(),
     const ReelsScreen(),
-    const Center(child: CircularProgressIndicator()),
+    const ProfileSkeleton(),
   ];
 
   /// The signed-in user's profile, or null while it is still loading (or if the
   /// fetch failed).
   ///
   /// `screens[4]` is where [_loadUser] parks it: a [ProfileScreen] on success,
-  /// a spinner or an error widget otherwise. Anything that needs the profile
+  /// a skeleton or an error widget otherwise. Anything that needs the profile
   /// goes through here rather than repeating that cast at the call site.
   UserProfile? get profile {
     final screen = screens[4];
@@ -93,12 +93,7 @@ class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
         if (isClosed) return;
         screens[4] = cached != null
             ? ProfileScreen(profile: cached)
-            : Center(
-                child: AppErrorWidget(
-                  message: err.message,
-                  onRetry: _loadUser,
-                ),
-              );
+            : ProfileUnavailable(message: err.message, onRetry: _loadUser);
         emit(HomeState.changeScreen(currentIndex));
       },
     );

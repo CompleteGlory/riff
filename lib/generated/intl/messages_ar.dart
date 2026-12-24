@@ -22,60 +22,66 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m0(count) => "إضافة ${count}";
 
-  static String m1(text) => "أنت: ${text}";
+  static String m1(username) => "حظر @${username}؟";
 
-  static String m2(name) => "أرسل إلى ${name} رسالة أو ملاحظة صوتية أو مقطوعة.";
+  static String m2(text) => "أنت: ${text}";
 
-  static String m3(username) =>
+  static String m3(name) => "أرسل إلى ${name} رسالة أو ملاحظة صوتية أو مقطوعة.";
+
+  static String m4(username) =>
       "اكتب اسم المستخدم الخاص بك (${username}) للتأكيد";
 
-  static String m4(duration) => "فيديو، ${duration}";
+  static String m5(duration) => "فيديو، ${duration}";
 
-  static String m5(message) => "خطأ: ${message}";
+  static String m6(message) => "خطأ: ${message}";
 
-  static String m6(count) =>
+  static String m7(count) =>
       "${Intl.plural(count, one: 'عضو واحد', two: 'عضوان', few: '${count} أعضاء', many: '${count} عضواً', other: '${count} عضو')}";
 
-  static String m7(max) => "الحد الأقصى ${max} ملفات مسموح بها.";
+  static String m8(max) => "الحد الأقصى ${max} ملفات مسموح بها.";
 
-  static String m8(filterLabel) => "لا توجد منشورات في \"${filterLabel}\" بعد";
-
-  static String m9(query) => "لا توجد نتائج لـ \"${query}\"";
+  static String m9(filterLabel) => "لا توجد منشورات في \"${filterLabel}\" بعد";
 
   static String m10(query) => "لا توجد نتائج لـ \"${query}\"";
 
-  static String m11(time) => "غير متصل — محفوظ ${time}";
+  static String m11(query) => "لا توجد نتائج لـ \"${query}\"";
 
-  static String m12(platform) => "تشغيل على ${platform}";
+  static String m12(time) => "غير متصل — محفوظ ${time}";
 
-  static String m13(date) => "آخر ظهور ${date}";
+  static String m13(platform) => "تشغيل على ${platform}";
 
-  static String m14(n) => "آخر ظهور منذ ${n} دقيقة";
+  static String m14(date) => "آخر ظهور ${date}";
 
-  static String m15(time) => "آخر ظهور اليوم الساعة ${time}";
+  static String m15(n) => "آخر ظهور منذ ${n} دقيقة";
 
-  static String m16(time) => "آخر ظهور أمس الساعة ${time}";
+  static String m16(time) => "آخر ظهور اليوم الساعة ${time}";
 
-  static String m17(time) => "جارٍ التسجيل، ${time}";
+  static String m17(time) => "آخر ظهور أمس الساعة ${time}";
 
-  static String m18(name) => "رد على ${name}";
+  static String m18(time) => "جارٍ التسجيل، ${time}";
 
-  static String m19(name) =>
+  static String m19(name) => "${name} يتابعك. هل تريد إزالته أيضًا؟";
+
+  static String m20(name) => "رد على ${name}";
+
+  static String m21(name) =>
       "${name} يريد إرسال رسالة إليك.\nلا يمكنه رؤية أنك اطلعت على هذا الطلب.";
 
-  static String m20(seconds) => "يمكنك طلب رمز جديد خلال ${seconds} ثانية";
+  static String m22(seconds) => "يمكنك طلب رمز جديد خلال ${seconds} ثانية";
 
-  static String m21(count) => "قبل ${count} ي";
+  static String m23(count) => "قبل ${count} ي";
 
-  static String m22(count) => "قبل ${count} س";
+  static String m24(count) => "قبل ${count} س";
 
-  static String m23(count) => "قبل ${count} د";
+  static String m25(count) => "قبل ${count} د";
 
-  static String m24(platform) => "مشاركة من ${platform}";
+  static String m26(platform) => "مشاركة من ${platform}";
 
-  static String m25(reason) => "فشل تسجيل الدخول: ${reason}";
+  static String m27(reason) => "فشل تسجيل الدخول: ${reason}";
 
-  static String m26(platform) => "مشاهدة على ${platform}";
+  static String m28(username) => "تم حظر @${username}.";
+
+  static String m29(platform) => "مشاهدة على ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -114,6 +120,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "acceptedYourFollowRequest": MessageLookupByLibrary.simpleMessage(
       "قبل طلب متابعتك.",
     ),
+    "accountIsPrivate": MessageLookupByLibrary.simpleMessage("هذا الحساب خاص"),
     "accountSettingsDrawer": MessageLookupByLibrary.simpleMessage(
       "إعدادات الحساب",
     ),
@@ -165,6 +172,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "beFirstToSaySomething": MessageLookupByLibrary.simpleMessage(
       "كن أول من يتحدث!",
     ),
+    "blockFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذر حظر هذا الحساب. حاول مرة أخرى.",
+    ),
+    "blockLabel": MessageLookupByLibrary.simpleMessage("حظر"),
+    "blockUserBody": MessageLookupByLibrary.simpleMessage(
+      "لن يتمكن من مراسلتك أو رؤية منشوراتك. يمكنك إلغاء الحظر من القائمة في أي وقت.",
+    ),
+    "blockUserTitle": m1,
     "blockedUsersDrawer": MessageLookupByLibrary.simpleMessage(
       "المستخدمون المحظورون",
     ),
@@ -206,8 +221,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatDayToday": MessageLookupByLibrary.simpleMessage("اليوم"),
     "chatDayYesterday": MessageLookupByLibrary.simpleMessage("أمس"),
     "chatMessagesTitle": MessageLookupByLibrary.simpleMessage("الرسائل"),
-    "chatPreviewYou": m1,
-    "chatStartBody": m2,
+    "chatPreviewYou": m2,
+    "chatStartBody": m3,
     "chatStartTitle": MessageLookupByLibrary.simpleMessage("ابدأ بنغمة"),
     "chatTabChats": MessageLookupByLibrary.simpleMessage("المحادثات"),
     "chatTabRequests": MessageLookupByLibrary.simpleMessage("الطلبات"),
@@ -256,6 +271,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "confirmPassword": MessageLookupByLibrary.simpleMessage(
       "تأكيد كلمة المرور",
     ),
+    "connectSpotifyBtn": MessageLookupByLibrary.simpleMessage("ربط Spotify"),
     "continueBtn": MessageLookupByLibrary.simpleMessage("متابعة"),
     "continueWithApple": MessageLookupByLibrary.simpleMessage(
       "المتابعة عبر Apple",
@@ -271,6 +287,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "couldNotDeleteConversation": MessageLookupByLibrary.simpleMessage(
       "تعذر حذف المحادثة.",
+    ),
+    "couldNotStartChat": MessageLookupByLibrary.simpleMessage(
+      "تعذر بدء هذه المحادثة. حاول مرة أخرى.",
     ),
     "couldNotStartConversation": MessageLookupByLibrary.simpleMessage(
       "تعذّر بدء هذه المحادثة.",
@@ -335,7 +354,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تم حذف حسابك.",
     ),
     "deleteAccountTitle": MessageLookupByLibrary.simpleMessage("حذف الحساب"),
-    "deleteAccountUsernameLabel": m3,
+    "deleteAccountUsernameLabel": m4,
     "deleteAccountUsernameMismatch": MessageLookupByLibrary.simpleMessage(
       "لا يطابق اسم المستخدم الخاص بك",
     ),
@@ -370,6 +389,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "جارٍ بناء الرسائل المباشرة.\nتحقق مجدداً في التحديث القادم.",
     ),
     "discardRecording": MessageLookupByLibrary.simpleMessage("تجاهل التسجيل"),
+    "disconnectSpotify": MessageLookupByLibrary.simpleMessage(
+      "إلغاء ربط Spotify",
+    ),
     "doYouWantToExit": MessageLookupByLibrary.simpleMessage(
       "هل تريد الخروج من التطبيق؟",
     ),
@@ -379,6 +401,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "editLabel": MessageLookupByLibrary.simpleMessage("تعديل"),
     "editMessageOption": MessageLookupByLibrary.simpleMessage("تعديل الرسالة"),
     "editPostOption": MessageLookupByLibrary.simpleMessage("تعديل المنشور"),
+    "editProfileBtn": MessageLookupByLibrary.simpleMessage(
+      "تعديل الملف الشخصي",
+    ),
     "editYourComment": MessageLookupByLibrary.simpleMessage("عدّل تعليقك..."),
     "editYourProfile": MessageLookupByLibrary.simpleMessage(
       "تعديل معلومات ملفك الشخصي",
@@ -514,7 +539,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "اسمح بالوصول إلى الصور للاختيار من معرضك",
     ),
     "galleryPhotoItem": MessageLookupByLibrary.simpleMessage("صورة"),
-    "galleryVideoItem": m4,
+    "galleryVideoItem": m5,
     "genresFilter": MessageLookupByLibrary.simpleMessage("الأنواع"),
     "genresSection": MessageLookupByLibrary.simpleMessage("الأنواع الموسيقية"),
     "genresSettingsLabel": MessageLookupByLibrary.simpleMessage(
@@ -544,7 +569,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "groupCreateFailed": MessageLookupByLibrary.simpleMessage(
       "تعذّر إنشاء المجموعة.",
     ),
-    "groupCreationError": m5,
+    "groupCreationError": m6,
     "groupDescriptionHint": MessageLookupByLibrary.simpleMessage(
       "الوصف (اختياري)",
     ),
@@ -552,7 +577,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "groupDetailsTitle": MessageLookupByLibrary.simpleMessage(
       "معلومات المجموعة",
     ),
-    "groupMemberCount": m6,
+    "groupMemberCount": m7,
     "groupMemberRequired": MessageLookupByLibrary.simpleMessage(
       "أضف عضواً واحداً على الأقل",
     ),
@@ -585,6 +610,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "howWeHandleData": MessageLookupByLibrary.simpleMessage(
       "كيف نتعامل مع بياناتك",
     ),
+    "impersonation": MessageLookupByLibrary.simpleMessage("انتحال شخصية"),
     "instrumentsFilter": MessageLookupByLibrary.simpleMessage("الآلات"),
     "instrumentsSection": MessageLookupByLibrary.simpleMessage(
       "الآلات الموسيقية",
@@ -598,6 +624,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "joinBtn": MessageLookupByLibrary.simpleMessage("انضم"),
     "keepBtn": MessageLookupByLibrary.simpleMessage("احتفظ"),
     "languageSection": MessageLookupByLibrary.simpleMessage("اللغة"),
+    "lastPlayed": MessageLookupByLibrary.simpleMessage(
+      "آخر ما تم تشغيله على Spotify",
+    ),
     "letsCreateYourAccount": MessageLookupByLibrary.simpleMessage(
       "لنقم بإنشاء حسابك.",
     ),
@@ -606,6 +635,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "likedYourPost": MessageLookupByLibrary.simpleMessage("أعجب بمنشورك."),
     "linkedToGoogleAccount": MessageLookupByLibrary.simpleMessage(
       "هذا الحساب مرتبط بـ Google. يرجى استخدام \'المتابعة بـ Google\' لتسجيل الدخول.",
+    ),
+    "listeningNow": MessageLookupByLibrary.simpleMessage(
+      "يستمع الآن على Spotify",
     ),
     "loadingPost": MessageLookupByLibrary.simpleMessage("جارٍ تحميل المنشور…"),
     "logOut": MessageLookupByLibrary.simpleMessage("تسجيل الخروج"),
@@ -622,7 +654,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "markAllReadFailed": MessageLookupByLibrary.simpleMessage(
       "تعذّر تحديد الإشعارات كمقروءة. حاول مرة أخرى.",
     ),
-    "maximumFilesAllowed": m7,
+    "maximumFilesAllowed": m8,
     "mediaLabel": MessageLookupByLibrary.simpleMessage("الوسائط"),
     "mediumSeverity": MessageLookupByLibrary.simpleMessage("متوسطة"),
     "messageBtn": MessageLookupByLibrary.simpleMessage("رسالة"),
@@ -684,7 +716,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "noNotificationsYet": MessageLookupByLibrary.simpleMessage(
       "لا توجد إشعارات بعد",
     ),
-    "noPostsInCategory": m8,
+    "noPostsInCategory": m9,
     "noPostsLoaded": MessageLookupByLibrary.simpleMessage(
       "لا توجد منشورات محملة",
     ),
@@ -692,8 +724,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "noReelsYet": MessageLookupByLibrary.simpleMessage(
       "لا توجد مقاطع بعد.\nانشر مقطعاً لتبدأ!",
     ),
-    "noResultsForQuery": m9,
-    "noResultsForQueryShort": m10,
+    "noResultsForQuery": m10,
+    "noResultsForQueryShort": m11,
     "noSuggestionsYet": MessageLookupByLibrary.simpleMessage(
       "لا توجد اقتراحات بعد",
     ),
@@ -719,7 +751,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "offlineCachedNotice": MessageLookupByLibrary.simpleMessage(
       "غير متصل — يتم عرض محتوى محفوظ مسبقًا",
     ),
-    "offlineCachedNoticeWithTime": m11,
+    "offlineCachedNoticeWithTime": m12,
     "offlineNothingSaved": MessageLookupByLibrary.simpleMessage(
       "أنت غير متصل ولا يوجد محتوى محفوظ لهذه الشاشة بعد.",
     ),
@@ -734,6 +766,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "onlyApprovedFollowers": MessageLookupByLibrary.simpleMessage(
       "فقط المتابعون المعتمدون يمكنهم رؤية منشوراتك",
+    ),
+    "onlyFollowersSeePosts": MessageLookupByLibrary.simpleMessage(
+      "المتابعون الموافق عليهم فقط يمكنهم رؤية هذه المنشورات",
     ),
     "openExternalLink": MessageLookupByLibrary.simpleMessage("فتح الرابط"),
     "openSettings": MessageLookupByLibrary.simpleMessage("فتح الإعدادات"),
@@ -786,7 +821,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "photoWontLoad": MessageLookupByLibrary.simpleMessage(
       "تعذّر تحميل هذه الصورة",
     ),
-    "playOnPlatform": m12,
+    "playOnPlatform": m13,
     "pleaseAddTitle": MessageLookupByLibrary.simpleMessage("يرجى إضافة عنوان"),
     "pleaseConfirmPassword": MessageLookupByLibrary.simpleMessage(
       "يرجى تأكيد كلمة المرور",
@@ -895,13 +930,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "ppSection9Title": MessageLookupByLibrary.simpleMessage(
       "٩. ملفات تعريف الارتباط والتخزين المحلي",
     ),
-    "presenceLastSeenDate": m13,
+    "presenceLastSeenDate": m14,
     "presenceLastSeenJustNow": MessageLookupByLibrary.simpleMessage(
       "آخر ظهور قبل لحظات",
     ),
-    "presenceLastSeenMinutes": m14,
-    "presenceLastSeenTodayAt": m15,
-    "presenceLastSeenYesterdayAt": m16,
+    "presenceLastSeenMinutes": m15,
+    "presenceLastSeenTodayAt": m16,
+    "presenceLastSeenYesterdayAt": m17,
     "presenceOnline": MessageLookupByLibrary.simpleMessage("متصل"),
     "privacyAppearance": MessageLookupByLibrary.simpleMessage("المظهر واللغة"),
     "privacyPolicyConsentPrefix": MessageLookupByLibrary.simpleMessage(
@@ -959,7 +994,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "recordVoiceNote": MessageLookupByLibrary.simpleMessage(
       "تسجيل ملاحظة صوتية",
     ),
-    "recordingElapsed": m17,
+    "recordingElapsed": m18,
     "recordingInProgress": MessageLookupByLibrary.simpleMessage(
       "جارٍ التسجيل…",
     ),
@@ -967,6 +1002,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "reelsTitle": MessageLookupByLibrary.simpleMessage("ريلز"),
     "releaseToStop": MessageLookupByLibrary.simpleMessage("ارفع إصبعك للإيقاف"),
     "removeBtn": MessageLookupByLibrary.simpleMessage("إزالة"),
+    "removeFollowerBody": m19,
     "removeFollowerTitle": MessageLookupByLibrary.simpleMessage(
       "إزالة المتابع؟",
     ),
@@ -975,7 +1011,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "replyMessageOption": MessageLookupByLibrary.simpleMessage("رد"),
     "replyToYou": MessageLookupByLibrary.simpleMessage("أنت"),
-    "replyingToLabel": m18,
+    "replyingToLabel": m20,
     "reportABugDrawer": MessageLookupByLibrary.simpleMessage("الإبلاغ عن خطأ"),
     "reportABugTitle": MessageLookupByLibrary.simpleMessage("الإبلاغ عن خطأ"),
     "reportCommentTitle": MessageLookupByLibrary.simpleMessage(
@@ -991,7 +1027,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "requestAFeatureDrawer": MessageLookupByLibrary.simpleMessage("طلب ميزة"),
     "requestBtn": MessageLookupByLibrary.simpleMessage("طلب متابعة"),
-    "requestInfoMessage": m19,
+    "requestInfoMessage": m21,
     "requestedBtn": MessageLookupByLibrary.simpleMessage("تم الطلب"),
     "requestedToFollowYou": MessageLookupByLibrary.simpleMessage(
       "طلب متابعتك.",
@@ -1003,7 +1039,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resendCodeSent": MessageLookupByLibrary.simpleMessage(
       "أرسلنا لك رمزًا جديدًا.",
     ),
-    "resendCodeWait": m20,
+    "resendCodeWait": m22,
     "resetPasswordBtn": MessageLookupByLibrary.simpleMessage("إعادة تعيين"),
     "resetPasswordSubtitle": MessageLookupByLibrary.simpleMessage(
       "قم بتعيين كلمة مرور جديدة لحسابك حتى تتمكن من تسجيل الدخول والوصول إلى جميع الميزات.",
@@ -1020,10 +1056,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "saveChangesBtn": MessageLookupByLibrary.simpleMessage("حفظ التغييرات"),
     "saveEditBtn": MessageLookupByLibrary.simpleMessage("حفظ"),
     "saveProfileBtn": MessageLookupByLibrary.simpleMessage("حفظ التغييرات"),
-    "savedDaysAgo": m21,
-    "savedHoursAgo": m22,
+    "savedDaysAgo": m23,
+    "savedHoursAgo": m24,
     "savedJustNow": MessageLookupByLibrary.simpleMessage("الآن"),
-    "savedMinutesAgo": m23,
+    "savedMinutesAgo": m25,
     "savingBtn": MessageLookupByLibrary.simpleMessage("جارٍ الحفظ…"),
     "searchConversationsHint": MessageLookupByLibrary.simpleMessage(
       "ابحث عن أشخاص ومحادثات…",
@@ -1062,6 +1098,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "settingsTitle": MessageLookupByLibrary.simpleMessage("الإعدادات"),
     "severityLabel": MessageLookupByLibrary.simpleMessage("الخطورة"),
     "shareBtn": MessageLookupByLibrary.simpleMessage("مشاركة"),
+    "shareSong": MessageLookupByLibrary.simpleMessage("مشاركة الأغنية"),
     "shareYourIdeaWithRiff": MessageLookupByLibrary.simpleMessage(
       "شارك فكرتك مع فريق Riff",
     ),
@@ -1073,11 +1110,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "شارك صوتك. ابحث عن مجتمعك.",
     ),
     "sharedPost": MessageLookupByLibrary.simpleMessage("منشور مشترك"),
-    "sharingFromPlatform": m24,
+    "sharingFromPlatform": m26,
     "shortSummaryOfBug": MessageLookupByLibrary.simpleMessage(
       "ملخص قصير للخطأ",
     ),
-    "signInFailedWithReason": m25,
+    "signInFailedWithReason": m27,
     "signingIn": MessageLookupByLibrary.simpleMessage("جارٍ تسجيل الدخول…"),
     "skipBtn": MessageLookupByLibrary.simpleMessage("تخطى"),
     "skipForNow": MessageLookupByLibrary.simpleMessage("تخطى في الوقت الحالي"),
@@ -1086,6 +1123,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "بريد مزعج أو مضلل",
     ),
     "sponsored": MessageLookupByLibrary.simpleMessage("إعلان"),
+    "spotifyApprove": MessageLookupByLibrary.simpleMessage(
+      "وافق على الوصول من المتصفح",
+    ),
     "spotifyConnectFailed": MessageLookupByLibrary.simpleMessage(
       "تعذّر الاتصال بـ Spotify",
     ),
@@ -1095,8 +1135,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "spotifyConnectUnavailable": MessageLookupByLibrary.simpleMessage(
       "خدمة Spotify غير متاحة في هذا الإصدار من Riff.",
     ),
+    "spotifyConnected": MessageLookupByLibrary.simpleMessage("متصل بـ Spotify"),
     "spotifyConnectedNotShared": MessageLookupByLibrary.simpleMessage(
       "تم الاتصال بـ Spotify، لكن تعذّر إبلاغ Riff — لن يرى الآخرون ما تستمع إليه بعد.",
+    ),
+    "spotifyConnecting": MessageLookupByLibrary.simpleMessage(
+      "جارٍ الاتصال بـ Spotify",
+    ),
+    "spotifyNothingPlaying": MessageLookupByLibrary.simpleMessage(
+      "لا شيء قيد التشغيل",
+    ),
+    "spotifyPromptBody": MessageLookupByLibrary.simpleMessage(
+      "يراه متابعوك مباشرة",
+    ),
+    "spotifyPromptTitle": MessageLookupByLibrary.simpleMessage(
+      "اعرض ما تستمع إليه",
     ),
     "startedFollowingYou": MessageLookupByLibrary.simpleMessage(
       "بدأ بمتابعتك.",
@@ -1148,6 +1201,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unknown": MessageLookupByLibrary.simpleMessage("غير معروف"),
     "unlike": MessageLookupByLibrary.simpleMessage("إلغاء الإعجاب"),
     "updateBtn": MessageLookupByLibrary.simpleMessage("تحديث"),
+    "userBlocked": m28,
     "userName": MessageLookupByLibrary.simpleMessage("اسم المستخدم"),
     "usernameAvailable": MessageLookupByLibrary.simpleMessage(
       "اسم المستخدم متاح",
@@ -1179,7 +1233,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("إيقاف مؤقت"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("تشغيل"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("سرعة التشغيل"),
-    "watchOnPlatform": m26,
+    "watchOnPlatform": m29,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage("ماذا تستمع؟"),
     "whatDoYouPlay": MessageLookupByLibrary.simpleMessage("ماذا تعزف؟"),
     "whatHappened": MessageLookupByLibrary.simpleMessage("ماذا حدث؟"),
@@ -1194,6 +1248,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "whoBenefitAndHow": MessageLookupByLibrary.simpleMessage(
       "من سيستفيد وكيف؟",
+    ),
+    "whyReportingAccount": MessageLookupByLibrary.simpleMessage(
+      "لماذا تبلغ عن هذا الحساب؟",
     ),
     "whyReportingComment": MessageLookupByLibrary.simpleMessage(
       "لماذا تُبلغ عن هذا التعليق؟",

@@ -765,5 +765,63 @@
   "tabPost": "New post",
   "@tabPost": {},
   "tabProfile": "Profile",
-  "@tabProfile": {}
+  "@tabProfile": {},
+  "accountIsPrivate": "This account is private",
+  "@accountIsPrivate": {},
+  "onlyFollowersSeePosts": "Only approved followers can see these posts",
+  "@onlyFollowersSeePosts": {},
+  "editProfileBtn": "Edit profile",
+  "@editProfileBtn": {},
+  "blockLabel": "Block",
+  "@blockLabel": {},
+  "blockUserTitle": "Block @{username}?",
+  "@blockUserTitle": {
+    "placeholders": {
+      "username": {"type": "String"}
+    }
+  },
+  "blockUserBody": "They won't be able to message you or see your posts. You can unblock them from the menu at any time.",
+  "@blockUserBody": {},
+  "userBlocked": "@{username} has been blocked.",
+  "@userBlocked": {
+    "placeholders": {
+      "username": {"type": "String"}
+    }
+  },
+  "blockFailed": "Could not block this account. Try again.",
+  "@blockFailed": {},
+  "whyReportingAccount": "Why are you reporting this account?",
+  "@whyReportingAccount": {},
+  "impersonation": "Impersonation",
+  "@impersonation": {},
+  "removeFollowerBody": "{name} follows you. Remove them too?",
+  "@removeFollowerBody": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "couldNotStartChat": "Could not start this chat. Try again.",
+  "@couldNotStartChat": {},
+  "listeningNow": "Listening now on Spotify",
+  "@listeningNow": {},
+  "lastPlayed": "Last played on Spotify",
+  "@lastPlayed": {},
+  "spotifyPromptTitle": "Show what you're playing",
+  "@spotifyPromptTitle": {},
+  "spotifyPromptBody": "Followers see it live",
+  "@spotifyPromptBody": {},
+  "connectSpotifyBtn": "Connect Spotify",
+  "@connectSpotifyBtn": {},
+  "spotifyNothingPlaying": "Nothing playing",
+  "@spotifyNothingPlaying": {},
+  "spotifyConnected": "Connected to Spotify",
+  "@spotifyConnected": {},
+  "spotifyConnecting": "Connecting to Spotify",
+  "@spotifyConnecting": {},
+  "spotifyApprove": "Approve access in the browser",
+  "@spotifyApprove": {},
+  "disconnectSpotify": "Disconnect Spotify",
+  "@disconnectSpotify": {},
+  "shareSong": "Share song",
+  "@shareSong": {}
 }
