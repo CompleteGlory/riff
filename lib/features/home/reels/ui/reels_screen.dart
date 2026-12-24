@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:video_player/video_player.dart';
 import 'package:riff/core/di/dependency_injection.dart';
-import 'package:riff/core/networks/api_constants.dart';
+import 'package:riff/core/themes/app_theme.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
+import 'package:riff/features/home/feed/Ui/widgets/post/post_media.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/features/home/reels/logic/cubit/reels_cubit.dart';
 import 'package:riff/features/home/reels/logic/reels_merge.dart';
@@ -46,6 +50,13 @@ class _ReelsBodyState extends State<_ReelsBody> {
   // --- 5-slot controller cache (currentPage ± 2) ---
   final Map<int, VideoPlayerController> _controllers = {};
   final Map<int, bool> _ready = {};
+
+  /// Reels this phone could not play, by post id.
+  final Set<int> _broken = {};
+
+  /// False behind another tab or another screen. A tab stays mounted, so
+  /// nothing else would stop a reel from playing on where it can't be seen.
+  bool _onScreen = true;
   List<Post> _reels = [];
 
   @override
@@ -57,6 +68,17 @@ class _ReelsBodyState extends State<_ReelsBody> {
       _reels = [widget.initialPost!];
       _initController(0);
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onScreen = TickerMode.valuesOf(context).enabled;
+    if (onScreen == _onScreen) return;
+    _onScreen = onScreen;
+    final current = _controllers[_currentPage];
+    if (_ready[_currentPage] != true) return;
+    onScreen ? current?.play() : current?.pause();
   }
 
   @override
@@ -98,7 +120,8 @@ class _ReelsBodyState extends State<_ReelsBody> {
     final max = (_currentPage + 2).clamp(0, _reels.length - 1);
 
     // Dispose out-of-range controllers.
-    for (final k in _controllers.keys.where((k) => k < min || k > max).toList()) {
+    for (final k
+        in _controllers.keys.where((k) => k < min || k > max).toList()) {
       _controllers.remove(k)!.dispose();
       _ready.remove(k);
     }
@@ -116,7 +139,7 @@ class _ReelsBodyState extends State<_ReelsBody> {
     for (final entry in _controllers.entries) {
       if (_ready[entry.key] != true) continue;
       if (entry.key == _currentPage) {
-        if (!entry.value.value.isPlaying) entry.value.play();
+        if (_onScreen && !entry.value.value.isPlaying) entry.value.play();
       } else {
         if (entry.value.value.isPlaying) entry.value.pause();
         // Reset to first frame so thumbnail is visible instead of black.
@@ -129,6 +152,7 @@ class _ReelsBodyState extends State<_ReelsBody> {
     if (index >= _reels.length) return;
     final url = _videoUrl(_reels[index]);
     if (url == null) return;
+    final id = _reels[index].id;
 
     final c = VideoPlayerController.networkUrl(
       Uri.parse(MediaUrl.videoStream(url) ?? url),
@@ -152,7 +176,7 @@ class _ReelsBodyState extends State<_ReelsBody> {
         _ready.remove(index);
       }
       unawaited(c.dispose());
-      if (mounted) setState(() {});
+      if (mounted) setState(() => _broken.add(id));
       return;
     }
     c.setLooping(true);
@@ -160,7 +184,7 @@ class _ReelsBodyState extends State<_ReelsBody> {
     // Guard: make sure this is still the current controller for this slot.
     if (mounted && _controllers[index] == c) {
       setState(() => _ready[index] = true);
-      if (_currentPage == index) {
+      if (_currentPage == index && _onScreen) {
         c.play();
       } else {
         // Seek to first frame so the thumbnail is visible instead of black.
@@ -169,18 +193,28 @@ class _ReelsBodyState extends State<_ReelsBody> {
     }
   }
 
-  String? _videoUrl(Post post) {
-    for (final m in post.media ?? []) {
-      final lower = m.toLowerCase();
-      if (lower.endsWith('.mp4') ||
-          lower.endsWith('.mov') ||
-          lower.endsWith('.webm') ||
-          lower.endsWith('.avi') ||
-          lower.endsWith('.mkv')) {
-        return m.startsWith('/') ? '${ApiConstants.apiBASEURL}$m' : m;
-      }
+  String? _videoUrl(Post post) =>
+      MediaUrl.resolve(post.media?.where(isVideoUrl).firstOrNull);
+
+  Future<void> _refresh() async {
+    for (final c in _controllers.values) {
+      c.dispose();
     }
-    return null;
+    _controllers.clear();
+    _ready.clear();
+    _broken.clear();
+    setState(() => _currentPage = 0);
+    _pageController.jumpToPage(0);
+    await context.read<ReelsCubit>().loadReels(refresh: true);
+    if (!mounted) return;
+    // The players were just thrown away. The same reels in the same order
+    // count as no change, so nothing else would build them again and every
+    // reel would stay on its loading picture.
+    _syncCache();
+  }
+
+  void _newPost() {
+    if (widget.initialPost == null) context.read<HomeCubit>().changeScreen(2);
   }
 
   @override
@@ -201,62 +235,14 @@ class _ReelsBodyState extends State<_ReelsBody> {
           });
         }
 
-        // Show full-screen spinner on the very first load only if we have nothing
-        // seeded yet (no initialPost was provided).
-        if (_reels.isEmpty && state is! ReelsFailure) {
-          return const Scaffold(
-            backgroundColor: Colors.black,
-            body: Center(child: CircularProgressIndicator(color: Colors.white)),
-          );
-        }
-
-        // Show error only when there is nothing to display yet.
-        if (state is ReelsFailure && _reels.isEmpty) {
-          return Scaffold(
-            backgroundColor: Colors.black,
-            body: AppErrorWidget(
-              message: state.message,
-              onRetry: () => context.read<ReelsCubit>().loadReels(refresh: true),
-            ),
-          );
-        }
-
-        // Empty state (no reels at all).
-        if (_reels.isEmpty) {
-          return Scaffold(
-            backgroundColor: Colors.black,
-            body: Center(
-              child: Text(
-                S.of(context).noReelsYet,
-                style: TextStyle(color: Colors.white54, fontSize: 16),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
-        }
+        if (_reels.isEmpty) return _nothingToPlay(context, state);
 
         return Scaffold(
           backgroundColor: Colors.black,
           body: RefreshIndicator(
-            onRefresh: () async {
-              // Dispose all cached controllers and reset to page 0.
-              for (final c in _controllers.values) {
-                c.dispose();
-              }
-              _controllers.clear();
-              _ready.clear();
-              setState(() => _currentPage = 0);
-              _pageController.jumpToPage(0);
-              await context.read<ReelsCubit>().loadReels(refresh: true);
-              // Re-seed with initialPost if present so index 0 is preserved.
-              final ip = widget.initialPost;
-              if (ip != null) {
-                _reels = [ip];
-                _initController(0);
-              }
-            },
-            color: Colors.white,
-            backgroundColor: Colors.black87,
+            onRefresh: _refresh,
+            color: RiffPalette.lime,
+            backgroundColor: RiffPalette.dark.raised,
             child: PageView.builder(
               controller: _pageController,
               scrollDirection: Axis.vertical,
@@ -275,12 +261,45 @@ class _ReelsBodyState extends State<_ReelsBody> {
                 isActive: index == _currentPage,
                 controller: _controllers[index],
                 isReady: _ready[index] == true,
+                isBroken: _broken.contains(_reels[index].id),
                 showBackButton: widget.initialPost != null,
+                onNewPost: _newPost,
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  /// Loading, failed, or simply no reels yet.
+  Widget _nothingToPlay(BuildContext context, ReelsState state) {
+    // The list arrives in the state a frame before it is copied here.
+    final isEmpty = state is ReelsSuccess && state.reels.isEmpty;
+    final s = S.of(context);
+    return Theme(
+      data: darkTheme(),
+      child: Scaffold(
+        backgroundColor: RiffPalette.dark.background,
+        body: switch (state) {
+          ReelsFailure(:final message) => AppErrorWidget(
+            message: message,
+            onRetry: () => context.read<ReelsCubit>().loadReels(refresh: true),
+          ),
+          _ when isEmpty => Center(
+            child: SingleChildScrollView(
+              child: RiffEmptyState(
+                art: RiffArt.drum,
+                title: s.noReelsTitle,
+                body: s.noReelsBody,
+                actionLabel: s.recordVideo,
+                onAction: _newPost,
+              ),
+            ),
+          ),
+          _ => const Center(child: RiffSpinner()),
+        },
+      ),
     );
   }
 }

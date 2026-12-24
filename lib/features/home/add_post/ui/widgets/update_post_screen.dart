@@ -1,475 +1,99 @@
-// ignore_for_file: deprecated_member_use
-import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:riff/core/helpers/spacing.dart';
-import 'package:riff/core/networks/api_constants.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/core/widgets/button.dart';
+import 'package:riff/core/networks/api_error_handler.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/add_post/logic/cubit/update_post_cubit.dart';
+import 'package:riff/features/home/add_post/logic/cubit/update_post_state.dart';
+import 'package:riff/features/home/add_post/ui/widgets/post_form.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/shared_post_card.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
+import 'package:riff/features/home/feed/logic/cubit/feed/feed_cubit.dart';
 import 'package:riff/generated/l10n.dart';
-import 'package:riff/core/camera/riff_camera_screen.dart';
-import 'package:riff/core/utils/media_limits.dart';
 
-const _maxMedia = 10;
-
+/// Editing a post's words, photos and videos.
 class UpdatePostScreen extends StatefulWidget {
-  final Post post;
-
   const UpdatePostScreen({super.key, required this.post});
+
+  final Post post;
 
   @override
   State<UpdatePostScreen> createState() => _UpdatePostScreenState();
 }
 
 class _UpdatePostScreenState extends State<UpdatePostScreen> {
-  late TextEditingController _contentController;
+  late final _content = TextEditingController(text: widget.post.content);
 
-  /// Existing media URLs the user wants to keep.
-  late List<String> _keepUrls;
+  /// What the post already has, as addresses, then anything added, as files.
+  late final List<Object> _media = [...?widget.post.media];
 
-  /// Newly picked files to upload.
-  final List<File> _newFiles = [];
-
-  /// True when this post is a share (quotes another post). For shares the user
-  /// can only edit the caption they wrote above the shared post.
-  late bool _isShare;
-
-  int get _totalCount => _keepUrls.length + _newFiles.length;
-
-  /// Whether the media picker should be shown. Shares don't carry their own
-  /// media, so we only show it for normal posts.
-  bool get _showMedia => !_isShare;
-
-  @override
-  void initState() {
-    super.initState();
-    _isShare = widget.post.originalPost != null;
-    _contentController = TextEditingController(text: widget.post.content ?? '');
-    _keepUrls = List<String>.from(widget.post.media ?? []);
-  }
+  /// A share only has a caption: the photos belong to the post it quotes.
+  bool get _isShare =>
+      widget.post.originalPost != null ||
+      widget.post.originalPostDeleted == true;
 
   @override
   void dispose() {
-    _contentController.dispose();
+    _content.dispose();
     super.dispose();
   }
 
-  // ── Media helpers ──────────────────────────────────────────────────────────
-
-  /// Opens the camera, which is also the picker — the same one create-post
-  /// uses. No chooser first: recent photos are already along the bottom of
-  /// the camera, so capturing and picking cost the same single tap.
-  Future<void> _openCamera() async {
-    final remaining = _maxMedia - _totalCount;
-    if (remaining <= 0) return;
-
-    final shots = await RiffCameraScreen.open(
-      context,
-      maxVideoDuration: kMaxPostVideoDuration,
-      maxSelection: remaining,
-    );
-    if (shots == null || shots.isEmpty || !mounted) return;
-
-    final accepted = <File>[];
-    for (final shot in shots) {
-      if (shot.isTooLong) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(S.of(context).videoTooLarge)),
-          );
-        }
-        continue;
-      }
-      if (_totalCount + accepted.length < _maxMedia) accepted.add(shot.file);
-    }
-    if (accepted.isNotEmpty && mounted) {
-      setState(() => _newFiles.addAll(accepted));
-    }
-  }
-
-  void _showMediaSheet() {
-    if (_totalCount >= _maxMedia) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        backgroundColor: ColorManager.primaryBlack,
-        content: Text(S.of(context).maximumFilesAllowed(_maxMedia),
-            style: TextStyles.font14Medium.copyWith(color: ColorManager.white)),
-      ));
-      return;
-    }
-    unawaited(_openCamera());
-  }
-
-  void _removeExisting(int index) =>
-      setState(() => _keepUrls.removeAt(index));
-
-  void _removeNew(int index) =>
-      setState(() => _newFiles.removeAt(index));
-
-  // ── Submit ─────────────────────────────────────────────────────────────────
-
-  void _handleUpdate() {
-    final content = _contentController.text.trim();
-    if (content.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        backgroundColor: ColorManager.primaryBlack,
-        content: Text(S.of(context).pleaseEnterContentBeforeUpdating,
-            style: TextStyles.font14Medium
-                .copyWith(color: ColorManager.lighterGrey)),
-      ));
-      return;
-    }
-
+  void _submit() {
+    final files = _media.whereType<File>().toList();
     context.read<UpdatePostCubit>().updatePost(
-          postId: widget.post.id.toString(),
-          content: content,
-          keepMedia: List<String>.from(_keepUrls),
-          newFiles: _newFiles.isEmpty ? null : List<File>.from(_newFiles),
-        );
-  }
-
-  // ── Build ──────────────────────────────────────────────────────────────────
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF252525) : ColorManager.white;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(S.of(context).editPostOption, style: TextStyles.font28Bold),
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(vertical: 24.h, horizontal: 20.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Caption / content label for shared posts
-            if (_isShare) ...[
-              Text(S.of(context).yourCaption, style: TextStyles.font15semiBold),
-              verticalSpace(8),
-            ],
-
-            // Content field
-            Container(
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(16.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: isDark
-                        ? Colors.black.withOpacity(0.3)
-                        : ColorManager.lighterGrey.withOpacity(0.5),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: TextField(
-                controller: _contentController,
-                maxLines: 10,
-                minLines: _isShare ? 3 : 5,
-                keyboardType: TextInputType.multiline,
-                style: TextStyles.font16Medium,
-                decoration: InputDecoration(
-                  hintText: _isShare
-                      ? 'Add a caption to your share…'
-                      : 'Share your latest music riff, thoughts, or gear...',
-                  hintStyle: TextStyles.font16Medium
-                      .copyWith(color: ColorManager.normalGrey),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.all(16.w),
-                ),
-              ),
-            ),
-
-            // Shared-post preview (read-only)
-            if (_isShare) ...[
-              verticalSpace(16),
-              Text(S.of(context).sharedPost, style: TextStyles.font15semiBold),
-              verticalSpace(4),
-              // SharedPostCard adds its own horizontal margin; cancel it so it
-              // lines up with the rest of the form.
-              Transform.translate(
-                offset: Offset(-14.w, 0),
-                child: SharedPostCard(originalPost: widget.post.originalPost!),
-              ),
-            ],
-
-            // Media section (normal posts only)
-            if (_showMedia) ...[
-              verticalSpace(20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(S.of(context).mediaLabel, style: TextStyles.font15semiBold),
-                  if (_totalCount > 0)
-                    Text('$_totalCount/$_maxMedia',
-                        style: TextStyles.font14Medium
-                            .copyWith(color: ColorManager.normalGrey)),
-                ],
-              ),
-              verticalSpace(10),
-              if (_totalCount == 0)
-                _MediaPickerPlaceholder(onTap: _showMediaSheet)
-              else
-                _MediaGrid(
-                  keepUrls: _keepUrls,
-                  newFiles: _newFiles,
-                  onRemoveExisting: _removeExisting,
-                  onRemoveNew: _removeNew,
-                  onAddMore: _totalCount < _maxMedia ? _showMediaSheet : null,
-                ),
-            ],
-
-            verticalSpace(50),
-
-            AppButton(
-              onPressed: _handleUpdate,
-              text: S.of(context).saveChangesBtn,
-              isWhite: false,
-            ),
-          ],
-        ),
-      ),
+      postId: widget.post.id.toString(),
+      content: _content.text.trim(),
+      keepMedia: _media.whereType<String>().toList(),
+      newFiles: files.isEmpty ? null : files,
     );
   }
-}
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Grid: existing URL cells + new File cells + optional add-more cell
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _MediaGrid extends StatelessWidget {
-  const _MediaGrid({
-    required this.keepUrls,
-    required this.newFiles,
-    required this.onRemoveExisting,
-    required this.onRemoveNew,
-    this.onAddMore,
-  });
-
-  final List<String> keepUrls;
-  final List<File> newFiles;
-  final void Function(int) onRemoveExisting;
-  final void Function(int) onRemoveNew;
-  final VoidCallback? onAddMore;
-
-  bool _isVideo(String path) {
-    final ext = path.split('.').last.toLowerCase();
-    return ['mp4', 'mov', 'webm', 'avi', 'mkv'].contains(ext);
-  }
-
-  String _fullUrl(String url) =>
-      url.startsWith('/') ? '${ApiConstants.apiBASEURL}$url' : url;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final totalSlots = keepUrls.length + newFiles.length + (onAddMore != null ? 1 : 0);
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 8.w,
-        mainAxisSpacing: 8.h,
-        childAspectRatio: 1,
-      ),
-      itemCount: totalSlots,
-      itemBuilder: (_, i) {
-        // Existing URL cells
-        if (i < keepUrls.length) {
-          final url = keepUrls[i];
-          return _UrlCell(
-            url: _fullUrl(url),
-            isVideo: _isVideo(url),
-            onRemove: () => onRemoveExisting(i),
-          );
-        }
-
-        // New file cells
-        final newIndex = i - keepUrls.length;
-        if (newIndex < newFiles.length) {
-          final f = newFiles[newIndex];
-          final isVid = _isVideo(f.path);
-          return _FileCell(
-            file: f,
-            isVideo: isVid,
-            onRemove: () => onRemoveNew(newIndex),
-          );
-        }
-
-        // Add-more cell
-        return GestureDetector(
-          onTap: onAddMore,
-          child: Container(
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF252525) : const Color(0xFFF5F5F5),
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF2A2A2A)
-                    : ColorManager.lighterGrey,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.add_photo_alternate_outlined,
-                    size: 28.r, color: ColorManager.normalGrey),
-                verticalSpace(4),
-                Text(S.of(context).addMore,
-                    style: TextStyles.font12semiBold
-                        .copyWith(color: ColorManager.normalGrey)),
-              ],
-            ),
-          ),
+  void _onState(BuildContext context, UpdatePostState state) {
+    final s = S.of(context);
+    state.whenOrNull<void>(
+      success: (_) {
+        // The mounted feed has its own cubit, so it is told rather than
+        // resolved: resolving one builds a new one that nobody is showing.
+        FeedCubit.requestRefresh();
+        showRiffSnack(
+          context,
+          s.postUpdatedSuccessfully,
+          icon: RiffIcons.check,
         );
+        Navigator.pop(context);
       },
+      failure: (error) => showRiffSnack(
+        context,
+        error.isTooLarge
+            ? s.videoTooLarge
+            : error.errors?.firstOrNull?.message ?? s.failedToUpdatePost,
+      ),
     );
   }
-}
-
-// ── Existing URL cell ─────────────────────────────────────────────────────────
-
-class _UrlCell extends StatelessWidget {
-  const _UrlCell(
-      {required this.url, required this.isVideo, required this.onRemove});
-  final String url;
-  final bool isVideo;
-  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12.r),
-          child: isVideo
-              ? Container(
-                  color: Colors.black87,
-                  child: const Center(
-                    child: Icon(Icons.play_circle_outline,
-                        color: Colors.white, size: 40),
-                  ),
-                )
-              : Image.network(url, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: ColorManager.lighterGrey,
-                    child: Icon(Icons.broken_image_outlined,
-                        color: ColorManager.normalGrey),
-                  )),
-        ),
-        Positioned(
-          top: 4.h,
-          right: 4.w,
-          child: GestureDetector(
-            onTap: onRemove,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.6),
-                  shape: BoxShape.circle),
-              child:
-                  const Icon(Icons.close, color: Colors.white, size: 14),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ── New File cell ─────────────────────────────────────────────────────────────
-
-class _FileCell extends StatelessWidget {
-  const _FileCell(
-      {required this.file, required this.isVideo, required this.onRemove});
-  final File file;
-  final bool isVideo;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12.r),
-          child: isVideo
-              ? Container(
-                  color: Colors.black87,
-                  child: const Center(
-                    child: Icon(Icons.play_circle_outline,
-                        color: Colors.white, size: 40),
-                  ),
-                )
-              : Image.file(file, fit: BoxFit.cover),
-        ),
-        Positioned(
-          top: 4.h,
-          right: 4.w,
-          child: GestureDetector(
-            onTap: onRemove,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.6),
-                  shape: BoxShape.circle),
-              child:
-                  const Icon(Icons.close, color: Colors.white, size: 14),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ── Empty placeholder ─────────────────────────────────────────────────────────
-
-class _MediaPickerPlaceholder extends StatelessWidget {
-  const _MediaPickerPlaceholder({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fg = Theme.of(context).colorScheme.onSurface;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        height: 80.h,
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF252525) : ColorManager.white,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: isDark ? const Color(0xFF2A2A2A) : ColorManager.lighterGrey,
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.add_a_photo_outlined, color: fg, size: 28.r),
-            verticalSpace(4),
-            Text(S.of(context).tapToAddPhotosOrVideos,
-                style: TextStyles.font14regular.copyWith(color: fg)),
-          ],
-        ),
+    final s = S.of(context);
+    final original = widget.post.originalPost;
+    return BlocConsumer<UpdatePostCubit, UpdatePostState>(
+      listener: _onState,
+      builder: (context, state) => PostForm(
+        title: s.editPostOption,
+        actionLabel: s.updateBtn,
+        content: _content,
+        hint: _isShare ? s.addCaptionToShare : s.shareYourMusicRiff,
+        busy: state.maybeWhen(loading: () => true, orElse: () => false),
+        onCancel: () => Navigator.pop(context),
+        onSubmit: _submit,
+        about: original == null ? null : SharedPostCard(originalPost: original),
+        media: _isShare ? const [] : _media,
+        onAdd: _isShare
+            ? null
+            : (files) => setState(() => _media.addAll(files)),
+        onRemove: (i) => setState(() => _media.removeAt(i)),
       ),
     );
   }
 }
-
-// ── Bottom sheet tile ─────────────────────────────────────────────────────────
-

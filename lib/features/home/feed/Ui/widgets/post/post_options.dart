@@ -5,17 +5,18 @@ import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/add_post/logic/cubit/update_post_cubit.dart';
 import 'package:riff/features/home/add_post/ui/widgets/delete_post_confirm_dialog.dart';
-import 'package:riff/features/home/add_post/ui/widgets/update_post_listener.dart';
 import 'package:riff/features/home/add_post/ui/widgets/update_post_screen.dart';
 import 'package:riff/features/home/feed/Ui/widgets/report_sheet.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/generated/l10n.dart';
 
-/// Edit and delete on your own post, report on anyone else's.
+/// Edit and delete on your own post, report on anyone else's. [above] goes
+/// before them, for a menu with more to offer.
 void showPostOptions({
   required bool isMine,
   required BuildContext context,
   required Post post,
+  List<Widget> above = const [],
 }) {
   final s = S.of(context);
   showRiffSheet<void>(
@@ -37,6 +38,7 @@ void showPostOptions({
         },
       );
       return [
+        ...above,
         if (isMine) ...[
           option(
             RiffIcons.edit,
@@ -44,11 +46,9 @@ void showPostOptions({
             () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => BlocProvider.value(
-                  value: getIt<UpdatePostCubit>(),
-                  child: UpdatePostListener(
-                    child: UpdatePostScreen(post: post),
-                  ),
+                builder: (_) => BlocProvider(
+                  create: (_) => getIt<UpdatePostCubit>(),
+                  child: UpdatePostScreen(post: post),
                 ),
               ),
             ),

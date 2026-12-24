@@ -88,7 +88,9 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m31(username) => "تم حظر @${username}.";
 
-  static String m32(platform) => "مشاهدة على ${platform}";
+  static String m32(minutes) => "فيديوهات حتى ${minutes} دقائق";
+
+  static String m33(platform) => "مشاهدة على ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -203,6 +205,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cameraHint": MessageLookupByLibrary.simpleMessage(
       "اضغط لالتقاط صورة، واستمر بالضغط للتسجيل",
     ),
+    "cameraOffTitle": MessageLookupByLibrary.simpleMessage("الكاميرا متوقفة"),
     "cameraPermissionNeeded": MessageLookupByLibrary.simpleMessage(
       "يحتاج Riff إلى إذن الكاميرا لالتقاط الصور والفيديو.",
     ),
@@ -225,6 +228,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تغيير كلمة المرور",
     ),
     "changePhoto": MessageLookupByLibrary.simpleMessage("تغيير الصورة"),
+    "changeSelection": MessageLookupByLibrary.simpleMessage("تغيير"),
     "chatDayToday": MessageLookupByLibrary.simpleMessage("اليوم"),
     "chatDayYesterday": MessageLookupByLibrary.simpleMessage("أمس"),
     "chatMessagesTitle": MessageLookupByLibrary.simpleMessage("الرسائل"),
@@ -678,6 +682,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "likeBtn": MessageLookupByLibrary.simpleMessage("إعجاب"),
     "likedYourComment": MessageLookupByLibrary.simpleMessage("أعجب بتعليقك."),
     "likedYourPost": MessageLookupByLibrary.simpleMessage("أعجب بمنشورك."),
+    "limitedPhotosNotice": MessageLookupByLibrary.simpleMessage(
+      "يمكن لـ Riff رؤية الصور التي اخترتها فقط",
+    ),
     "linkedToGoogleAccount": MessageLookupByLibrary.simpleMessage(
       "هذا الحساب مرتبط بـ Google. يرجى استخدام \'المتابعة بـ Google\' لتسجيل الدخول.",
     ),
@@ -742,11 +749,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "newPasswordLabel": MessageLookupByLibrary.simpleMessage(
       "كلمة المرور الجديدة",
     ),
+    "newPostTitle": MessageLookupByLibrary.simpleMessage("منشور جديد"),
     "noBlockedUsers": MessageLookupByLibrary.simpleMessage(
       "لا يوجد مستخدمون محظورون",
     ),
     "noBlockedUsersBody": MessageLookupByLibrary.simpleMessage(
       "لن يظهر المستخدمون الذين تحظرهم في خلاصتك أو نتائج البحث.",
+    ),
+    "noCameraTitle": MessageLookupByLibrary.simpleMessage(
+      "لم يتم العثور على كاميرا",
     ),
     "noCommentsYet": MessageLookupByLibrary.simpleMessage(
       "لا توجد تعليقات بعد",
@@ -776,6 +787,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "لا توجد منشورات محملة",
     ),
     "noPostsYet": MessageLookupByLibrary.simpleMessage("لا توجد منشورات بعد"),
+    "noReelsBody": MessageLookupByLibrary.simpleMessage("انشر فيديو للبدء!"),
+    "noReelsTitle": MessageLookupByLibrary.simpleMessage("لا توجد مقاطع بعد"),
     "noReelsYet": MessageLookupByLibrary.simpleMessage(
       "لا توجد مقاطع بعد.\nانشر مقطعاً لتبدأ!",
     ),
@@ -828,6 +841,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "onlyFollowersSeePosts": MessageLookupByLibrary.simpleMessage(
       "المتابعون الموافق عليهم فقط يمكنهم رؤية هذه المنشورات",
     ),
+    "openCameraLabel": MessageLookupByLibrary.simpleMessage("فتح الكاميرا"),
     "openExternalLink": MessageLookupByLibrary.simpleMessage("فتح الرابط"),
     "openSettings": MessageLookupByLibrary.simpleMessage("فتح الإعدادات"),
     "orDivider": MessageLookupByLibrary.simpleMessage("أو"),
@@ -884,6 +898,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تعذّر تحميل هذه الصورة",
     ),
     "playOnPlatform": m15,
+    "playbackSpeedTitle": MessageLookupByLibrary.simpleMessage("سرعة التشغيل"),
     "pleaseAddTitle": MessageLookupByLibrary.simpleMessage("يرجى إضافة عنوان"),
     "pleaseConfirmPassword": MessageLookupByLibrary.simpleMessage(
       "يرجى تأكيد كلمة المرور",
@@ -1069,6 +1084,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "جارٍ التسجيل…",
     ),
     "recordingPaused": MessageLookupByLibrary.simpleMessage("متوقف مؤقتًا"),
+    "reelWontPlay": MessageLookupByLibrary.simpleMessage(
+      "لا يمكن تشغيل هذا الفيديو على هاتفك.",
+    ),
     "reelsTitle": MessageLookupByLibrary.simpleMessage("ريلز"),
     "releaseToStop": MessageLookupByLibrary.simpleMessage("ارفع إصبعك للإيقاف"),
     "removeBtn": MessageLookupByLibrary.simpleMessage("إزالة"),
@@ -1076,6 +1094,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeFollowerTitle": MessageLookupByLibrary.simpleMessage(
       "إزالة المتابع؟",
     ),
+    "removeMediaLabel": MessageLookupByLibrary.simpleMessage("إزالة"),
     "removeReactionOption": MessageLookupByLibrary.simpleMessage(
       "إزالة تفاعلي",
     ),
@@ -1313,6 +1332,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "videoTooLarge": MessageLookupByLibrary.simpleMessage(
       "هذا الفيديو كبير جدًا للرفع. من فضلك اختر مقطعًا أقصر.",
     ),
+    "videosUpToMinutes": m32,
+    "viewPostLabel": MessageLookupByLibrary.simpleMessage("عرض المنشور"),
     "viewsLabel": MessageLookupByLibrary.simpleMessage("المشاهدات"),
     "violenceOrDangerous": MessageLookupByLibrary.simpleMessage(
       "عنف أو محتوى خطير",
@@ -1321,7 +1342,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("إيقاف مؤقت"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("تشغيل"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("سرعة التشغيل"),
-    "watchOnPlatform": m32,
+    "watchOnPlatform": m33,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage("ماذا تستمع؟"),
     "whatDoYouPlay": MessageLookupByLibrary.simpleMessage("ماذا تعزف؟"),
     "whatHappened": MessageLookupByLibrary.simpleMessage("ماذا حدث؟"),

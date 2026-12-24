@@ -1,30 +1,27 @@
-// ignore_for_file: use_build_context_synchronously, deprecated_member_use
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/utils/media_url.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/home/feed/Ui/widgets/post/post_media.dart';
+import 'package:riff/features/home/feed/Ui/widgets/post/post_tile.dart';
+import 'package:riff/features/home/follow/UI/widgets/follow_pill.dart';
 import 'package:riff/core/social/post_source_link.dart';
-import 'package:riff/core/social/social_platform.dart';
 import 'package:riff/core/widgets/linkified_text.dart';
 import 'package:riff/core/social/social_platform_labels.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:riff/core/networks/api_constants.dart';
 import 'package:video_player/video_player.dart';
 import 'package:riff/core/di/dependency_injection.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/features/home/feed/Ui/widgets/comments/comment_sheet.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/share_sheet.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
 import 'package:riff/features/home/feed/logic/cubit/posts/post_cubit.dart';
 import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
-import 'package:riff/features/home/follow/logic/cubit/follow_cubit.dart';
 import 'package:riff/features/home/feed/logic/view_tracker.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_options.dart';
 import 'package:riff/features/home/feed/Ui/post_detail_screen.dart';
@@ -38,12 +35,20 @@ class ReelItem extends StatefulWidget {
   final VideoPlayerController? controller;
   final bool isReady;
 
+  /// The video could not be played on this phone.
+  final bool isBroken;
+
+  /// Opens a new post, from the camera button at the top.
+  final VoidCallback? onNewPost;
+
   const ReelItem({
     super.key,
     required this.post,
     required this.isActive,
     this.controller,
     this.isReady = false,
+    this.isBroken = false,
+    this.onNewPost,
     this.showBackButton = false,
   });
 
@@ -61,12 +66,6 @@ class _ReelItemState extends State<ReelItem> {
   late int _commentCount;
   late int _shareCount;
 
-  // Follow state. Seeded from the reel itself in initState — assuming
-  // "not following" showed a Follow button on every reel by someone the
-  // viewer already follows, which was the whole bug.
-  late bool _isFollowing;
-  late bool _isPendingRequest;
-  bool _followLoading = false;
   String? _myUserId;
 
   // Slider drag
@@ -88,9 +87,6 @@ class _ReelItemState extends State<ReelItem> {
     _likeCount = int.tryParse(widget.post.likesCount ?? '0') ?? 0;
     _commentCount = int.tryParse(widget.post.commentsCount ?? '0') ?? 0;
     _shareCount = widget.post.sharesCount ?? 0;
-    final author = widget.post.author;
-    _isFollowing = author?.isFollowedByViewer ?? false;
-    _isPendingRequest = author?.hasPendingFollowRequest ?? false;
     _loadMyId();
     ViewTracker.instance.track(widget.post.id);
     // Attach listener immediately if controller is already ready on first build.
@@ -103,19 +99,8 @@ class _ReelItemState extends State<ReelItem> {
     }
   }
 
-  String? _extractVideoUrl() {
-    for (final m in widget.post.media ?? []) {
-      final lower = m.toLowerCase();
-      if (lower.endsWith('.mp4') || lower.endsWith('.mov') ||
-          lower.endsWith('.webm') || lower.endsWith('.avi') ||
-          lower.endsWith('.mkv')) {
-        return m.startsWith('http')
-            ? m
-            : '${ApiConstants.apiBASEURL}$m';
-      }
-    }
-    return null;
-  }
+  String? _extractVideoUrl() =>
+      MediaUrl.resolve(widget.post.media?.where(isVideoUrl).firstOrNull);
 
   Future<void> _loadThumb() async {
     final url = _extractVideoUrl();
@@ -127,7 +112,9 @@ class _ReelItemState extends State<ReelItem> {
       await c.initialize();
       await c.seekTo(Duration.zero);
       if (mounted && !widget.isReady) {
-        setState(() { _thumbController = c; });
+        setState(() {
+          _thumbController = c;
+        });
       } else {
         c.dispose();
       }
@@ -190,7 +177,8 @@ class _ReelItemState extends State<ReelItem> {
   }
 
   Future<void> _loadMyId() async {
-    final id = await SharedPrefHelper.getString(SharedPrefKeys.userId) as String?;
+    final id =
+        await SharedPrefHelper.getString(SharedPrefKeys.userId) as String?;
     if (mounted) setState(() => _myUserId = id ?? '');
   }
 
@@ -220,65 +208,31 @@ class _ReelItemState extends State<ReelItem> {
   void _toggleLike() async {
     HapticFeedback.mediumImpact();
     final postCubit = getIt<PostCubit>();
-    final current = Post(
-      id: widget.post.id,
-      author: widget.post.author,
-      content: widget.post.content,
-      createdAt: widget.post.createdAt,
-      updatedAt: widget.post.updatedAt,
-      isLiked: _isLiked,
-      likesCount: _likeCount.toString(),
-      media: widget.post.media,
-      authorId: widget.post.authorId,
-      likes: widget.post.likes,
-      comments: widget.post.comments,
-      commentsCount: widget.post.commentsCount,
-    );
+    final likedBefore = _isLiked;
+    final countBefore = _likeCount;
     await postCubit.toggleLike(
-      current,
+      widget.post,
+      currentIsLiked: _isLiked,
+      currentLikeCount: _likeCount,
       onOptimisticUpdate: (newLiked, newCount) {
-        if (mounted) setState(() { _isLiked = newLiked; _likeCount = newCount; });
-      },
-      onRevert: () {
         if (mounted) {
-          setState(() { _isLiked = !_isLiked; _likeCount += _isLiked ? 1 : -1; });
+          setState(() {
+            _isLiked = newLiked;
+            _likeCount = newCount;
+          });
         }
       },
-      onError: (_) {},
+      onRevert: () {
+        if (!mounted) return;
+        setState(() {
+          _isLiked = likedBefore;
+          _likeCount = countBefore;
+        });
+      },
+      onError: (_) {
+        if (mounted) showRiffSnack(context, S.of(context).failedToLikePost);
+      },
     );
-  }
-
-  // ── Follow / unfollow ───────────────────────────────────────────────────
-
-  Future<void> _follow() async {
-    final authorId = widget.post.author?.id;
-    // Already following, or a request is already in flight to a private
-    // account: nothing to do. Without this, the "Requested" button would send
-    // a second request when tapped.
-    if (authorId == null || _followLoading || _isFollowing) return;
-
-    setState(() {
-      _followLoading = true;
-      _isFollowing = true;
-    });
-
-    final cubit = getIt<FollowCubit>();
-    await cubit.follow(authorId);
-    if (!mounted) return;
-
-    // `FollowCubit.follow` swallows its own errors and re-emits the previous
-    // state, so awaiting it never throws — a `catch` here would never run and
-    // a failed follow would leave the button hidden as though it had worked.
-    // The emitted status is the only report of what actually happened, and it
-    // also distinguishes a public account ("following") from a request to a
-    // private one ("pending").
-    final state = cubit.state;
-    final status = state is FollowSuccess ? state.status : 'not_following';
-    setState(() {
-      _followLoading = false;
-      _isFollowing = status == 'following' || status == 'pending';
-      _isPendingRequest = status == 'pending';
-    });
   }
 
   // ── Comments ────────────────────────────────────────────────────────────
@@ -325,711 +279,364 @@ class _ReelItemState extends State<ReelItem> {
     setState(() => _isFastForward = false);
   }
 
-  void _openOptions() {
-    _showReelOptionsSheet(context);
-  }
+  void _openOptions() => showPostOptions(
+    isMine: _isOwnPost,
+    context: context,
+    post: widget.post,
+    above: [
+      if (_extractVideoUrl() != null)
+        _SpeedPicker(speed: _playbackSpeed, onPicked: _setSpeed),
+    ],
+  );
 
-  void _showReelOptionsSheet(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-    final speeds = [1.0, 1.25, 1.5, 1.75, 2.0];
-    final speedLabels = ['1×', '1.25×', '1.5×', '1.75×', '2×'];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (sheetCtx, setSheetState) => Padding(
-          padding: EdgeInsets.symmetric(vertical: 20.h, horizontal: 16.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 50.w,
-                height: 5.h,
-                decoration: BoxDecoration(
-                  color: Theme.of(sheetCtx).dividerColor,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              SizedBox(height: 16.h),
-              // ── Speed section ──────────────────────────────────────
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Playback Speed',
-                  style: TextStyle(
-                    fontFamily: 'GeneralSans',
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w500,
-                    color: ColorManager.normalGrey,
-                  ),
-                ),
-              ),
-              SizedBox(height: 10.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: List.generate(speeds.length, (i) {
-                  final isSelected = _playbackSpeed == speeds[i];
-                  return GestureDetector(
-                    onTap: () {
-                      _setSpeed(speeds[i]);
-                      setSheetState(() {});
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 12.w, vertical: 8.h),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? ColorManager.accent
-                            : (isDark
-                                ? const Color(0xFF2A2A2A)
-                                : const Color(0xFFF0F0F0)),
-                        borderRadius: BorderRadius.circular(10.r),
-                        border: Border.all(
-                          color: isSelected
-                              ? ColorManager.accent
-                              : Colors.transparent,
-                        ),
-                      ),
-                      child: Text(
-                        speedLabels[i],
-                        style: TextStyle(
-                          fontFamily: 'GeneralSans',
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected
-                              ? Colors.black
-                              : onSurface,
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-              SizedBox(height: 20.h),
-              Divider(height: 1, color: ColorManager.lighterGrey),
-              SizedBox(height: 10.h),
-              // ── Post options ───────────────────────────────────────
-              if (_isOwnPost) ...[
-                _sheetOption(
-                  svgPath: 'assets/svgs/edit.svg',
-                  label: 'Edit Post',
-                  color: onSurface,
-                  onTap: () {
-                    Navigator.pop(sheetCtx);
-                    showPostOptions(
-                        isMine: true, context: context, post: widget.post);
-                  },
-                ),
-                _sheetOption(
-                  svgPath: 'assets/svgs/delete.svg',
-                  label: 'Delete Post',
-                  color: Colors.red,
-                  onTap: () {
-                    Navigator.pop(sheetCtx);
-                    showPostOptions(
-                        isMine: true, context: context, post: widget.post);
-                  },
-                ),
-              ] else ...[
-                _sheetOption(
-                  svgPath: 'assets/svgs/report.svg',
-                  label: 'Report Post',
-                  color: Colors.red,
-                  onTap: () {
-                    Navigator.pop(sheetCtx);
-                    showPostOptions(
-                        isMine: false, context: context, post: widget.post);
-                  },
-                ),
-              ],
-              SizedBox(height: 10.h),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _sheetOption({
-    required String svgPath,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: SvgPicture.asset(
-        svgPath,
-        width: 22.w,
-        height: 22.h,
-        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-      ),
-      title: Text(
-        label,
-        style: TextStyle(
-          fontFamily: 'GeneralSans',
-          fontSize: 16.sp,
-          fontWeight: FontWeight.w500,
-          color: color,
-        ),
-      ),
-      onTap: onTap,
-    );
-  }
-
-  void _openFullPost() {
-    HomeCubit? homeCubit;
-    try { homeCubit = context.read<HomeCubit>(); } catch (_) {}
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => homeCubit != null
-            ? BlocProvider.value(
-                value: homeCubit,
-                child: PostDetailScreen(post: widget.post),
-              )
-            : PostDetailScreen(post: widget.post),
-      ),
-    );
-  }
+  void _open(Widget page) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => withHomeCubit(context, page)),
+  );
 
   void _goToAuthorProfile() {
     final authorId = widget.post.author?.id;
-    if (authorId == null) return;
-    HomeCubit? homeCubit;
-    try { homeCubit = context.read<HomeCubit>(); } catch (_) {}
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => homeCubit != null
-            ? BlocProvider.value(
-                value: homeCubit,
-                child: UserProfileScreen(userId: authorId),
-              )
-            : UserProfileScreen(userId: authorId),
-      ),
-    );
+    if (authorId != null) _open(UserProfileScreen(userId: authorId));
   }
 
-  String _fmt(int n) {
-    if (n >= 1_000_000) return '${(n / 1_000_000).toStringAsFixed(1)}M';
-    if (n >= 1_000) return '${(n / 1_000).toStringAsFixed(1)}K';
-    return '$n';
-  }
-
-  bool get _hasVideoMedia => (widget.post.media ?? []).any((m) {
-    final l = m.toLowerCase();
-    return l.endsWith('.mp4') || l.endsWith('.mov') ||
-           l.endsWith('.webm') || l.endsWith('.avi') || l.endsWith('.mkv');
-  });
-
-  /// True only for link-only posts (no video file) from an external platform.
-  /// Posts that have a real video + a sourceUrl play normally with a small badge.
   /// What this post points at, from its stored share columns or from a link
-  /// in its body. Resolved once per build rather than per getter.
-  PostSourceLink? get _source => resolvePostSourceLink(
-        sourceUrl: widget.post.sourceUrl,
-        sourcePlatform: widget.post.sourcePlatform,
-        content: widget.post.content,
-      );
-
-  bool get _isExternalPlatform => _source != null && !_hasVideoMedia;
-
-  // ── External platform reel ───────────────────────────────────────────────
-
-  Widget _buildExternalPlatformReel(BuildContext context) {
-    final post = widget.post;
-    final source = _source!;
-    final platform = source.platform;
-    final url = source.url;
-    final bottomInset = MediaQuery.of(context).padding.bottom + 8.h;
-
-    // Resolve thumbnail from post media (first image if any)
-    final thumbnail = (post.media ?? [])
-        .where((m) => !m.toLowerCase().endsWith('.mp4') &&
-            !m.toLowerCase().endsWith('.mov') &&
-            !m.toLowerCase().endsWith('.webm'))
-        .map((m) => MediaUrl.resolveOrEmpty(m))
-        .where((m) => m.isNotEmpty)
-        .firstOrNull;
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // ── Background ────────────────────────────────────────────────
-        _PlatformBackground(platform: platform, thumbnail: thumbnail),
-
-        // ── Centered platform card ────────────────────────────────────
-        Center(
-          child: _PlatformReelCard(
-            platform: platform,
-            url: url,
-            thumbnail: thumbnail,
-            caption: post.content,
-          ),
-        ),
-
-        // ── Back button ───────────────────────────────────────────────
-        if (widget.showBackButton)
-          Positioned(
-            top: MediaQuery.of(context).padding.top,
-            left: 4,
-            child: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.arrow_back_ios_new,
-                  color: Colors.white, size: 22),
-            ),
-          ),
-
-        // ── Bottom-left: @username + caption ─────────────────────────
-        Positioned(
-          left: 16.w,
-          right: 80.w,
-          bottom: bottomInset + 16.h,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GestureDetector(
-                onTap: _goToAuthorProfile,
-                child: Text(
-                  '@${post.author?.username ?? ''}',
-                  style: TextStyles.font14semiBold.copyWith(color: Colors.white),
-                ),
-              ),
-              if ((post.content ?? '').isNotEmpty) ...[
-                SizedBox(height: 4.h),
-                LinkifiedText(
-                  text: post.content ?? '',
-                  style: TextStyles.font12Medium.copyWith(color: Colors.white70),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ],
-          ),
-        ),
-
-        // ── Bottom-right: like / comment / share ──────────────────────
-        Positioned(
-          right: 12.w,
-          bottom: bottomInset + 16.h,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ReelAction(
-                label: _fmt(_likeCount),
-                onTap: _toggleLike,
-                child: SvgPicture.asset(
-                  _isLiked
-                      ? 'assets/svgs/Heart-filled.svg'
-                      : 'assets/svgs/Heart.svg',
-                  width: 28.w,
-                  height: 28.h,
-                  colorFilter: ColorFilter.mode(
-                    _isLiked ? ColorManager.red : Colors.white,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              _ReelAction(
-                label: _fmt(_commentCount),
-                onTap: _openComments,
-                child: SvgPicture.asset(
-                  'assets/svgs/Chat.svg',
-                  width: 28.w,
-                  height: 28.h,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              _ReelAction(
-                label: _shareCount > 0 ? _fmt(_shareCount) : '',
-                onTap: _sharePost,
-                child: SvgPicture.asset(
-                  'assets/svgs/share.svg',
-                  width: 28.w,
-                  height: 28.h,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              _ReelAction(
-                label: '',
-                onTap: _openFullPost,
-                child: SvgPicture.asset(
-                  'assets/svgs/post_details.svg',
-                  width: 26.w,
-                  height: 26.h,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  /// in its body.
+  late final PostSourceLink? _source = resolvePostSourceLink(
+    sourceUrl: widget.post.sourceUrl,
+    sourcePlatform: widget.post.sourcePlatform,
+    content: widget.post.content,
+  );
 
   // ── Build ────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    // External platform post — show platform card instead of video player
-    if (_isExternalPlatform) return _buildExternalPlatformReel(context);
-
     final controller = widget.controller;
-    final isReady = widget.isReady;
-    final bottomInset = MediaQuery.of(context).padding.bottom + 8.h;
+    final playing = widget.isReady && controller != null;
+    final padding = MediaQuery.paddingOf(context);
+    final hasVideo = _extractVideoUrl() != null;
 
-    // Duration string for right side of slider
-    String durationLabel() {
-      if (controller == null || !isReady) return '';
-      final pos = controller.value.position;
-      final dur = controller.value.duration;
-      String fmt(Duration d) =>
-          '${d.inMinutes.remainder(60).toString().padLeft(2, '0')}:'
-          '${d.inSeconds.remainder(60).toString().padLeft(2, '0')}';
-      return '${fmt(pos)} / ${fmt(dur)}';
-    }
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // ── Background ──────────────────────────────────────────────────────
-        Container(color: Colors.black),
-
-        // ── Video / thumbnail / spinner ─────────────────────────────────────
-        GestureDetector(
-          onTap: _togglePlay,
-          onDoubleTap: _toggleLike,
-          child: SizedBox.expand(
-            child: isReady && controller != null
-                ? Center(
-                    child: AspectRatio(
-                      aspectRatio: controller.value.aspectRatio,
-                      child: VideoPlayer(controller),
-                    ),
-                  )
-                : Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Show first-frame thumbnail while loading if available
-                      if (_thumbController != null)
-                        FittedBox(
-                          fit: BoxFit.cover,
-                          clipBehavior: Clip.hardEdge,
-                          child: SizedBox(
-                            width: _thumbController!.value.size.width,
-                            height: _thumbController!.value.size.height,
-                            child: VideoPlayer(_thumbController!),
-                          ),
-                        ),
-                      const _VideoLoadingAnimation(),
-                    ],
-                  ),
+    return ColoredBox(
+      color: Colors.black,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _togglePlay,
+            onDoubleTap: _toggleLike,
+            child: hasVideo ? _video(context) : _ArtBackdrop(post: widget.post),
           ),
-        ),
-
-        // ── Mid-playback buffering overlay ───────────────────────────────────
-        if (isReady && controller != null && controller.value.isBuffering)
-          IgnorePointer(
-            child: Center(
-              child: Container(
-                width: 52.r,
-                height: 52.r,
-                decoration: BoxDecoration(
-                  color: Colors.black45,
-                  shape: BoxShape.circle,
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
-                ),
+          // Holding the right side plays at double speed.
+          if (hasVideo)
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: MediaQuery.sizeOf(context).width * 0.45,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onLongPressStart: _onLongPressRightStart,
+                onLongPressEnd: _onLongPressRightEnd,
+                onLongPressCancel: _onLongPressRightCancel,
               ),
             ),
-          ),
-
-        // ── Long-press right half → 2x fast-forward ─────────────────────────
-        Positioned(
-          right: 0,
-          top: 0,
-          bottom: 0,
-          width: MediaQuery.of(context).size.width * 0.45,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onLongPressStart: _onLongPressRightStart,
-            onLongPressEnd: _onLongPressRightEnd,
-            onLongPressCancel: _onLongPressRightCancel,
-          ),
-        ),
-
-        // ── Fast-forward badge ───────────────────────────────────────────────
-        if (_isFastForward)
-          IgnorePointer(
-            child: Center(
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.fast_forward_rounded,
-                        color: Colors.white, size: 18.r),
-                    SizedBox(width: 4.w),
-                    Text(
-                      '2×',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'GeneralSans',
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+          // Words and buttons have to be readable over any video.
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x73000000),
+                    Color(0x00000000),
+                    Color(0x00000000),
+                    Color(0xCC000000),
                   ],
+                  stops: [0, .18, .5, 1],
                 ),
               ),
             ),
           ),
-
-        // ── Speed indicator (when non-1x set from sheet) ────────────────────
-        if (_playbackSpeed != 1.0 && !_isFastForward)
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 8.h,
-            right: 16.w,
-            child: IgnorePointer(
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Text(
-                  '${_playbackSpeed == _playbackSpeed.truncateToDouble() ? _playbackSpeed.toInt() : _playbackSpeed}×',
-                  style: TextStyle(
+          if (_isFastForward)
+            const IgnorePointer(child: Center(child: _Badge('2×'))),
+          if (_showIcon)
+            IgnorePointer(
+              child: Center(
+                child: Container(
+                  padding: EdgeInsets.all(18.r),
+                  decoration: const BoxDecoration(
+                    color: Color(0x8C000000),
+                    shape: BoxShape.circle,
+                  ),
+                  child: RiffIcon(
+                    _lastActionWasPause ? RiffIcons.pause : RiffIcons.play,
+                    size: 36.r,
                     color: Colors.white,
-                    fontFamily: 'GeneralSans',
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ),
-          ),
-
-        // ── Play/pause flash icon ────────────────────────────────────────────
-        if (_showIcon)
-          IgnorePointer(
-            child: Center(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.black45,
-                  shape: BoxShape.circle,
-                ),
-                padding: EdgeInsets.all(16.r),
-                child: SvgPicture.asset(
-                  _lastActionWasPause
-                      ? 'assets/svgs/pause.svg'
-                      : 'assets/svgs/play.svg',
-                  width: 40.r,
-                  height: 40.r,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-            ),
-          ),
-
-        // ── Back button ──────────────────────────────────────────────────────
-        if (widget.showBackButton)
           Positioned(
-            top: MediaQuery.of(context).padding.top,
-            left: 4,
-            child: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.arrow_back_ios_new,
-                  color: Colors.white, size: 22),
-            ),
+            top: padding.top,
+            left: 0,
+            right: 0,
+            child: _topBar(context),
           ),
-
-        // ── Bottom-left: @username + caption + follow button ─────────────────
-        Positioned(
-          left: 16.w,
-          right: 80.w,
-          bottom: bottomInset + 56.h, // leave room for slider
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Platform badge above author when post has a sourceUrl
-              if (!_isExternalPlatform && _source != null) ...[
-                _ReelPlatformBadge(
-                  platform: _source!.platform,
-                  url: _source!.url,
-                ),
-                SizedBox(height: 8.h),
-              ],
-              // Author row: @username + follow button
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  GestureDetector(
-                    onTap: _goToAuthorProfile,
-                    child: Text(
-                      '@${widget.post.author?.username ?? ''}',
-                      style: TextStyles.font14semiBold
-                          .copyWith(color: Colors.white),
-                    ),
-                  ),
-                  if (!_isOwnPost && !_isFollowing) ...[
-                    SizedBox(width: 10.w),
-                    GestureDetector(
-                      onTap: _follow,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 12.w, vertical: 4.h),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.white, width: 1.2),
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: _followLoading
-                            ? SizedBox(
-                                width: 12.r,
-                                height: 12.r,
-                                child: const CircularProgressIndicator(
-                                    color: Colors.white, strokeWidth: 1.5),
-                              )
-                            : Text(
-                                _isPendingRequest
-                                    ? S.of(context).requestedBtn
-                                    : S.of(context).followBtn,
-                                style: TextStyles.font12semiBold
-                                    .copyWith(color: Colors.white),
-                              ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              if ((widget.post.content ?? '').isNotEmpty) ...[
-                SizedBox(height: 4.h),
-                Text(
-                  widget.post.content ?? '',
-                  style: TextStyles.font12Medium
-                      .copyWith(color: Colors.white70),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ],
-          ),
-        ),
-
-        // ── Bottom-right: like / comment / share ─────────────────────────────
-        Positioned(
-          right: 12.w,
-          bottom: bottomInset + 56.h,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ReelAction(
-                label: _fmt(_likeCount),
-                onTap: _toggleLike,
-                child: SvgPicture.asset(
-                  _isLiked
-                      ? 'assets/svgs/Heart-filled.svg'
-                      : 'assets/svgs/Heart.svg',
-                  width: 28.w,
-                  height: 28.h,
-                  colorFilter: ColorFilter.mode(
-                    _isLiked ? ColorManager.red : Colors.white,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              _ReelAction(
-                label: _fmt(_commentCount),
-                onTap: _openComments,
-                child: SvgPicture.asset(
-                  'assets/svgs/Chat.svg',
-                  width: 28.w,
-                  height: 28.h,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              _ReelAction(
-                label: _shareCount > 0 ? _fmt(_shareCount) : '',
-                onTap: _sharePost,
-                child: SvgPicture.asset(
-                  'assets/svgs/share.svg',
-                  width: 28.w,
-                  height: 28.h,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              // View full post
-              _ReelAction(
-                label: '',
-                onTap: _openFullPost,
-                child: SvgPicture.asset(
-                  'assets/svgs/post_details.svg',
-                  width: 26.w,
-                  height: 26.h,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              // More options (edit / delete / report)
-              _ReelAction(
-                label: '',
-                onTap: _openOptions,
-                child: SvgPicture.asset(
-                  'assets/svgs/more_options.svg',
-                  width: 26.w,
-                  height: 26.h,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // ── Progress slider ──────────────────────────────────────────────────
-        if (isReady && controller != null)
           Positioned(
             left: 0,
             right: 0,
-            bottom: bottomInset + 8.h,
-            child: _VideoSlider(
-              controller: controller,
-              dragging: _draggingSlider,
-              value: _sliderValue,
-              bufferedValue: _bufferedValue,
-              durationLabel: durationLabel(),
+            bottom: padding.bottom,
+            child: Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    SizedBox(width: 16.w),
+                    Expanded(child: _about(context)),
+                    _actions(context),
+                  ],
+                ),
+                if (playing) _scrubber(controller) else SizedBox(height: 20.h),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _video(BuildContext context) {
+    final controller = widget.controller;
+    if (widget.isReady && controller != null) {
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          AspectRatio(
+            aspectRatio: controller.value.aspectRatio,
+            child: VideoPlayer(controller),
+          ),
+          if (controller.value.isBuffering)
+            const RiffSpinner(size: 36, color: Colors.white),
+        ],
+      );
+    }
+    final thumb = _thumbController;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (thumb != null)
+          FittedBox(
+            fit: BoxFit.contain,
+            child: SizedBox(
+              width: thumb.value.size.width,
+              height: thumb.value.size.height,
+              child: VideoPlayer(thumb),
+            ),
+          ),
+        Center(
+          child: widget.isBroken
+              ? Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 40.w),
+                  child: Text(
+                    S.of(context).reelWontPlay,
+                    textAlign: TextAlign.center,
+                    style: RiffText.s15.copyWith(color: Colors.white),
+                  ),
+                )
+              : const RiffSpinner(size: 36, color: Colors.white),
+        ),
+      ],
+    );
+  }
+
+  Widget _topBar(BuildContext context) {
+    final s = S.of(context);
+    final speed = _playbackSpeed == _playbackSpeed.truncateToDouble()
+        ? _playbackSpeed.toInt()
+        : _playbackSpeed;
+    return SizedBox(
+      height: 52,
+      child: Row(
+        children: [
+          if (widget.showBackButton)
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              onPressed: () => Navigator.pop(context),
+              icon: const RiffIcon(RiffIcons.back, color: Colors.white),
+            )
+          else ...[
+            SizedBox(width: 16.w),
+            Text(
+              s.reelsTitle,
+              style: RiffText.s24.copyWith(color: Colors.white),
+            ),
+          ],
+          const Spacer(),
+          if (_playbackSpeed != 1 && !_isFastForward) _Badge('$speed×'),
+          if (!widget.showBackButton && widget.onNewPost != null)
+            IconButton(
+              tooltip: s.newPostTitle,
+              onPressed: widget.onNewPost,
+              icon: const RiffIcon(RiffIcons.camera, color: Colors.white),
+            ),
+          SizedBox(width: 8.w),
+        ],
+      ),
+    );
+  }
+
+  Widget _about(BuildContext context) {
+    final author = widget.post.author;
+    final status = author?.followStatus ?? 'not_following';
+    final text = widget.post.content ?? '';
+    final source = _source;
+    final white = RiffText.s15.copyWith(color: Colors.white);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: GestureDetector(
+                onTap: _goToAuthorProfile,
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RiffAvatar(
+                      seed: author?.id ?? '',
+                      imageUrl: author?.profileImageUrl,
+                    ),
+                    SizedBox(width: 10.w),
+                    Flexible(
+                      child: Text(
+                        author?.fullName ?? S.of(context).unknown,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Nothing to offer on your own reel, or before it is known whose
+            // it is, or once you already follow them.
+            if (author != null &&
+                _myUserId != null &&
+                !_isOwnPost &&
+                status != 'following') ...[
+              SizedBox(width: 10.w),
+              Flexible(
+                child: FollowPill(userId: author.id, status: status),
+              ),
+            ],
+          ],
+        ),
+        if (text.isNotEmpty) ...[
+          SizedBox(height: 10.h),
+          GestureDetector(
+            onTap: () => _open(PostDetailScreen(post: widget.post)),
+            child: LinkifiedText(
+              text: text,
+              style: white,
+              linkStyle: white.copyWith(color: RiffPalette.lime),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+        if (source != null) ...[
+          SizedBox(height: 10.h),
+          _SourcePill(source: source),
+        ],
+        SizedBox(height: 6.h),
+      ],
+    );
+  }
+
+  Widget _actions(BuildContext context) {
+    final s = S.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _ReelAction(
+          icon: _isLiked ? RiffIcons.heartFilled : RiffIcons.heart,
+          color: _isLiked ? RiffPalette.danger : Colors.white,
+          name: _isLiked ? s.unlike : s.likeBtn,
+          label: compactCount(_likeCount),
+          onTap: _toggleLike,
+        ),
+        _ReelAction(
+          icon: RiffIcons.chat,
+          name: s.commentsLabel,
+          label: compactCount(_commentCount),
+          onTap: _openComments,
+        ),
+        _ReelAction(
+          icon: RiffIcons.share,
+          name: s.shareBtn,
+          label: _shareCount > 0 ? compactCount(_shareCount) : s.shareBtn,
+          onTap: _sharePost,
+        ),
+        _ReelAction(
+          icon: RiffIcons.file,
+          name: s.viewPostLabel,
+          onTap: () => _open(PostDetailScreen(post: widget.post)),
+        ),
+        _ReelAction(
+          icon: RiffIcons.more,
+          name: s.postOptionsLabel,
+          onTap: _openOptions,
+        ),
+      ],
+    );
+  }
+
+  Widget _scrubber(VideoPlayerController controller) {
+    String time(Duration d) =>
+        '${d.inMinutes}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}';
+    final length = controller.value.duration;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_draggingSlider)
+          Text(
+            '${time(length * _sliderValue)} / ${time(length)}',
+            textDirection: TextDirection.ltr,
+            style: RiffText.s13.copyWith(color: Colors.white),
+          ),
+        // A video runs left to right in every language.
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: SliderTheme(
+            data: SliderThemeData(
+              trackHeight: 3,
+              trackShape: const RectangularSliderTrackShape(),
+              thumbShape: RoundSliderThumbShape(
+                enabledThumbRadius: _draggingSlider ? 7 : 0,
+              ),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+              activeTrackColor: RiffPalette.lime,
+              inactiveTrackColor: const Color(0x40FFFFFF),
+              secondaryActiveTrackColor: const Color(0x66FFFFFF),
+              thumbColor: RiffPalette.lime,
+              overlayColor: Colors.transparent,
+            ),
+            child: Slider(
+              value: _sliderValue.clamp(0.0, 1.0),
+              secondaryTrackValue: _bufferedValue.clamp(0.0, 1.0),
+              semanticFormatterCallback: (v) => time(length * v),
               onChangeStart: (_) {
                 setState(() => _draggingSlider = true);
                 controller.pause();
               },
               onChanged: (v) => setState(() => _sliderValue = v),
               onChangeEnd: (v) async {
-                final dur = controller.value.duration;
-                await controller.seekTo(
-                    Duration(milliseconds: (v * dur.inMilliseconds).round()));
+                await controller.seekTo(length * v);
                 // Letting go of the scrubber and immediately swiping to the
                 // next reel disposes this one while the seek is still running.
                 if (!mounted) return;
@@ -1038,474 +645,192 @@ class _ReelItemState extends State<ReelItem> {
               },
             ),
           ),
+        ),
       ],
     );
   }
 }
-
-// ── Video loading animation ───────────────────────────────────────────────────
-
-class _VideoLoadingAnimation extends StatefulWidget {
-  const _VideoLoadingAnimation();
-
-  @override
-  State<_VideoLoadingAnimation> createState() => _VideoLoadingAnimationState();
-}
-
-class _VideoLoadingAnimationState extends State<_VideoLoadingAnimation>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late Animation<double> _scale1;
-  late Animation<double> _scale2;
-  late Animation<double> _opacity1;
-  late Animation<double> _opacity2;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat();
-
-    // Ring 1 — starts immediately
-    _scale1 = Tween<double>(begin: 0.4, end: 1.0).animate(
-      CurvedAnimation(parent: _ctrl, curve: const Interval(0.0, 0.7, curve: Curves.easeOut)),
-    );
-    _opacity1 = Tween<double>(begin: 0.7, end: 0.0).animate(
-      CurvedAnimation(parent: _ctrl, curve: const Interval(0.0, 0.7, curve: Curves.easeOut)),
-    );
-
-    // Ring 2 — staggered half a cycle behind
-    _scale2 = Tween<double>(begin: 0.4, end: 1.0).animate(
-      CurvedAnimation(parent: _ctrl, curve: const Interval(0.35, 1.0, curve: Curves.easeOut)),
-    );
-    _opacity2 = Tween<double>(begin: 0.7, end: 0.0).animate(
-      CurvedAnimation(parent: _ctrl, curve: const Interval(0.35, 1.0, curve: Curves.easeOut)),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const ringSize = 80.0;
-    const iconSize = 42.0;
-
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (_, __) => SizedBox(
-        width: ringSize,
-        height: ringSize,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Pulsing ring 1
-            Transform.scale(
-              scale: _scale1.value,
-              child: Opacity(
-                opacity: _opacity1.value,
-                child: Container(
-                  width: ringSize,
-                  height: ringSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ),
-            // Pulsing ring 2
-            Transform.scale(
-              scale: _scale2.value,
-              child: Opacity(
-                opacity: _opacity2.value,
-                child: Container(
-                  width: ringSize,
-                  height: ringSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ),
-            // Centre — play icon in frosted circle
-            Container(
-              width: iconSize,
-              height: iconSize,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.15),
-                border: Border.all(color: Colors.white54, width: 1.5),
-              ),
-              child: const Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Video progress slider ─────────────────────────────────────────────────────
-
-class _VideoSlider extends StatelessWidget {
-  final VideoPlayerController controller;
-  final bool dragging;
-  final double value;
-  final double bufferedValue;
-  final String durationLabel;
-  final ValueChanged<double> onChangeStart;
-  final ValueChanged<double> onChanged;
-  final ValueChanged<double> onChangeEnd;
-
-  const _VideoSlider({
-    required this.controller,
-    required this.dragging,
-    required this.value,
-    required this.bufferedValue,
-    required this.durationLabel,
-    required this.onChangeStart,
-    required this.onChanged,
-    required this.onChangeEnd,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8.w),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (durationLabel.isNotEmpty)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: EdgeInsets.only(right: 16.w, bottom: 2.h),
-                child: Text(
-                  durationLabel,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10,
-                    fontFamily: 'GeneralSans',
-                  ),
-                ),
-              ),
-            ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 2.5,
-              thumbShape: RoundSliderThumbShape(enabledThumbRadius: 5.r),
-              overlayShape: RoundSliderOverlayShape(overlayRadius: 12.r),
-              activeTrackColor: Colors.white,
-              inactiveTrackColor: Colors.white24,
-              secondaryActiveTrackColor: Colors.white54,
-              thumbColor: Colors.white,
-              overlayColor: Colors.white24,
-            ),
-            child: Slider(
-              value: value.clamp(0.0, 1.0),
-              secondaryTrackValue: bufferedValue.clamp(0.0, 1.0),
-              onChangeStart: onChangeStart,
-              onChanged: onChanged,
-              onChangeEnd: onChangeEnd,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Action button ─────────────────────────────────────────────────────────────
 
 class _ReelAction extends StatelessWidget {
-  final Widget child;
-  final String label;
-  final VoidCallback onTap;
-
-  const _ReelAction(
-      {required this.child, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          child,
-          if (label.isNotEmpty) ...[
-            SizedBox(height: 4.h),
-            Text(label,
-                style:
-                    TextStyles.font12Medium.copyWith(color: Colors.white)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// ── Platform background ────────────────────────────────────────────────────────
-
-class _PlatformBackground extends StatelessWidget {
-  final SocialPlatform? platform;
-  final String? thumbnail;
-  const _PlatformBackground({required this.platform, this.thumbnail});
-
-  @override
-  Widget build(BuildContext context) {
-    final bgColor = platform?.reelBackground ?? const Color(0xFF0D0D0D);
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: bgColor),
-        // Blurred thumbnail as background if available
-        if (thumbnail != null)
-          Opacity(
-            opacity: 0.25,
-            child: CachedNetworkImage(
-              imageUrl: thumbnail!,
-              fit: BoxFit.cover,
-              errorWidget: (_, __, ___) => const SizedBox.shrink(),
-            ),
-          ),
-        // Dark gradient overlay
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.black.withOpacity(0.4),
-                Colors.transparent,
-                Colors.black.withOpacity(0.7),
-              ],
-              stops: const [0.0, 0.5, 1.0],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ── Platform reel card ─────────────────────────────────────────────────────────
-
-class _PlatformReelCard extends StatelessWidget {
-  /// Null for a link from somewhere this build has no branding for. Every
-  /// getter below falls back to a neutral treatment rather than to Spotify's.
-  final SocialPlatform? platform;
-  final String url;
-  final String? thumbnail;
-  final String? caption;
-
-  const _PlatformReelCard({
-    required this.platform,
-    required this.url,
-    this.thumbnail,
-    this.caption,
+  const _ReelAction({
+    required this.icon,
+    required this.name,
+    required this.onTap,
+    this.label,
+    this.color = Colors.white,
   });
 
-  Color get _accentColor => platform?.solidButtonColor ?? Colors.white;
-
-  Color get _buttonTextColor => platform?.onAccent ?? Colors.black;
-
-  Decoration get _buttonDecoration => BoxDecoration(
-        gradient: platform?.gradient,
-        color: platform?.gradient == null ? _accentColor : null,
-        borderRadius: BorderRadius.circular(30),
-      );
-
-  IconData get _platformIcon => platform?.icon ?? Icons.open_in_new_rounded;
-
-  Future<void> _open() async {
-    final uri = Uri.tryParse(url);
-    if (uri != null && await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 32.w),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.6),
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(
-            color: _accentColor.withOpacity(0.4),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: _accentColor.withOpacity(0.15),
-              blurRadius: 24,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        clipBehavior: Clip.hardEdge,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Thumbnail
-            if (thumbnail != null)
-              CachedNetworkImage(
-                imageUrl: thumbnail!,
-                width: double.infinity,
-                height: 200.h,
-                fit: BoxFit.cover,
-                errorWidget: (_, __, ___) => _PlatformIconBanner(
-                  icon: _platformIcon,
-                  color: _accentColor,
-                ),
-              )
-            else
-              _PlatformIconBanner(icon: _platformIcon, color: _accentColor),
-
-            // Body
-            Padding(
-              padding: EdgeInsets.all(16.r),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Platform badge
-                  Row(children: [
-                    Icon(_platformIcon, size: 14, color: _accentColor),
-                    SizedBox(width: 6.w),
-                    Text(
-                      platform?.displayName ?? neutralLinkLabel(context),
-                      style: TextStyles.font12semiBold.copyWith(color: _accentColor),
-                    ),
-                  ]),
-                  if ((caption ?? '').isNotEmpty) ...[
-                    SizedBox(height: 6.h),
-                    LinkifiedText(
-                      text: caption!,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyles.font13SemiBold.copyWith(color: Colors.white),
-                    ),
-                  ],
-                  SizedBox(height: 14.h),
-                  // CTA button
-                  GestureDetector(
-                    onTap: _open,
-                    child: Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(vertical: 12.h),
-                      decoration: _buttonDecoration,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(_platformIcon, size: 16, color: _buttonTextColor),
-                          SizedBox(width: 8.w),
-                          Text(
-                            platform?.openLabel(context) ??
-                                neutralLinkLabel(context),
-                            style: TextStyles.font13SemiBold
-                                .copyWith(color: _buttonTextColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlatformIconBanner extends StatelessWidget {
-  final IconData icon;
+  final RiffIcons icon;
+  final String name;
+  final String? label;
   final Color color;
-  const _PlatformIconBanner({required this.icon, required this.color});
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: 160.h,
-      color: color.withOpacity(0.08),
-      child: Icon(icon, size: 64, color: color.withOpacity(0.6)),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: name,
+    child: InkResponse(
+      onTap: onTap,
+      child: SizedBox(
+        width: 68.w,
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 9.h),
+          child: Column(
+            children: [
+              RiffIcon(icon, size: 28.r, color: color),
+              if (label != null) ...[
+                SizedBox(height: 4.h),
+                Text(
+                  label!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: RiffText.s12.copyWith(color: Colors.white),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
-// ── Small platform badge (shown over a real video) ────────────────────────────
+class _Badge extends StatelessWidget {
+  const _Badge(this.text);
 
-class _ReelPlatformBadge extends StatelessWidget {
-  final SocialPlatform? platform;
-  final String url;
-  const _ReelPlatformBadge({required this.platform, required this.url});
+  final String text;
 
-  /// The badge sits on top of a playing video, so it is always on a dark
-  /// ground regardless of the app theme — the brand colour, never its
-  /// light-theme variant.
-  Color get _accent => platform?.accent ?? Colors.white70;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+    decoration: BoxDecoration(
+      color: const Color(0x8C000000),
+      borderRadius: BorderRadius.circular(20.r),
+    ),
+    child: Text(text, style: RiffText.s14.copyWith(color: Colors.white)),
+  );
+}
 
-  Future<void> _open() async {
-    final uri = Uri.tryParse(url);
+/// Opens the track or video this reel links to.
+class _SourcePill extends StatelessWidget {
+  const _SourcePill({required this.source});
+
+  final PostSourceLink source;
+
+  Future<void> _launch() async {
+    final uri = Uri.tryParse(source.url);
     if (uri != null && await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: _open,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
-        decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.55),
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: _accent.withOpacity(0.6), width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3.r),
-              child: Icon(
-                platform?.icon ?? Icons.link_rounded,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: const Color(0x8C000000),
+      borderRadius: BorderRadius.circular(20.r),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _launch,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 9.h),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RiffIcon(
+                source.platform == null ? RiffIcons.link : RiffIcons.play,
                 size: 16.r,
-                color: _accent,
+                color: Colors.white,
               ),
-            ),
-            SizedBox(width: 6.w),
-            Text(
-              platform?.openLabel(context) ?? neutralLinkLabel(context),
-              style: TextStyles.font12semiBold.copyWith(color: _accent),
-            ),
-            SizedBox(width: 4.w),
-            Icon(Icons.open_in_new_rounded, size: 12, color: _accent),
-          ],
+              SizedBox(width: 8.w),
+              Flexible(
+                child: Text(
+                  source.platform?.openLabel(context) ??
+                      neutralLinkLabel(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: RiffText.s13.copyWith(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Behind a reel that is only a link: its picture, or an instrument.
+class _ArtBackdrop extends StatelessWidget {
+  const _ArtBackdrop({required this.post});
+
+  final Post post;
+
+  @override
+  Widget build(BuildContext context) {
+    final picture = post.media?.where((m) => m.isNotEmpty).firstOrNull;
+    if (picture != null) return PostMedia(picture);
+    final art = RiffArt.forPerson('${post.id}');
+    return ColoredBox(
+      color: art.color,
+      child: Center(
+        child: FractionallySizedBox(
+          widthFactor: .6,
+          child: Image.asset(art.asset),
         ),
       ),
     );
   }
+}
+
+class _SpeedPicker extends StatefulWidget {
+  const _SpeedPicker({required this.speed, required this.onPicked});
+
+  final double speed;
+  final ValueChanged<double> onPicked;
+
+  @override
+  State<_SpeedPicker> createState() => _SpeedPickerState();
+}
+
+class _SpeedPickerState extends State<_SpeedPicker> {
+  late double _speed = widget.speed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          S.of(context).playbackSpeedTitle,
+          style: RiffText.s13.copyWith(color: RiffPalette.of(context).muted),
+        ),
+        SizedBox(height: 10.h),
+        Wrap(
+          spacing: 6.w,
+          runSpacing: 6.h,
+          children: [
+            for (final (speed, label) in const [
+              (1.0, '1×'),
+              (1.25, '1.25×'),
+              (1.5, '1.5×'),
+              (1.75, '1.75×'),
+              (2.0, '2×'),
+            ])
+              RiffChip(
+                label: label,
+                selected: _speed == speed,
+                onTap: () {
+                  setState(() => _speed = speed);
+                  widget.onPicked(speed);
+                },
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
 }

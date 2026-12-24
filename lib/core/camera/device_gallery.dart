@@ -25,14 +25,22 @@ class DeviceGallery {
   /// iOS "limited" access counts: the user picked some photos to share, and
   /// those are exactly what we may show. Treating it as a denial would leave
   /// the strip empty with no explanation.
-  static Future<GalleryAccess> requestAccess() async {
-    final state = await PhotoManager.requestPermissionExtend();
-    return switch (state) {
-      PermissionState.authorized => GalleryAccess.full,
-      PermissionState.limited => GalleryAccess.limited,
-      _ => GalleryAccess.denied,
-    };
-  }
+  static Future<GalleryAccess> requestAccess() async =>
+      _accessOf(await PhotoManager.requestPermissionExtend());
+
+  /// The same answer without ever asking, for a screen coming back into view:
+  /// a prompt pauses the app, so asking on every return would loop.
+  static Future<GalleryAccess> currentAccess() async => _accessOf(
+    await PhotoManager.getPermissionState(
+      requestOption: const PermissionRequestOption(),
+    ),
+  );
+
+  static GalleryAccess _accessOf(PermissionState state) => switch (state) {
+    PermissionState.authorized => GalleryAccess.full,
+    PermissionState.limited => GalleryAccess.limited,
+    _ => GalleryAccess.denied,
+  };
 
   /// Opens the OS picker that lets an iOS user widen a limited selection.
   static Future<void> presentLimitedSelection() =>

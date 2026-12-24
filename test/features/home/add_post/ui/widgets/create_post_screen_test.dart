@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:riff/core/networks/api_result.dart';
-import 'package:riff/core/widgets/button.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/add_post/data/repos/create_post_repo.dart';
 import 'package:riff/features/home/add_post/logic/cubit/create_post_cubit.dart';
 import 'package:riff/features/home/add_post/ui/widgets/create_post_screen.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../../helpers/fake_device_media.dart';
 import '../../../../../helpers/pump_app.dart';
 import 'create_post_screen_test.mocks.dart';
 
@@ -30,20 +32,31 @@ void main() {
   late CreatePostCubit cubit;
 
   setUp(() {
+    fakeDeviceMedia();
+    SharedPreferences.setMockInitialValues({});
     mockRepo = MockCreatePostRepo();
     cubit = CreatePostCubit(mockRepo);
     // The repo call hangs (never completes) so the submit's synchronous
     // navigation logic runs, but the upload doesn't "finish" during the test.
     // The pop decision happens right after createPost() is invoked, so the
     // upload's outcome is irrelevant here.
-    when(mockRepo.createPost(
-      any,
-      mediaFiles: anyNamed('mediaFiles'),
-      onProgress: anyNamed('onProgress'),
-    )).thenAnswer((_) => Completer<ApiResult<Post>>().future);
+    when(
+      mockRepo.createPost(
+        any,
+        mediaFiles: anyNamed('mediaFiles'),
+        onProgress: anyNamed('onProgress'),
+      ),
+    ).thenAnswer((_) => Completer<ApiResult<Post>>().future);
   });
 
   tearDown(() => cubit.close());
+
+  // Not pumpAndSettle: the button spins for as long as the upload runs.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
 
   /// Pushes [CreatePostScreen] on top of a placeholder "BELOW" route, matching
   /// how the share flows present it, so we can observe whether submitting pops
@@ -73,15 +86,16 @@ void main() {
       ),
     );
     await tester.tap(find.text('BELOW'));
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 
   Future<void> enterContentAndTapPost(WidgetTester tester) async {
     // Content is required — otherwise _handlePost shows a snackbar and returns.
     await tester.enterText(find.byType(TextField).first, 'my first post');
-    await tester.tap(find.widgetWithText(AppButton, 'Post'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(RiffButton, 'Post'));
     // Run createPost() + the pop decision, then let any route transition finish.
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 
   testWidgets(
@@ -97,11 +111,13 @@ void main() {
       expect(find.byType(CreatePostScreen), findsOneWidget);
       expect(find.text('BELOW'), findsNothing);
       // The post was still submitted (upload continues in the background).
-      verify(mockRepo.createPost(
-        any,
-        mediaFiles: anyNamed('mediaFiles'),
-        onProgress: anyNamed('onProgress'),
-      )).called(1);
+      verify(
+        mockRepo.createPost(
+          any,
+          mediaFiles: anyNamed('mediaFiles'),
+          onProgress: anyNamed('onProgress'),
+        ),
+      ).called(1);
     },
   );
 
@@ -117,31 +133,34 @@ void main() {
       // Popped — back to the route below, and the post was submitted.
       expect(find.byType(CreatePostScreen), findsNothing);
       expect(find.text('BELOW'), findsOneWidget);
-      verify(mockRepo.createPost(
-        any,
-        mediaFiles: anyNamed('mediaFiles'),
-        onProgress: anyNamed('onProgress'),
-      )).called(1);
+      verify(
+        mockRepo.createPost(
+          any,
+          mediaFiles: anyNamed('mediaFiles'),
+          onProgress: anyNamed('onProgress'),
+        ),
+      ).called(1);
     },
   );
 
-  testWidgets(
-    'empty content is rejected: no pop and no upload',
-    (tester) async {
-      await pumpPushed(tester, popOnSubmit: true);
+  testWidgets('empty content is rejected: no pop and no upload', (
+    tester,
+  ) async {
+    await pumpPushed(tester, popOnSubmit: true);
 
-      // Tap Post without entering any content.
-      await tester.tap(find.widgetWithText(AppButton, 'Post'));
-      await tester.pump();
-      await tester.pump();
+    // Tap Post without entering any content.
+    await tester.tap(find.widgetWithText(RiffButton, 'Post'));
+    await tester.pump();
+    await tester.pump();
 
-      // Stayed on the screen, and no upload was attempted.
-      expect(find.byType(CreatePostScreen), findsOneWidget);
-      verifyNever(mockRepo.createPost(
+    // Stayed on the screen, and no upload was attempted.
+    expect(find.byType(CreatePostScreen), findsOneWidget);
+    verifyNever(
+      mockRepo.createPost(
         any,
         mediaFiles: anyNamed('mediaFiles'),
         onProgress: anyNamed('onProgress'),
-      ));
-    },
-  );
+      ),
+    );
+  });
 }

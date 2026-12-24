@@ -4,18 +4,26 @@ import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/follow/logic/cubit/follow_cubit.dart';
 import 'package:riff/generated/l10n.dart';
 
-/// Follow, Following or Requested, for someone the viewer doesn't follow yet.
+/// Follow, Following or Requested.
 class FollowPill extends StatefulWidget {
-  const FollowPill({super.key, required this.userId});
+  const FollowPill({
+    super.key,
+    required this.userId,
+    this.status = 'not_following',
+  });
 
   final String userId;
+
+  /// Where things stand to begin with: `following`, `pending` or
+  /// `not_following`.
+  final String status;
 
   @override
   State<FollowPill> createState() => _FollowPillState();
 }
 
 class _FollowPillState extends State<FollowPill> {
-  String _status = 'not_following';
+  late String _status = widget.status;
   bool _busy = false;
 
   Future<void> _toggle() async {

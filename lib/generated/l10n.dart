@@ -5662,6 +5662,116 @@ class S {
       args: [count],
     );
   }
+
+  /// `New post`
+  String get newPostTitle {
+    return Intl.message('New post', name: 'newPostTitle', desc: '', args: []);
+  }
+
+  /// `Camera is off`
+  String get cameraOffTitle {
+    return Intl.message(
+      'Camera is off',
+      name: 'cameraOffTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No camera found`
+  String get noCameraTitle {
+    return Intl.message(
+      'No camera found',
+      name: 'noCameraTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Riff can only see the photos you picked`
+  String get limitedPhotosNotice {
+    return Intl.message(
+      'Riff can only see the photos you picked',
+      name: 'limitedPhotosNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change`
+  String get changeSelection {
+    return Intl.message('Change', name: 'changeSelection', desc: '', args: []);
+  }
+
+  /// `Open camera`
+  String get openCameraLabel {
+    return Intl.message(
+      'Open camera',
+      name: 'openCameraLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playback speed`
+  String get playbackSpeedTitle {
+    return Intl.message(
+      'Playback speed',
+      name: 'playbackSpeedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This video won't play on your phone.`
+  String get reelWontPlay {
+    return Intl.message(
+      'This video won\'t play on your phone.',
+      name: 'reelWontPlay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No reels yet`
+  String get noReelsTitle {
+    return Intl.message(
+      'No reels yet',
+      name: 'noReelsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Post a video to get started!`
+  String get noReelsBody {
+    return Intl.message(
+      'Post a video to get started!',
+      name: 'noReelsBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View post`
+  String get viewPostLabel {
+    return Intl.message('View post', name: 'viewPostLabel', desc: '', args: []);
+  }
+
+  /// `Remove`
+  String get removeMediaLabel {
+    return Intl.message('Remove', name: 'removeMediaLabel', desc: '', args: []);
+  }
+
+  /// `Videos up to {minutes} minutes`
+  String videosUpToMinutes(String minutes) {
+    return Intl.message(
+      'Videos up to $minutes minutes',
+      name: 'videosUpToMinutes',
+      desc: '',
+      args: [minutes],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

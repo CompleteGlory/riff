@@ -99,8 +99,7 @@ lib/core/
 
 ### The redesign (in progress on `feature/ui-redesign`)
 
-Chat, groups, search, the tab bar, profiles, settings, sign-in and the feed are done; every other area still
-has the old look. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
+Everything except notifications is done. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
 rather than `ColorManager` / `TextStyles`:
 
 - `lib/core/themes/riff_palette.dart`: colours for both themes
@@ -116,6 +115,8 @@ rather than `ColorManager` / `TextStyles`:
 - `lib/features/home/follow/UI/widgets/follow_pill.dart`: `FollowPill`.
 - `lib/features/home/profile/UI/widgets/`: the parts both profile screens share,
   and `musicArt`, the one map of genre and instrument artwork.
+- `lib/features/home/add_post/ui/widgets/post_form.dart`: `PostForm`, the page behind both new post and
+  edit post. `test/helpers/fake_device_media.dart` stands in for the photo library, camera and permissions.
 - `AppErrorWidget`, `OfflineEmptyState` and `OfflineCachedNotice` already have
   the new look. Test a screen with `test/helpers/pump_screen.dart`.
 
@@ -758,6 +759,9 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Who-liked-a-post request | `test/features/home/feed/data/repos/like_repo_test.dart` | [like_repo_test.md](test/features/home/feed/data/repos/like_repo_test.md) |
 | Like row's two tap targets | `test/features/home/feed/Ui/widgets/post/post_actions_test.dart` | [post_actions_test.md](test/features/home/feed/Ui/widgets/post/post_actions_test.md) |
 | Now-playing card, yours and other people's | `test/features/social_share/data/repos/spotify_now_playing_repo_test.dart` | [spotify_now_playing_repo_test.md](test/features/social_share/data/repos/spotify_now_playing_repo_test.md) |
+| Reels screen, every state, pausing out of sight | `test/features/home/reels/UI/reels_screen_test.dart` | [reels_screen_test.md](test/features/home/reels/UI/reels_screen_test.md) |
+| New post and edit post | `test/features/home/add_post/ui/widgets/post_form_test.dart` | [post_form_test.md](test/features/home/add_post/ui/widgets/post_form_test.md) |
+| Camera and photo picker, every state | `test/core/camera/riff_camera_screen_test.dart` | [riff_camera_screen_test.md](test/core/camera/riff_camera_screen_test.md) |
 | Reels list merge rules | `test/features/home/reels/logic/reels_merge_test.dart` | [reels_merge_test.md](test/features/home/reels/logic/reels_merge_test.md) |
 | Feed cache fallback | `test/features/home/feed/logic/cubit/feed_cubit_test.dart` | [feed_cubit_test.md](test/features/home/feed/logic/cubit/feed_cubit_test.md) |
 | Chat model timestamp normalisation | `test/features/home/chat/data/models/chat_models_test.dart` | [chat_models_test.md](test/features/home/chat/data/models/chat_models_test.md) |
@@ -879,6 +883,10 @@ not (it drives `image_picker` directly).
 | Setup showed failed follows and photo uploads as done | `NewUserOnboardingScreen` | `FollowCubit` and `ProfileCubit` never throw, so awaiting them proves nothing. The screen now reads the state they end on |
 | Closing comments while they loaded closed the page underneath | `showComments` / `CommentsSheet` | A separate loading sheet was dismissed with `navigator.pop()` whether or not the user had already swiped it away. The sheet now loads its own comments, in the feed, reels and notifications alike |
 | A failed share was counted | `PostCubit.sharePost`, `showShareSheet` | It returned nothing and only emitted, so callers added one regardless. It now returns whether the server took it |
+| A reel kept playing, with sound, behind the other tabs | `HomeLayout._buildTabs`, `ReelsScreen` | Tabs stay mounted in an `IndexedStack`, so nothing told a reel it had gone out of sight. Hidden tabs now sit under `TickerMode(enabled: false)` and the reels screen pauses on it, which also covers a page pushed on top |
+| Edited posts did not change in the feed | `UpdatePostScreen` | It refreshed `getIt<FeedCubit>()`, which is a factory: a brand-new cubit nobody was showing. Use `FeedCubit.requestRefresh()` |
+| "No reels yet" never appeared | `ReelsScreen` | An empty list always showed the spinner, whatever the state |
+| The camera stayed black after leaving the app and returning | `RiffCameraScreen` | The controller was released on `inactive`, and the `resumed` branch was behind a check for a live controller. Refusing the microphone also counted as refusing the camera |
 | iOS would not build with Xcode 27 | `ios/Podfile` | Xcode 27 errors on any pod whose deployment target is below 15.0, and most plugins still declare 9.0-13.0. `post_install` raises them to the app's own minimum |
 
 ---

@@ -1,27 +1,18 @@
-// ignore_for_file: unused_element, deprecated_member_use
-
-import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:riff/core/helpers/spacing.dart';
 import 'package:riff/core/social/social_platform.dart';
 import 'package:riff/core/social/social_platform_labels.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/core/widgets/button.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/features/home/add_post/data/models/create_post_request_model.dart';
 import 'package:riff/features/home/add_post/logic/cubit/create_post_cubit.dart';
+import 'package:riff/features/home/add_post/logic/cubit/create_post_state.dart';
+import 'package:riff/features/home/add_post/ui/widgets/post_form.dart';
+import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
 import 'package:riff/generated/l10n.dart';
-import 'package:riff/core/camera/riff_camera_screen.dart';
-import 'package:riff/core/utils/media_limits.dart';
-
-// Platform colours used in the social-share banner.
-const _igGradient = [Color(0xFFF58529), Color(0xFFDD2A7B), Color(0xFF8134AF)];
-const _ttColor = Color(0xFF010101);
-
-const _maxImages = 10;
 
 class CreatePostScreen extends StatefulWidget {
   /// Optional pre-fill when opened via the share sheet (Instagram / TikTok).
@@ -52,469 +43,165 @@ class CreatePostScreen extends StatefulWidget {
 }
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
-  final TextEditingController _contentController = TextEditingController();
-  final List<File> _selectedFiles = [];
+  final _content = TextEditingController();
+  final List<File> _files = [];
 
-  /// For Spotify shares: the song/artist extracted from the shared text.
-  /// Spotify share text looks like "Song – Artist" (already cleaned by captionText).
-  /// We show this in the banner subtitle but do NOT pre-fill it into the caption
-  /// field so the user writes their own commentary.
   /// The platform this screen was opened from, or null for a plain post.
   SocialPlatform? get _sharedFrom =>
       SocialPlatform.maybeFromKey(widget.sourcePlatform);
 
-  String? get _spotifyTitle {
-    final t = widget.initialCaption?.trim();
-    if (t == null || t.isEmpty) return null;
-    // Truncate to first 80 chars to avoid huge subtitle
-    return t.length > 80 ? '${t.substring(0, 77)}…' : t;
-  }
+  /// Audio platforms share a song's name, which is shown as what the post is
+  /// about. The words are left for the user to write.
+  bool get _isSong => _sharedFrom?.isAudio ?? false;
 
   @override
   void initState() {
     super.initState();
-
-    // For IG/TikTok, pre-fill with the caption text from the share.
-    // For Spotify we show the song title in the banner but leave caption blank
-    // so the user writes their own post text.
-    // Audio platforms show their title in the banner instead, leaving the
-    // caption free for the user's own words. `isAudio` says what the string
-    // compare here used to only imply, and a future audio platform inherits
-    // the behaviour rather than needing this line edited again.
-    if (!(_sharedFrom?.isAudio ?? false) &&
-        widget.initialCaption != null &&
-        widget.initialCaption!.isNotEmpty) {
-      _contentController.text = widget.initialCaption!;
-    }
-
-    if (widget.initialMediaPaths != null && widget.initialMediaPaths!.isNotEmpty) {
-      setState(() {
-        _selectedFiles.addAll(widget.initialMediaPaths!.map((path) {
-          if (path.startsWith('content://')) {
-            return File.fromUri(Uri.parse(path));
-          }
-          return File(path);
-        }));
-      });
+    if (!_isSong) _content.text = widget.initialCaption ?? '';
+    for (final path in widget.initialMediaPaths ?? const <String>[]) {
+      _files.add(
+        path.startsWith('content://')
+            ? File.fromUri(Uri.parse(path))
+            : File(path),
+      );
     }
   }
 
   @override
   void dispose() {
-    _contentController.dispose();
+    _content.dispose();
     super.dispose();
   }
 
-  bool _isVideoFile(File f) {
-    final ext = f.path.split('.').last.toLowerCase();
-    return ['mp4', 'mov', 'webm', 'avi', 'mkv'].contains(ext);
-  }
-
-  /// Opens the camera, which is also the picker.
-  ///
-  /// No chooser first: the camera opens with recent photos along the bottom,
-  /// so capturing and picking cost the same one tap. Multi-select is capped at
-  /// the slots still free, which is what the old `pickMultiImage` limit did.
-  ///
-  /// Recording stops itself at [kMaxPostVideoDuration], so the long clip that
-  /// used to upload for minutes and then fail can no longer be made. A still
-  /// needs no size check: the camera writes a JPEG far below the video
-  /// ceiling, and the server re-encodes it anyway.
-  Future<void> _openCamera() async {
-    final remaining = _maxImages - _selectedFiles.length;
-    if (remaining <= 0) return;
-
-    final shots = await RiffCameraScreen.open(
-      context,
-      maxVideoDuration: kMaxPostVideoDuration,
-      maxSelection: remaining,
-    );
-    if (shots == null || shots.isEmpty || !mounted) return;
-
-    final accepted = <File>[];
-    for (final shot in shots) {
-      if (shot.isTooLong) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(S.of(context).videoTooLarge)),
-          );
-        }
-        continue;
-      }
-      if (_selectedFiles.length + accepted.length < _maxImages) {
-        accepted.add(shot.file);
-      }
-    }
-    if (accepted.isNotEmpty && mounted) {
-      setState(() => _selectedFiles.addAll(accepted));
-    }
-  }
-
-  void _showMediaSheet() {
-    if (_selectedFiles.length >= _maxImages) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: ColorManager.primaryBlack,
-          content: Text(S.of(context).maximumFilesAllowed(_maxImages),
-              style: TextStyles.font14Medium.copyWith(color: ColorManager.white)),
-        ),
-      );
-      return;
-    }
-
-    unawaited(_openCamera());
-  }
-
-  void _removeImage(int index) {
-    setState(() => _selectedFiles.removeAt(index));
-  }
-
-  void _handlePost() {
-    final content = _contentController.text.trim();
-    if (content.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: ColorManager.primaryBlack,
-          content: Text(
-            S.of(context).pleaseEnterContentBeforePosting,
-            style: TextStyles.font14Medium.copyWith(
-              color: ColorManager.lighterGrey,
-            ),
-          ),
-        ),
-      );
-      return;
-    }
-
+  void _submit() {
     context.read<CreatePostCubit>().createPost(
-          CreatePostRequestModel(
-            content: content,
-            sourceUrl: widget.sourceUrl,
-            sourcePlatform: widget.sourcePlatform,
-          ),
-          mediaFiles: _selectedFiles.isEmpty ? null : List.of(_selectedFiles),
-        );
+      CreatePostRequestModel(
+        content: _content.text.trim(),
+        sourceUrl: widget.sourceUrl,
+        sourcePlatform: widget.sourcePlatform,
+      ),
+      mediaFiles: _files.isEmpty ? null : List.of(_files),
+    );
 
     // Only pop when this screen was pushed as its own route (share flows).
-    // As the Create Post tab, popping would remove HomeLayout → blank screen;
-    // HomeLayout switches to the feed tab on upload start instead.
+    // As the tab, popping would remove HomeLayout and leave a blank screen;
+    // HomeLayout switches to the feed on upload start instead.
     if (widget.popOnSubmit && Navigator.canPop(context)) {
       Navigator.pop(context);
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isShare = widget.sourcePlatform != null;
-    return Scaffold(
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(vertical: 35.h, horizontal: 20.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              S.of(context).whatsOnYourMind,
-              style: TextStyles.font28Bold,
-            ),
-            verticalSpace(20),
-
-            // Social-share origin banner (shown when opened via share sheet)
-            if (isShare) ...[
-              _SocialShareBanner(
-                platform: _sharedFrom,
-                // For Spotify: extracted song title shown as subtitle in the banner.
-                // For IG/TT: displayTitle is null (caption is already pre-filled above).
-                displayTitle: (_sharedFrom?.isAudio ?? false)
-                    ? _spotifyTitle
-                    : null,
-              ),
-              verticalSpace(16),
-            ],
-
-            // Content input
-            Container(
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF252525) : ColorManager.white,
-                borderRadius: BorderRadius.circular(16.r),
-                boxShadow: isDark ? [] : [
-                  BoxShadow(
-                    color: ColorManager.lighterGrey.withOpacity(0.5),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: TextField(
-                controller: _contentController,
-                maxLines: 10,
-                minLines: 5,
-                keyboardType: TextInputType.multiline,
-                style: TextStyles.font16Medium,
-                decoration: InputDecoration(
-                  hintText: isShare
-                      ? S.of(context).addCaptionToShare
-                      : S.of(context).shareYourMusicRiff,
-                  hintStyle: TextStyles.font16Medium
-                      .copyWith(color: ColorManager.normalGrey),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.all(16.w),
-                ),
-              ),
-            ),
-
-            verticalSpace(20),
-
-            // Media section header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(S.of(context).attachMedia, style: TextStyles.font15semiBold),
-                if (_selectedFiles.isNotEmpty)
-                  Text(
-                    '${_selectedFiles.length}/$_maxImages',
-                    style: TextStyles.font14Medium.copyWith(
-                      color: ColorManager.normalGrey,
-                    ),
-                  ),
-              ],
-            ),
-            verticalSpace(10),
-
-            // Image grid or placeholder
-            if (_selectedFiles.isEmpty)
-              _MediaPickerPlaceholder(onTap: _showMediaSheet)
-            else
-              _ImageGrid(
-                files: _selectedFiles,
-                onRemove: _removeImage,
-                onAddMore: _selectedFiles.length < _maxImages
-                    ? _showMediaSheet
-                    : null,
-              ),
-
-            verticalSpace(50),
-
-            AppButton(
-              onPressed: _handlePost,
-              text: S.of(context).postBtn,
-              isWhite: false,
-            ),
-          ],
-        ),
-      ),
-    );
+  void _cancel() {
+    if (widget.popOnSubmit) {
+      Navigator.maybePop(context);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    context.read<HomeCubit>().changeScreen(0);
   }
-}
 
-// ---------------------------------------------------------------------------
-// Image grid (existing picks + optional add-more cell)
-// ---------------------------------------------------------------------------
-
-class _ImageGrid extends StatelessWidget {
-  const _ImageGrid({
-    required this.files,
-    required this.onRemove,
-    this.onAddMore,
+  /// The tab stays mounted behind the others, so a post that went out has to
+  /// be cleared or it is still here to be posted twice. One that failed stays,
+  /// to try again.
+  void _onPosted() => setState(() {
+    _content.clear();
+    _files.clear();
   });
 
-  final List<File> files;
-  final void Function(int index) onRemove;
-  final VoidCallback? onAddMore;
-
   @override
   Widget build(BuildContext context) {
-    final itemCount = files.length + (onAddMore != null ? 1 : 0);
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 8.w,
-        mainAxisSpacing: 8.h,
-        childAspectRatio: 1,
+    final s = S.of(context);
+    final isShare = widget.sourcePlatform != null;
+    return BlocConsumer<CreatePostCubit, CreatePostState>(
+      listener: (_, state) => state.whenOrNull<void>(
+        success: (_) => widget.popOnSubmit ? null : _onPosted(),
       ),
-      itemCount: itemCount,
-      itemBuilder: (_, i) {
-        if (i < files.length) {
-          final ext = files[i].path.split('.').last.toLowerCase();
-          final isVid = ['mp4', 'mov', 'webm', 'avi', 'mkv'].contains(ext);
-          return _ImageCell(file: files[i], onRemove: () => onRemove(i), isVideo: isVid);
-        }
-        // Add-more cell
-        return GestureDetector(
-          onTap: onAddMore,
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F5),
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: ColorManager.lighterGrey),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.add_photo_alternate_outlined,
-                    size: 28.r, color: ColorManager.normalGrey),
-                verticalSpace(4),
-                Text(
-                  S.of(context).addMore,
-                  style: TextStyles.font12semiBold.copyWith(
-                    color: ColorManager.normalGrey,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ImageCell extends StatelessWidget {
-  const _ImageCell({required this.file, required this.onRemove, this.isVideo = false});
-  final File file;
-  final VoidCallback onRemove;
-  final bool isVideo;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12.r),
-          child: isVideo
-              ? Container(
-                  color: Colors.black87,
-                  child: const Center(
-                    child: Icon(Icons.play_circle_outline, color: Colors.white, size: 40),
-                  ),
-                )
-              : Image.file(file, fit: BoxFit.cover),
+      builder: (context, state) => PostForm(
+        title: s.newPostTitle,
+        actionLabel: s.postBtn,
+        content: _content,
+        hint: isShare ? s.addCaptionToShare : s.shareYourMusicRiff,
+        busy: state.maybeWhen(
+          loading: () => true,
+          uploading: (_) => true,
+          orElse: () => false,
         ),
-        Positioned(
-          top: 4.h,
-          right: 4.w,
-          child: GestureDetector(
-            onTap: onRemove,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.6),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.close, color: Colors.white, size: 14),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Empty placeholder
-// ---------------------------------------------------------------------------
-
-class _MediaPickerPlaceholder extends StatelessWidget {
-  const _MediaPickerPlaceholder({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        height: 80.h,
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF252525) : ColorManager.white,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: isDark ? const Color(0xFF2A2A2A) : ColorManager.lighterGrey,
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.add_a_photo_outlined,
-                color: isDark ? const Color(0xFFC6FF00) : ColorManager.primaryBlack,
-                size: 28.r),
-            verticalSpace(4),
-            Text(
-              S.of(context).tapToAddPhotosOrVideos,
-              style: TextStyles.font14regular,
-            ),
-          ],
-        ),
+        onCancel: _cancel,
+        onSubmit: _submit,
+        about: isShare
+            ? _SharedFrom(
+                platform: _sharedFrom,
+                title: _isSong ? widget.initialCaption?.trim() : null,
+              )
+            : null,
+        media: _files,
+        onAdd: (files) => setState(() => _files.addAll(files)),
+        onRemove: (i) => setState(() => _files.removeAt(i)),
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Social-share origin banner
-// ---------------------------------------------------------------------------
+/// Where the link in this post came from.
+class _SharedFrom extends StatelessWidget {
+  const _SharedFrom({required this.platform, this.title});
 
-class _SocialShareBanner extends StatelessWidget {
-  const _SocialShareBanner({required this.platform, this.displayTitle});
-
-  /// Null for a link Riff has no branding for — the banner still says where
-  /// the share came from, in neutral colours, rather than claiming Spotify.
+  /// Null for a link Riff has no branding for.
   final SocialPlatform? platform;
 
-  /// For Spotify: extracted song name / artist, shown as a subtitle.
-  final String? displayTitle;
+  /// The song's name, for an audio platform.
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
-    final brand = platform;
-    final color =
-        brand?.accentOn(Theme.of(context).brightness) ?? ColorManager.normalGrey;
-
+    final p = RiffPalette.of(context);
+    final from =
+        platform?.sharingFromLabel(context) ?? neutralLinkLabel(context);
+    final hasTitle = title != null && title!.isNotEmpty;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: color.withValues(alpha: 0.5), width: 1),
+        color: p.surface,
+        borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(
         children: [
-          Icon(brand?.icon ?? Icons.link_rounded, size: 24.r, color: color),
-          horizontalSpace(10),
+          Container(
+            width: 64.r,
+            height: 64.r,
+            color: RiffArt.guitar.color,
+            padding: EdgeInsets.all(10.r),
+            child: Image.asset(RiffArt.guitar.asset),
+          ),
+          SizedBox(width: 14.w),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  brand?.sharingFromLabel(context) ?? neutralLinkLabel(context),
-                  style: TextStyles.font14Medium.copyWith(color: color),
-                ),
-                if (displayTitle != null && displayTitle!.isNotEmpty) ...[
-                  SizedBox(height: 2.h),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 8.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    displayTitle!,
-                    style: TextStyles.font12Medium.copyWith(
-                      color: color.withValues(alpha: 0.75),
-                    ),
+                    hasTitle ? title! : from,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: RiffText.s15.copyWith(color: p.text),
                   ),
+                  if (hasTitle)
+                    Text(
+                      from,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: RiffText.s13.copyWith(color: p.muted),
+                    ),
                 ],
-              ],
+              ),
             ),
           ),
+          SizedBox(width: 10.w),
+          RiffIcon(RiffIcons.link, size: 18.r, color: p.muted),
+          SizedBox(width: 14.w),
         ],
       ),
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Bottom sheet tile
-// ---------------------------------------------------------------------------
-

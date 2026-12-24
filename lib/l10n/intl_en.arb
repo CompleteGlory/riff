@@ -924,5 +924,35 @@
     "placeholders": {
       "count": {"type": "int"}
     }
+  },
+  "newPostTitle": "New post",
+  "@newPostTitle": {},
+  "cameraOffTitle": "Camera is off",
+  "@cameraOffTitle": {},
+  "noCameraTitle": "No camera found",
+  "@noCameraTitle": {},
+  "limitedPhotosNotice": "Riff can only see the photos you picked",
+  "@limitedPhotosNotice": {},
+  "changeSelection": "Change",
+  "@changeSelection": {},
+  "openCameraLabel": "Open camera",
+  "@openCameraLabel": {},
+  "playbackSpeedTitle": "Playback speed",
+  "@playbackSpeedTitle": {},
+  "reelWontPlay": "This video won't play on your phone.",
+  "@reelWontPlay": {},
+  "noReelsTitle": "No reels yet",
+  "@noReelsTitle": {},
+  "noReelsBody": "Post a video to get started!",
+  "@noReelsBody": {},
+  "viewPostLabel": "View post",
+  "@viewPostLabel": {},
+  "removeMediaLabel": "Remove",
+  "@removeMediaLabel": {},
+  "videosUpToMinutes": "Videos up to {minutes} minutes",
+  "@videosUpToMinutes": {
+    "placeholders": {
+      "minutes": {"type": "String"}
+    }
   }
 }

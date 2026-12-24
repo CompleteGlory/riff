@@ -12,8 +12,10 @@ import 'package:photo_manager/photo_manager.dart';
 import 'package:riff/core/camera/camera_capture.dart';
 import 'package:riff/core/camera/device_gallery.dart';
 import 'package:riff/core/camera/gallery_panel.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
+import 'package:riff/core/themes/app_theme.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/generated/l10n.dart';
 
 /// The in-app camera: live preview, stills, and video with a hard duration cap.
@@ -94,6 +96,11 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
   FlashMode _flash = FlashMode.off;
   bool _isRecording = false;
   bool _isBusy = false;
+  bool _isStarting = false;
+
+  /// Whether clips can have sound. Refusing the microphone costs the sound,
+  /// not the whole camera.
+  bool _canHear = false;
 
   /// Elapsed recording time, published on its own so the timer and the
   /// progress ring can repaint without rebuilding the preview underneath
@@ -123,15 +130,30 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
   /// controller pointing at nothing. Release on pause, rebuild on resume.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) return;
-
     if (state == AppLifecycleState.inactive) {
-      if (_isRecording) unawaited(_stopRecording());
-      controller.dispose();
-      if (mounted) setState(() => _controller = null);
+      final controller = _controller;
+      if (controller == null) return;
+      if (_isRecording) {
+        // Hands the clip back and closes the screen, which releases it.
+        unawaited(_stopRecording());
+        return;
+      }
+      setState(() => _controller = null);
+      unawaited(controller.dispose());
     } else if (state == AppLifecycleState.resumed) {
-      unawaited(_initController());
+      unawaited(_resume());
+    }
+  }
+
+  Future<void> _resume() async {
+    // Asked for again after a refusal too: the way back from Settings, where
+    // the user has just turned it on.
+    if (_permitted == false && await Permission.camera.isGranted && mounted) {
+      _canHear = await Permission.microphone.isGranted;
+      if (mounted) setState(() => _permitted = true);
+    }
+    if (mounted && _permitted == true && _controller == null) {
+      await _initController();
     }
   }
 
@@ -146,22 +168,28 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
       if (widget.allowVideo) Permission.microphone,
     ];
     final results = await wanted.request();
-    final granted = results.values.every((s) => s.isGranted || s.isLimited);
-
     if (!mounted) return;
-    if (!granted) {
+    final camera = results[Permission.camera];
+    if (camera?.isGranted != true) {
       setState(() => _permitted = false);
       return;
     }
+    _canHear = results[Permission.microphone]?.isGranted ?? false;
     setState(() => _permitted = true);
     await _initController();
   }
 
   Future<void> _initController() async {
+    // A permission prompt pauses and resumes the app, so the resume would
+    // otherwise start a second camera on top of the first.
+    if (_isStarting) return;
+    _isStarting = true;
     try {
       if (_cameras.isEmpty) _cameras = await availableCameras();
       if (_cameras.isEmpty) {
-        if (mounted) setState(() => _fatalError = S.of(context).cameraUnavailable);
+        if (mounted) {
+          setState(() => _fatalError = S.of(context).cameraUnavailable);
+        }
         return;
       }
 
@@ -170,7 +198,7 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
         // High rather than max: a 4K still from a modern sensor is tens of
         // megabytes, and everything here is bound for a 1080-wide feed.
         ResolutionPreset.high,
-        enableAudio: widget.allowVideo,
+        enableAudio: widget.allowVideo && _canHear,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
 
@@ -187,8 +215,12 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
       });
     } on CameraException catch (e) {
       if (mounted) {
-        setState(() => _fatalError = e.description ?? S.of(context).cameraUnavailable);
+        setState(
+          () => _fatalError = e.description ?? S.of(context).cameraUnavailable,
+        );
       }
+    } finally {
+      _isStarting = false;
     }
   }
 
@@ -226,8 +258,9 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
       final shot = await controller.takePicture();
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      Navigator.of(context)
-          .pop([CameraCapture(file: File(shot.path), isVideo: false)]);
+      Navigator.of(
+        context,
+      ).pop([CameraCapture(file: File(shot.path), isVideo: false)]);
     } on CameraException catch (e) {
       if (mounted) {
         setState(() => _isBusy = false);
@@ -252,10 +285,14 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
         _elapsed.value += const Duration(milliseconds: 100);
         // The cap enforces itself. Leaving it to the user to stop in time is
         // what produced clips the server then refused.
-        if (_elapsed.value >= widget.maxVideoDuration) unawaited(_stopRecording());
+        if (_elapsed.value >= widget.maxVideoDuration) {
+          unawaited(_stopRecording());
+        }
       });
     } on CameraException catch (e) {
-      if (mounted) _complain(e.description ?? S.of(context).cameraCaptureFailed);
+      if (mounted) {
+        _complain(e.description ?? S.of(context).cameraCaptureFailed);
+      }
     }
   }
 
@@ -272,8 +309,9 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
       final clip = await controller.stopVideoRecording();
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      Navigator.of(context)
-          .pop([CameraCapture(file: File(clip.path), isVideo: true)]);
+      Navigator.of(
+        context,
+      ).pop([CameraCapture(file: File(clip.path), isVideo: true)]);
     } on CameraException catch (e) {
       if (mounted) {
         setState(() => _isBusy = false);
@@ -319,7 +357,8 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
     Navigator.of(context).pop(resolved);
   }
 
-  Future<void> _openFullGallery() async {
+  /// [context] is the dark one, so that the sheet is dark too.
+  Future<void> _openFullGallery(BuildContext context) async {
     final picked = await GalleryGridSheet.show(
       context,
       allowVideo: widget.allowVideo,
@@ -328,180 +367,40 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
     if (picked != null && picked.isNotEmpty) await _useAssets(picked);
   }
 
-  void _complain(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message,
-            style: TextStyles.font14Medium.copyWith(color: ColorManager.white)),
-        backgroundColor: ColorManager.black,
-      ),
-    );
-  }
+  void _complain(String message) => showRiffSnack(context, message);
 
   // ── Build ────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    // The camera chrome is deliberately dark in both themes: it sits over a
-    // live preview whose colours are unknown and uncontrollable, so contrast
-    // has to come from the scrims and pills below rather than from the theme.
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _buildPreviewLayer(),
-          if (_permitted == true && _fatalError == null) ...[
-            _buildTopBar(),
-            _buildBottomControls(),
-          ] else
-            _buildTopBar(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPreviewLayer() {
-    if (_permitted == false) return _PermissionDenied(onOpenSettings: openAppSettings);
-    if (_fatalError != null) return _CameraError(message: _fatalError!);
-
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) {
-      return const Center(
-        child: CircularProgressIndicator(color: ColorManager.accent),
-      );
-    }
-
-    // Fill the screen without distorting: the sensor's aspect ratio rarely
-    // matches the phone's, and letting the preview stretch is the single most
-    // obvious sign of a camera built in a hurry.
-    return ClipRect(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: controller.value.previewSize?.height ?? 1,
-          height: controller.value.previewSize?.width ?? 1,
-          child: CameraPreview(controller),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-        child: Row(
-          children: [
-            _CircleButton(
-              icon: Icons.close_rounded,
-              label: S.of(context).cancelBtn,
-              onTap: () => Navigator.of(context).maybePop(),
-            ),
-            const Spacer(),
-            if (_isRecording) _RecordingPill(elapsed: _elapsed),
-            const Spacer(),
-            if (_permitted == true && _fatalError == null)
-              _CircleButton(
-                icon: _flashIcon,
-                label: _flashLabel,
-                // The active state has to be legible without colour alone, so
-                // the icon changes shape as well as tint.
-                tint: _flash == FlashMode.off ? null : ColorManager.accent,
-                onTap: _cycleFlash,
-              )
-            else
-              SizedBox(width: 48.w),
-          ],
-        ),
-      ),
-    );
-  }
-
-  IconData get _flashIcon => switch (_flash) {
-        FlashMode.off => Icons.flash_off_rounded,
-        FlashMode.auto => Icons.flash_auto_rounded,
-        _ => Icons.flash_on_rounded,
-      };
-
-  String get _flashLabel => switch (_flash) {
-        FlashMode.off => S.of(context).flashOff,
-        FlashMode.auto => S.of(context).flashAuto,
-        _ => S.of(context).flashOn,
-      };
-
-  Widget _buildBottomControls() {
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Container(
-        // A scrim, not a solid bar: the controls must stay readable over a
-        // bright sky or a white wall, which a transparent overlay does not
-        // guarantee.
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.transparent, Color(0xCC000000)],
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: 16.h, top: 24.h),
+    // Dark in both themes: it sits around a live preview whose colours are
+    // unknown, and a pale frame would tint how the shot looks.
+    return Theme(
+      data: darkTheme(),
+      child: Scaffold(
+        backgroundColor: RiffPalette.dark.background,
+        body: Builder(
+          builder: (context) => SafeArea(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                // The gallery lives here rather than behind a sheet before the
-                // camera: opening the camera is opening the picker.
-                if (!_isRecording) ...[
-                  GalleryStrip(
+                _buildTopBar(context),
+                Expanded(child: _buildPreview(context)),
+                SizedBox(height: 14.h),
+                // Kept in place while recording, so the preview and the
+                // shutter do not move under the thumb.
+                Visibility(
+                  visible: !_isRecording,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: GalleryStrip(
                     allowVideo: widget.allowVideo,
                     onPicked: (asset) => _useAssets([asset]),
-                    onExpand: _openFullGallery,
+                    onExpand: () => _openFullGallery(context),
                   ),
-                  SizedBox(height: 12.h),
-                ],
-                if (widget.allowVideo && !_isRecording) _buildModeSwitch(),
-                if (widget.allowVideo && !_isRecording) SizedBox(height: 16.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    SizedBox(
-                      width: 56.w,
-                      child: _cameras.length > 1 && !_isRecording
-                          ? _CircleButton(
-                              icon: Icons.cameraswitch_rounded,
-                              label: S.of(context).switchCamera,
-                              onTap: _flip,
-                            )
-                          : null,
-                    ),
-                    _Shutter(
-                      isRecording: _isRecording,
-                      isBusy: _isBusy,
-                      mode: _mode,
-                      elapsed: _elapsed,
-                      maxDuration: widget.maxVideoDuration,
-                      label: _isRecording
-                          ? S.of(context).stopRecording
-                          : _mode == CameraMode.video
-                              ? S.of(context).recordVideo
-                              : S.of(context).takePhoto,
-                      onTap: _isBusy ? null : _onShutterTap,
-                      onHoldStart: widget.allowVideo && !_isBusy
-                          ? () {
-                              if (!_isRecording) unawaited(_startRecording());
-                            }
-                          : null,
-                      onHoldEnd: () {
-                        if (_isRecording) unawaited(_stopRecording());
-                      },
-                    ),
-                    SizedBox(width: 56.w),
-                  ],
                 ),
-                SizedBox(height: 10.h),
-                _buildHint(),
+                if (_hasCamera) _buildControls(context),
+                SizedBox(height: 14.h),
               ],
             ),
           ),
@@ -510,137 +409,181 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
     );
   }
 
-  Widget _buildHint() {
-    final text = _isRecording
-        ? S.of(context).releaseToStop
-        : widget.allowVideo
-            ? S.of(context).cameraHint
-            : S.of(context).takePhoto;
-    return Text(
-      text,
-      textAlign: TextAlign.center,
-      style: TextStyles.font12regular.copyWith(color: ColorManager.lighterGrey),
+  bool get _hasCamera => _permitted == true && _fatalError == null;
+
+  Widget _buildPreview(BuildContext context) {
+    final s = S.of(context);
+    if (_permitted == false) {
+      return Center(
+        child: SingleChildScrollView(
+          child: RiffEmptyState(
+            art: RiffArt.guitar,
+            title: s.cameraOffTitle,
+            body: s.cameraPermissionNeeded,
+            // Denied twice on Android means the OS will not ask again, so the
+            // only way forward is Settings.
+            actionLabel: s.openSettings,
+            onAction: openAppSettings,
+          ),
+        ),
+      );
+    }
+    if (_fatalError != null) {
+      return Center(
+        child: SingleChildScrollView(
+          child: RiffEmptyState(
+            art: RiffArt.techno,
+            title: s.noCameraTitle,
+            body: _fatalError!,
+          ),
+        ),
+      );
+    }
+
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return const Center(child: RiffSpinner());
+    }
+
+    // Fill the space without distorting: the sensor's aspect ratio rarely
+    // matches it, and letting the preview stretch is the single most obvious
+    // sign of a camera built in a hurry.
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18.r),
+      child: SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: controller.value.previewSize?.height ?? 1,
+            height: controller.value.previewSize?.width ?? 1,
+            child: CameraPreview(controller),
+          ),
+        ),
+      ),
     );
   }
 
-  /// Photo / Video as an explicit choice.
-  ///
-  /// The hold-to-record shortcut stays, but this is what makes video reachable
-  /// with a single tap — an interface where the only route to a feature is a
-  /// sustained press excludes people who cannot perform one.
-  Widget _buildModeSwitch() {
-    return Container(
-      padding: EdgeInsets.all(4.r),
-      decoration: BoxDecoration(
-        color: const Color(0x66000000),
-        borderRadius: BorderRadius.circular(999.r),
-      ),
+  Widget _buildTopBar(BuildContext context) {
+    final s = S.of(context);
+    const p = RiffPalette.dark;
+    const blank = SizedBox(width: 48);
+    return SizedBox(
+      height: 52,
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _ModeChip(
-            label: S.of(context).photoMode,
-            selected: _mode == CameraMode.photo,
-            onTap: () => setState(() => _mode = CameraMode.photo),
+          IconButton(
+            tooltip: s.cancelBtn,
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: RiffIcon(RiffIcons.close, color: p.text),
           ),
-          _ModeChip(
-            label: S.of(context).videoMode,
-            selected: _mode == CameraMode.video,
-            onTap: () => setState(() => _mode = CameraMode.video),
-          ),
+          if (_isRecording)
+            _RecordingPill(elapsed: _elapsed)
+          else if (_hasCamera)
+            IconButton(
+              tooltip: _flashLabel,
+              onPressed: _cycleFlash,
+              icon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RiffIcon(
+                    RiffIcons.flash,
+                    color: _flash == FlashMode.off ? p.muted : RiffPalette.lime,
+                  ),
+                  // Three states and one icon: colour alone would not say
+                  // which of them is on.
+                  if (_flash == FlashMode.auto)
+                    Text(
+                      'A',
+                      style: RiffText.s13.copyWith(color: RiffPalette.lime),
+                    ),
+                ],
+              ),
+            ),
+          if (_hasCamera && _cameras.length > 1 && !_isRecording)
+            IconButton(
+              tooltip: s.switchCamera,
+              onPressed: _flip,
+              icon: RiffIcon(RiffIcons.flip, color: p.text),
+            )
+          else
+            blank,
         ],
       ),
+    );
+  }
+
+  String get _flashLabel => switch (_flash) {
+    FlashMode.off => S.of(context).flashOff,
+    FlashMode.auto => S.of(context).flashAuto,
+    _ => S.of(context).flashOn,
+  };
+
+  Widget _buildControls(BuildContext context) {
+    final s = S.of(context);
+    return Column(
+      children: [
+        SizedBox(height: 14.h),
+        _Shutter(
+          isRecording: _isRecording,
+          isBusy: _isBusy,
+          mode: _mode,
+          elapsed: _elapsed,
+          maxDuration: widget.maxVideoDuration,
+          label: _isRecording
+              ? s.stopRecording
+              : _mode == CameraMode.video
+              ? s.recordVideo
+              : s.takePhoto,
+          onTap: _isBusy ? null : _onShutterTap,
+          onHoldStart: widget.allowVideo && !_isBusy
+              ? () {
+                  if (!_isRecording) unawaited(_startRecording());
+                }
+              : null,
+          onHoldEnd: () {
+            if (_isRecording) unawaited(_stopRecording());
+          },
+        ),
+        SizedBox(height: 12.h),
+        if (widget.allowVideo)
+          // Photo or video as an explicit choice. Holding the shutter records
+          // too, but a sustained press must not be the only way to.
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 40.h),
+            child: _isRecording
+                ? Center(
+                    child: Text(
+                      s.releaseToStop,
+                      style: RiffText.s13.copyWith(
+                        color: RiffPalette.dark.muted,
+                      ),
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final (mode, label) in [
+                        (CameraMode.photo, s.photoMode),
+                        (CameraMode.video, s.videoMode),
+                      ])
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4.w),
+                          child: RiffChip(
+                            label: label,
+                            selected: _mode == mode,
+                            onTap: () => setState(() => _mode = mode),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+      ],
     );
   }
 }
 
 // ── Pieces ─────────────────────────────────────────────────────────────────
-
-/// A 48dp tap target around a 24dp icon, on a scrim that keeps it legible over
-/// an arbitrary preview.
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.tint,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final Color? tint;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          // Meets the 48dp Android / 44pt iOS minimum even though the glyph
-          // inside is 24dp.
-          child: Container(
-            width: 48.w,
-            height: 48.w,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0x59000000),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 24.r, color: tint ?? ColorManager.white),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeChip extends StatelessWidget {
-  const _ModeChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999.r),
-        child: Container(
-          constraints: BoxConstraints(minHeight: 40.h, minWidth: 88.w),
-          alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: 20.w),
-          decoration: BoxDecoration(
-            color: selected ? ColorManager.accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(999.r),
-          ),
-          child: Text(
-            label,
-            style: TextStyles.font14Medium.copyWith(
-              // Lime is a light colour: black on it clears 4.5:1, white does
-              // not come close.
-              color: selected ? ColorManager.black : ColorManager.white,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// The shutter, with a ring that fills as the recording approaches its limit.
 class _Shutter extends StatelessWidget {
@@ -691,7 +634,7 @@ class _Shutter extends StatelessWidget {
                 builder: (context, value, _) {
                   final progress = isRecording && maxDuration.inMilliseconds > 0
                       ? (value.inMilliseconds / maxDuration.inMilliseconds)
-                          .clamp(0.0, 1.0)
+                            .clamp(0.0, 1.0)
                       : 0.0;
                   return SizedBox(
                     width: size,
@@ -701,7 +644,7 @@ class _Shutter extends StatelessWidget {
                       strokeWidth: 4.r,
                       backgroundColor: const Color(0x40FFFFFF),
                       valueColor: AlwaysStoppedAnimation(
-                        isRecording ? ColorManager.red : ColorManager.white,
+                        isRecording ? RiffPalette.danger : Colors.white,
                       ),
                     ),
                   );
@@ -714,14 +657,15 @@ class _Shutter extends StatelessWidget {
                 height: isRecording ? 30.w : 60.w,
                 decoration: BoxDecoration(
                   color: isBusy
-                      ? ColorManager.lightGrey
+                      ? RiffPalette.dark.muted
                       : isRecording
-                          ? ColorManager.red
-                          : mode == CameraMode.video
-                              ? ColorManager.red
-                              : ColorManager.white,
-                  borderRadius:
-                      BorderRadius.circular(isRecording ? 8.r : 999.r),
+                      ? RiffPalette.danger
+                      : mode == CameraMode.video
+                      ? RiffPalette.danger
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(
+                    isRecording ? 8.r : 999.r,
+                  ),
                 ),
               ),
             ],
@@ -745,14 +689,14 @@ class _RecordingPill extends StatelessWidget {
       builder: (context, value, _) {
         final seconds = value.inSeconds;
         final text =
-            '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+            '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
         return Semantics(
           liveRegion: true,
           label: S.of(context).recordingElapsed(text),
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
             decoration: BoxDecoration(
-              color: const Color(0xCC000000),
+              color: RiffPalette.danger,
               borderRadius: BorderRadius.circular(999.r),
             ),
             child: Row(
@@ -762,86 +706,20 @@ class _RecordingPill extends StatelessWidget {
                   width: 8.r,
                   height: 8.r,
                   decoration: const BoxDecoration(
-                    color: ColorManager.red,
+                    color: RiffPalette.ink,
                     shape: BoxShape.circle,
                   ),
                 ),
                 SizedBox(width: 8.w),
                 Text(
                   text,
-                  style: TextStyles.font14Medium
-                      .copyWith(color: ColorManager.white),
+                  style: RiffText.s14.copyWith(color: RiffPalette.ink),
                 ),
               ],
             ),
           ),
         );
       },
-    );
-  }
-}
-
-class _PermissionDenied extends StatelessWidget {
-  const _PermissionDenied({required this.onOpenSettings});
-
-  final Future<bool> Function() onOpenSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 32.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.no_photography_outlined,
-                size: 48.r, color: ColorManager.lightGrey),
-            SizedBox(height: 16.h),
-            Text(
-              S.of(context).cameraPermissionNeeded,
-              textAlign: TextAlign.center,
-              style: TextStyles.font16Medium.copyWith(color: ColorManager.white),
-            ),
-            SizedBox(height: 24.h),
-            // Denied twice on Android means the OS will not ask again, so the
-            // only way forward is Settings. Saying "allow camera access"
-            // without this button is a dead end.
-            TextButton(
-              onPressed: () => onOpenSettings(),
-              style: TextButton.styleFrom(
-                backgroundColor: ColorManager.accent,
-                foregroundColor: ColorManager.black,
-                minimumSize: Size(160.w, 48.h),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999.r)),
-              ),
-              child: Text(S.of(context).openSettings,
-                  style: TextStyles.font14Medium
-                      .copyWith(color: ColorManager.black)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CameraError extends StatelessWidget {
-  const _CameraError({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 32.w),
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: TextStyles.font16Medium.copyWith(color: ColorManager.white),
-        ),
-      ),
     );
   }
 }

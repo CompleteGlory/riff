@@ -302,7 +302,12 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
       children: List<Widget>.generate(
         cubit.screens.length,
         (i) => _visitedTabs.contains(i)
-            ? cubit.screens[i]
+            // Off while out of sight: a tab stays mounted, and without this a
+            // reel went on playing, sound and all, behind the feed.
+            ? TickerMode(
+                enabled: i == cubit.currentIndex,
+                child: cubit.screens[i],
+              )
             : const SizedBox.shrink(),
       ),
     );
@@ -339,7 +344,8 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
           failure: (err) {
             final msg = err.isTooLarge
                 ? S.of(ctx).videoTooLarge
-                : err.errors?[0].message ?? S.of(ctx).failedToCreatePost;
+                : err.errors?.firstOrNull?.message ??
+                      S.of(ctx).failedToCreatePost;
             showRiffSnack(ctx, msg);
             getIt<CreatePostCubit>().reset();
           },

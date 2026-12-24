@@ -25,14 +25,19 @@ platform :android do
 
         Date: 2026-12-24 (build 10029)
 
-        New look (everything except the camera, new post, reels and
-        notifications so far)
+        New look (everything except notifications so far)
 
         - Chats, message requests, new group and group info are redesigned,
           in light and dark.
         - Search is redesigned, with a new wall of posts to discover, and
           the tab bar at the bottom is new.
         - The feed, posts, comments and the photo viewer are redesigned.
+        - New post, edit post, the camera and the photo picker are redesigned.
+        - Reels are redesigned, and stop playing when you leave them.
+        - The camera comes back after you leave the app and return, and works
+          without sound if you turn the microphone off.
+        - The new post page is empty again after you post.
+        - Editing a post now updates it in the feed straight away.
         - Sharing a post that fails no longer adds one to its share count.
         - Closing comments while they load no longer closes the page too.
         - A comment that fails to send goes back in the box to try again.

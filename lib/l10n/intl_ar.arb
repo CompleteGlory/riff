@@ -860,5 +860,35 @@
     "placeholders": {
       "count": {"type": "int"}
     }
+  },
+  "newPostTitle": "منشور جديد",
+  "@newPostTitle": {},
+  "cameraOffTitle": "الكاميرا متوقفة",
+  "@cameraOffTitle": {},
+  "noCameraTitle": "لم يتم العثور على كاميرا",
+  "@noCameraTitle": {},
+  "limitedPhotosNotice": "يمكن لـ Riff رؤية الصور التي اخترتها فقط",
+  "@limitedPhotosNotice": {},
+  "changeSelection": "تغيير",
+  "@changeSelection": {},
+  "openCameraLabel": "فتح الكاميرا",
+  "@openCameraLabel": {},
+  "playbackSpeedTitle": "سرعة التشغيل",
+  "@playbackSpeedTitle": {},
+  "reelWontPlay": "لا يمكن تشغيل هذا الفيديو على هاتفك.",
+  "@reelWontPlay": {},
+  "noReelsTitle": "لا توجد مقاطع بعد",
+  "@noReelsTitle": {},
+  "noReelsBody": "انشر فيديو للبدء!",
+  "@noReelsBody": {},
+  "viewPostLabel": "عرض المنشور",
+  "@viewPostLabel": {},
+  "removeMediaLabel": "إزالة",
+  "@removeMediaLabel": {},
+  "videosUpToMinutes": "فيديوهات حتى {minutes} دقائق",
+  "@videosUpToMinutes": {
+    "placeholders": {
+      "minutes": {"type": "String"}
+    }
   }
 }

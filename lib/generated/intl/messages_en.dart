@@ -88,7 +88,9 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m31(username) => "@${username} has been blocked.";
 
-  static String m32(platform) => "Watch on ${platform}";
+  static String m32(minutes) => "Videos up to ${minutes} minutes";
+
+  static String m33(platform) => "Watch on ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -205,6 +207,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cameraHint": MessageLookupByLibrary.simpleMessage(
       "Tap for a photo, hold to record",
     ),
+    "cameraOffTitle": MessageLookupByLibrary.simpleMessage("Camera is off"),
     "cameraPermissionNeeded": MessageLookupByLibrary.simpleMessage(
       "Riff needs camera access to take photos and videos.",
     ),
@@ -227,6 +230,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Change Password",
     ),
     "changePhoto": MessageLookupByLibrary.simpleMessage("Change photo"),
+    "changeSelection": MessageLookupByLibrary.simpleMessage("Change"),
     "chatDayToday": MessageLookupByLibrary.simpleMessage("Today"),
     "chatDayYesterday": MessageLookupByLibrary.simpleMessage("Yesterday"),
     "chatMessagesTitle": MessageLookupByLibrary.simpleMessage("Messages"),
@@ -708,6 +712,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "liked your comment.",
     ),
     "likedYourPost": MessageLookupByLibrary.simpleMessage("liked your post."),
+    "limitedPhotosNotice": MessageLookupByLibrary.simpleMessage(
+      "Riff can only see the photos you picked",
+    ),
     "linkedToGoogleAccount": MessageLookupByLibrary.simpleMessage(
       "This account uses Google Sign-In. Please use \'Continue with Google\' to log in.",
     ),
@@ -770,10 +777,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter your new password",
     ),
     "newPasswordLabel": MessageLookupByLibrary.simpleMessage("New Password"),
+    "newPostTitle": MessageLookupByLibrary.simpleMessage("New post"),
     "noBlockedUsers": MessageLookupByLibrary.simpleMessage("No blocked users"),
     "noBlockedUsersBody": MessageLookupByLibrary.simpleMessage(
       "Users you block won\'t appear in your feed or searches.",
     ),
+    "noCameraTitle": MessageLookupByLibrary.simpleMessage("No camera found"),
     "noCommentsYet": MessageLookupByLibrary.simpleMessage("No comments yet"),
     "noConnection": MessageLookupByLibrary.simpleMessage("No Connection"),
     "noConversationsYet": MessageLookupByLibrary.simpleMessage(
@@ -796,6 +805,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "noPostsInCategory": m10,
     "noPostsLoaded": MessageLookupByLibrary.simpleMessage("No posts loaded"),
     "noPostsYet": MessageLookupByLibrary.simpleMessage("No posts yet"),
+    "noReelsBody": MessageLookupByLibrary.simpleMessage(
+      "Post a video to get started!",
+    ),
+    "noReelsTitle": MessageLookupByLibrary.simpleMessage("No reels yet"),
     "noReelsYet": MessageLookupByLibrary.simpleMessage(
       "No reels yet.\nPost a video to get started!",
     ),
@@ -850,6 +863,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "onlyFollowersSeePosts": MessageLookupByLibrary.simpleMessage(
       "Only approved followers can see these posts",
     ),
+    "openCameraLabel": MessageLookupByLibrary.simpleMessage("Open camera"),
     "openExternalLink": MessageLookupByLibrary.simpleMessage("Open link"),
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "orDivider": MessageLookupByLibrary.simpleMessage("Or"),
@@ -904,6 +918,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "This photo won\'t load",
     ),
     "playOnPlatform": m15,
+    "playbackSpeedTitle": MessageLookupByLibrary.simpleMessage(
+      "Playback speed",
+    ),
     "pleaseAddTitle": MessageLookupByLibrary.simpleMessage(
       "Please add a title",
     ),
@@ -1091,6 +1108,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "recordingElapsed": m20,
     "recordingInProgress": MessageLookupByLibrary.simpleMessage("Recording…"),
     "recordingPaused": MessageLookupByLibrary.simpleMessage("Paused"),
+    "reelWontPlay": MessageLookupByLibrary.simpleMessage(
+      "This video won\'t play on your phone.",
+    ),
     "reelsTitle": MessageLookupByLibrary.simpleMessage("Reels"),
     "releaseToStop": MessageLookupByLibrary.simpleMessage("Release to stop"),
     "removeBtn": MessageLookupByLibrary.simpleMessage("Remove"),
@@ -1098,6 +1118,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeFollowerTitle": MessageLookupByLibrary.simpleMessage(
       "Remove Follower?",
     ),
+    "removeMediaLabel": MessageLookupByLibrary.simpleMessage("Remove"),
     "removeReactionOption": MessageLookupByLibrary.simpleMessage(
       "Remove my reaction",
     ),
@@ -1331,6 +1352,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "videoTooLarge": MessageLookupByLibrary.simpleMessage(
       "That video is too large to upload. Please choose a shorter clip.",
     ),
+    "videosUpToMinutes": m32,
+    "viewPostLabel": MessageLookupByLibrary.simpleMessage("View post"),
     "viewsLabel": MessageLookupByLibrary.simpleMessage("Views"),
     "violenceOrDangerous": MessageLookupByLibrary.simpleMessage(
       "Violence or dangerous content",
@@ -1339,7 +1362,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("Pause"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("Play"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("Playback speed"),
-    "watchOnPlatform": m32,
+    "watchOnPlatform": m33,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage(
       "What do you listen to?",
     ),
