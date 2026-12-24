@@ -954,5 +954,81 @@
     "placeholders": {
       "minutes": {"type": "String"}
     }
-  }
+  },
+  "sharedYourPost": "shared your post.",
+  "@sharedYourPost": {},
+  "notificationsEmptyBody": "Likes, comments and follows show up here.",
+  "@notificationsEmptyBody": {},
+  "notificationsOffTitle": "Notifications are off",
+  "@notificationsOffTitle": {},
+  "notificationsOffBody": "Turn them on to hear about messages",
+  "@notificationsOffBody": {},
+  "yourPostFlagged": "Your post was flagged",
+  "@yourPostFlagged": {},
+  "yourCommentFlagged": "Your comment was flagged",
+  "@yourCommentFlagged": {},
+  "noteFromRiff": "A note from Riff",
+  "@noteFromRiff": {},
+  "tapToSeeWhy": "Tap to see why",
+  "@tapToSeeWhy": {},
+  "commentUnavailable": "Comment was deleted or unavailable.",
+  "@commentUnavailable": {},
+  "commentWasOnPost": "Post this comment was on",
+  "@commentWasOnPost": {},
+  "followRequestFailed": "Couldn't answer that request. Try again.",
+  "@followRequestFailed": {},
+  "followFailed": "Couldn't update that follow. Try again.",
+  "@followFailed": {},
+  "unfollowConfirmTitle": "Unfollow {name}?",
+  "@unfollowConfirmTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "timeJustNow": "just now",
+  "@timeJustNow": {},
+  "timeMinutesAgo": "{count}m ago",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "timeHoursAgo": "{count}h ago",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "timeDaysAgo": "{count}d ago",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "timeWeeksAgo": "{count, plural, =1{1 week ago} other{{count} weeks ago}}",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "timeMonthsAgo": "{count, plural, =1{1 month ago} other{{count} months ago}}",
+  "@timeMonthsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "timeYearsAgo": "{count, plural, =1{1 year ago} other{{count} years ago}}",
+  "@timeYearsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "unfollowConfirmBody": "You can follow them again any time.",
+  "@unfollowConfirmBody": {}
 }

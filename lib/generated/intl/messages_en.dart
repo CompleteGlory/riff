@@ -83,14 +83,31 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m29(reason) => "Sign-in failed: ${reason}";
 
-  static String m30(username) =>
+  static String m30(count) => "${count}d ago";
+
+  static String m31(count) => "${count}h ago";
+
+  static String m32(count) => "${count}m ago";
+
+  static String m33(count) =>
+      "${Intl.plural(count, one: '1 month ago', other: '${count} months ago')}";
+
+  static String m34(count) =>
+      "${Intl.plural(count, one: '1 week ago', other: '${count} weeks ago')}";
+
+  static String m35(count) =>
+      "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
+
+  static String m36(username) =>
       "Are you sure you want to unblock @${username}?";
 
-  static String m31(username) => "@${username} has been blocked.";
+  static String m37(name) => "Unfollow ${name}?";
 
-  static String m32(minutes) => "Videos up to ${minutes} minutes";
+  static String m38(username) => "@${username} has been blocked.";
 
-  static String m33(platform) => "Watch on ${platform}";
+  static String m39(minutes) => "Videos up to ${minutes} minutes";
+
+  static String m40(platform) => "Watch on ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -270,7 +287,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "commentOptionsLabel": MessageLookupByLibrary.simpleMessage(
       "Comment options",
     ),
+    "commentUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Comment was deleted or unavailable.",
+    ),
     "commentUpdated": MessageLookupByLibrary.simpleMessage("Comment updated"),
+    "commentWasOnPost": MessageLookupByLibrary.simpleMessage(
+      "Post this comment was on",
+    ),
     "commentedOnYourPost": MessageLookupByLibrary.simpleMessage(
       "commented on your post.",
     ),
@@ -570,8 +593,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Follow artists and musicians to fill your feed.",
     ),
     "followBtn": MessageLookupByLibrary.simpleMessage("Follow"),
+    "followFailed": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t update that follow. Try again.",
+    ),
     "followMorePeople": MessageLookupByLibrary.simpleMessage(
       "Follow more people to grow\nyour discovery feed.",
+    ),
+    "followRequestFailed": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t answer that request. Try again.",
     ),
     "followersLabel": MessageLookupByLibrary.simpleMessage("Followers"),
     "followersTitle": MessageLookupByLibrary.simpleMessage("Followers"),
@@ -823,10 +852,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "notFollowingAnyone": MessageLookupByLibrary.simpleMessage(
       "Not following anyone",
     ),
+    "noteFromRiff": MessageLookupByLibrary.simpleMessage("A note from Riff"),
     "nothingToDiscoverYet": MessageLookupByLibrary.simpleMessage(
       "Nothing to discover yet",
     ),
     "notificationSetUpBtn": MessageLookupByLibrary.simpleMessage("Set up"),
+    "notificationsEmptyBody": MessageLookupByLibrary.simpleMessage(
+      "Likes, comments and follows show up here.",
+    ),
+    "notificationsOffBody": MessageLookupByLibrary.simpleMessage(
+      "Turn them on to hear about messages",
+    ),
+    "notificationsOffTitle": MessageLookupByLibrary.simpleMessage(
+      "Notifications are off",
+    ),
     "notificationsTitle": MessageLookupByLibrary.simpleMessage("Notifications"),
     "nudityOrSexual": MessageLookupByLibrary.simpleMessage(
       "Nudity or sexual content",
@@ -1226,6 +1265,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sharedAPost": MessageLookupByLibrary.simpleMessage("Shared a post"),
     "sharedPost": MessageLookupByLibrary.simpleMessage("Shared post"),
+    "sharedYourPost": MessageLookupByLibrary.simpleMessage("shared your post."),
     "sharingFromPlatform": m28,
     "shortSummaryOfBug": MessageLookupByLibrary.simpleMessage(
       "Short summary of the bug",
@@ -1303,6 +1343,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tapToAddPhotosOrVideos": MessageLookupByLibrary.simpleMessage(
       "Tap to add photos or videos",
     ),
+    "tapToSeeWhy": MessageLookupByLibrary.simpleMessage("Tap to see why"),
     "tellUsMoreAboutIssue": MessageLookupByLibrary.simpleMessage(
       "Tell us more about the issue...",
     ),
@@ -1312,22 +1353,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "thisFieldIsRequired": MessageLookupByLibrary.simpleMessage(
       "This field is required",
     ),
+    "timeDaysAgo": m30,
+    "timeHoursAgo": m31,
+    "timeJustNow": MessageLookupByLibrary.simpleMessage("just now"),
+    "timeMinutesAgo": m32,
+    "timeMonthsAgo": m33,
+    "timeWeeksAgo": m34,
+    "timeYearsAgo": m35,
     "trendingLabel": MessageLookupByLibrary.simpleMessage("Trending"),
     "tryAgainBtn": MessageLookupByLibrary.simpleMessage("Try Again"),
     "tryDifferentName": MessageLookupByLibrary.simpleMessage(
       "Try a different name\nor search term.",
     ),
-    "unblockBody": m30,
+    "unblockBody": m36,
     "unblockBtn": MessageLookupByLibrary.simpleMessage("Unblock"),
     "unblockFailed": MessageLookupByLibrary.simpleMessage(
       "Could not unblock this account. Try again.",
     ),
     "unblockTitle": MessageLookupByLibrary.simpleMessage("Unblock user?"),
     "unfollowBtn": MessageLookupByLibrary.simpleMessage("Unfollow"),
+    "unfollowConfirmBody": MessageLookupByLibrary.simpleMessage(
+      "You can follow them again any time.",
+    ),
+    "unfollowConfirmTitle": m37,
     "unknown": MessageLookupByLibrary.simpleMessage("Unknown"),
     "unlike": MessageLookupByLibrary.simpleMessage("Unlike"),
     "updateBtn": MessageLookupByLibrary.simpleMessage("Update"),
-    "userBlocked": m31,
+    "userBlocked": m38,
     "userName": MessageLookupByLibrary.simpleMessage("Username"),
     "usernameAvailable": MessageLookupByLibrary.simpleMessage(
       "Username is available",
@@ -1352,7 +1404,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "videoTooLarge": MessageLookupByLibrary.simpleMessage(
       "That video is too large to upload. Please choose a shorter clip.",
     ),
-    "videosUpToMinutes": m32,
+    "videosUpToMinutes": m39,
     "viewPostLabel": MessageLookupByLibrary.simpleMessage("View post"),
     "viewsLabel": MessageLookupByLibrary.simpleMessage("Views"),
     "violenceOrDangerous": MessageLookupByLibrary.simpleMessage(
@@ -1362,7 +1414,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("Pause"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("Play"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("Playback speed"),
-    "watchOnPlatform": m33,
+    "watchOnPlatform": m40,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage(
       "What do you listen to?",
     ),
@@ -1401,8 +1453,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "youLabel": MessageLookupByLibrary.simpleMessage("You"),
     "yourCaption": MessageLookupByLibrary.simpleMessage("Your caption"),
     "yourComment": MessageLookupByLibrary.simpleMessage("Your comment"),
+    "yourCommentFlagged": MessageLookupByLibrary.simpleMessage(
+      "Your comment was flagged",
+    ),
     "yourMusicSocialFeed": MessageLookupByLibrary.simpleMessage(
       "Your music social feed",
+    ),
+    "yourPostFlagged": MessageLookupByLibrary.simpleMessage(
+      "Your post was flagged",
     ),
     "yourReportIsAnonymous": MessageLookupByLibrary.simpleMessage(
       "Your report is anonymous. We review all reports carefully.",

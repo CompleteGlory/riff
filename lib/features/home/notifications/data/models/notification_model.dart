@@ -32,6 +32,7 @@ class NotificationModel {
   final NotificationSender? sender; // null for system / admin notifications
   /// 'not_following' | 'pending' | 'following'
   final String followBackStatus;
+
   /// Extra data for admin_notice / post_flagged: {'title': '...', 'body': '...'}
   final Map<String, String>? metadata;
 

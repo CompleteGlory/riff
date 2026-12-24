@@ -15,6 +15,10 @@ class NotificationsRepo {
     await _dio.patch(ApiConstants.markNotificationsRead);
   }
 
+  Future<void> markRead(int id) async {
+    await _dio.patch('${ApiConstants.notifications}/$id/read');
+  }
+
   Future<void> deleteNotification(int id) async {
     await _dio.delete('${ApiConstants.notifications}/$id');
   }

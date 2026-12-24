@@ -71,6 +71,15 @@ class MockNotificationsRepo extends _i1.Mock implements _i4.NotificationsRepo {
           as _i5.Future<void>);
 
   @override
+  _i5.Future<void> markRead(int? id) =>
+      (super.noSuchMethod(
+            Invocation.method(#markRead, [id]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
   _i5.Future<void> deleteNotification(int? id) =>
       (super.noSuchMethod(
             Invocation.method(#deleteNotification, [id]),

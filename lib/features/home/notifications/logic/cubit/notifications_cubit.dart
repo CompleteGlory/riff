@@ -25,6 +25,29 @@ class NotificationsCubit extends Cubit<NotificationsState>
   /// doing nothing, right up until you pull to refresh and it finally sticks.
   int _localChangeEpoch = 0;
 
+  /// Opened here, and not yet known to be read on the server. Every fetch is
+  /// laid over with these, or the next poll would show them unread again.
+  final Set<int> _opened = {};
+
+  NotificationsResponse _withOpened(NotificationsResponse res) {
+    if (_opened.isEmpty) return res;
+    var unread = res.unreadCount;
+    final data = [
+      for (final n in res.data)
+        if (!n.isRead && _opened.contains(n.id))
+          n.copyWith(isRead: true)
+        else
+          n,
+    ];
+    for (final n in res.data) {
+      if (!n.isRead && _opened.contains(n.id)) unread--;
+    }
+    return NotificationsResponse(
+      data: data,
+      unreadCount: unread < 0 ? 0 : unread,
+    );
+  }
+
   /// Runs [fetch] and only emits its result if no local change happened while
   /// it was in flight.
   Future<void> _emitIfNotSuperseded(
@@ -34,12 +57,11 @@ class NotificationsCubit extends Cubit<NotificationsState>
     final epoch = _localChangeEpoch;
     final res = await fetch();
     if (isClosed || epoch != _localChangeEpoch) return;
-    onResult(res);
+    onResult(_withOpened(res));
   }
 
   /// Broadcast stream — HomeLayout listens to show in-app banners
-  final _newNotifController =
-      StreamController<NotificationModel>.broadcast();
+  final _newNotifController = StreamController<NotificationModel>.broadcast();
   Stream<NotificationModel> get onNewNotification => _newNotifController.stream;
 
   NotificationsCubit(this._repo, this._socket) : super(NotificationsInitial());
@@ -65,8 +87,7 @@ class NotificationsCubit extends Cubit<NotificationsState>
   Future<void> silentRefresh() async {
     try {
       final prev = state;
-      final prevUnread =
-          prev is NotificationsLoaded ? prev.unreadCount : 0;
+      final prevUnread = prev is NotificationsLoaded ? prev.unreadCount : 0;
       final prevIds = prev is NotificationsLoaded
           ? prev.notifications.map((n) => n.id).toSet()
           : <int>{};
@@ -122,7 +143,8 @@ class NotificationsCubit extends Cubit<NotificationsState>
       _socket.on('notification', (data) {
         if (isClosed) return;
         final notif = NotificationModel.fromJson(
-            Map<String, dynamic>.from(data as Map));
+          Map<String, dynamic>.from(data as Map),
+        );
         _prependNotification(notif);
         _newNotifController.add(notif); // triggers in-app banner
       });
@@ -136,8 +158,9 @@ class NotificationsCubit extends Cubit<NotificationsState>
 
   void _prependNotification(NotificationModel notif) {
     final cur = state;
-    final list =
-        cur is NotificationsLoaded ? cur.notifications : <NotificationModel>[];
+    final list = cur is NotificationsLoaded
+        ? cur.notifications
+        : <NotificationModel>[];
     final updated = [notif, ...list.where((n) => n.id != notif.id)];
     final unread = updated.where((n) => !n.isRead).length;
     if (!isClosed) emit(NotificationsLoaded(updated, unread));
@@ -151,6 +174,7 @@ class NotificationsCubit extends Cubit<NotificationsState>
     _localChangeEpoch++;
     _pollTimer?.cancel();
     _pollTimer = null;
+    _opened.clear();
     _socket.off('notification');
     _socket.disconnect();
     if (!isClosed) emit(NotificationsInitial());
@@ -183,10 +207,12 @@ class NotificationsCubit extends Cubit<NotificationsState>
 
     final previous = state;
     if (previous is NotificationsLoaded) {
-      emit(NotificationsLoaded(
-        previous.notifications.map((n) => n.copyWith(isRead: true)).toList(),
-        0,
-      ));
+      emit(
+        NotificationsLoaded(
+          previous.notifications.map((n) => n.copyWith(isRead: true)).toList(),
+          0,
+        ),
+      );
     }
 
     try {
@@ -204,7 +230,9 @@ class NotificationsCubit extends Cubit<NotificationsState>
     final cur = state;
     if (cur is NotificationsLoaded && !isClosed) {
       final updated = cur.notifications.where((n) => n.id != id).toList();
-      emit(NotificationsLoaded(updated, updated.where((n) => !n.isRead).length));
+      emit(
+        NotificationsLoaded(updated, updated.where((n) => !n.isRead).length),
+      );
     }
     try {
       await _repo.deleteNotification(id);
@@ -213,29 +241,37 @@ class NotificationsCubit extends Cubit<NotificationsState>
     }
   }
 
-  /// Marks a single notification as read locally (optimistic).
-  /// The server will confirm on the next poll / mark-all-read.
+  /// Marks one notification read, on screen straight away and then on the
+  /// server.
   void markRead(int notifId) {
     final cur = state;
     if (cur is! NotificationsLoaded || isClosed) return;
+    if (!cur.notifications.any((n) => n.id == notifId && !n.isRead)) return;
+    _opened.add(notifId);
+    // A server too old to know the request answers 404. [_opened] keeps the
+    // row read for this run of the app either way.
+    unawaited(_repo.markRead(notifId).catchError((_) {}));
     _localChangeEpoch++;
     final updated = cur.notifications
         .map((n) => n.id == notifId ? n.copyWith(isRead: true) : n)
         .toList();
-    emit(NotificationsLoaded(
-        updated, updated.where((n) => !n.isRead).length));
+    emit(NotificationsLoaded(updated, updated.where((n) => !n.isRead).length));
   }
 
   void updateFollowBackStatus(int notifId, String status) {
     final cur = state;
     if (cur is NotificationsLoaded && !isClosed) {
-      emit(NotificationsLoaded(
-        cur.notifications
-            .map((n) =>
-                n.id == notifId ? n.copyWith(followBackStatus: status) : n)
-            .toList(),
-        cur.unreadCount,
-      ));
+      emit(
+        NotificationsLoaded(
+          cur.notifications
+              .map(
+                (n) =>
+                    n.id == notifId ? n.copyWith(followBackStatus: status) : n,
+              )
+              .toList(),
+          cur.unreadCount,
+        ),
+      );
     }
   }
 

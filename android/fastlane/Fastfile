@@ -25,7 +25,7 @@ platform :android do
 
         Date: 2026-12-24 (build 10029)
 
-        New look (everything except notifications so far)
+        New look
 
         - Chats, message requests, new group and group info are redesigned,
           in light and dark.
@@ -44,6 +44,11 @@ platform :android do
         - Your profile and other people's are redesigned, along with the
           lists of followers, following and likes.
         - The menu and every settings screen are redesigned.
+        - Notifications are redesigned. A flagged post or comment now opens
+          with the reason, and shares say who shared your post.
+        - If accepting or deleting a follow request fails, the app says so.
+        - A notification you have opened no longer turns unread again.
+        - Times such as "5m ago" now follow your language.
         - The welcome, sign-in, sign-up, password reset and first-time setup
           screens are redesigned.
         - You can paste the whole password reset code, or let your phone

@@ -84,13 +84,30 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m29(reason) => "فشل تسجيل الدخول: ${reason}";
 
-  static String m30(username) => "هل أنت متأكد من إلغاء حظر @${username}؟";
+  static String m30(count) => "منذ ${count} ي";
 
-  static String m31(username) => "تم حظر @${username}.";
+  static String m31(count) => "منذ ${count} س";
 
-  static String m32(minutes) => "فيديوهات حتى ${minutes} دقائق";
+  static String m32(count) => "منذ ${count} د";
 
-  static String m33(platform) => "مشاهدة على ${platform}";
+  static String m33(count) =>
+      "${Intl.plural(count, one: 'منذ شهر', two: 'منذ شهرين', few: 'منذ ${count} أشهر', other: 'منذ ${count} شهرًا')}";
+
+  static String m34(count) =>
+      "${Intl.plural(count, one: 'منذ أسبوع', two: 'منذ أسبوعين', few: 'منذ ${count} أسابيع', other: 'منذ ${count} أسبوعًا')}";
+
+  static String m35(count) =>
+      "${Intl.plural(count, one: 'منذ سنة', two: 'منذ سنتين', few: 'منذ ${count} سنوات', other: 'منذ ${count} سنة')}";
+
+  static String m36(username) => "هل أنت متأكد من إلغاء حظر @${username}؟";
+
+  static String m37(name) => "إلغاء متابعة ${name}؟";
+
+  static String m38(username) => "تم حظر @${username}.";
+
+  static String m39(minutes) => "فيديوهات حتى ${minutes} دقائق";
+
+  static String m40(platform) => "مشاهدة على ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -266,7 +283,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "commentOptionsLabel": MessageLookupByLibrary.simpleMessage(
       "خيارات التعليق",
     ),
+    "commentUnavailable": MessageLookupByLibrary.simpleMessage(
+      "التعليق محذوف أو غير متاح.",
+    ),
     "commentUpdated": MessageLookupByLibrary.simpleMessage("تم تحديث التعليق"),
+    "commentWasOnPost": MessageLookupByLibrary.simpleMessage(
+      "المنشور الذي كان عليه التعليق",
+    ),
     "commentedOnYourPost": MessageLookupByLibrary.simpleMessage(
       "علّق على منشورك.",
     ),
@@ -538,8 +561,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "تابع الفنانين والموسيقيين لملء خلاصتك.",
     ),
     "followBtn": MessageLookupByLibrary.simpleMessage("متابعة"),
+    "followFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذر تحديث المتابعة. حاول مرة أخرى.",
+    ),
     "followMorePeople": MessageLookupByLibrary.simpleMessage(
       "تابع المزيد من الأشخاص لتنمية\nخلاصة الاكتشاف الخاصة بك.",
+    ),
+    "followRequestFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذر الرد على الطلب. حاول مرة أخرى.",
     ),
     "followersLabel": MessageLookupByLibrary.simpleMessage("المتابعون"),
     "followersTitle": MessageLookupByLibrary.simpleMessage("المتابعون"),
@@ -803,10 +832,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "notFollowingAnyone": MessageLookupByLibrary.simpleMessage(
       "لا تتابع أحداً بعد",
     ),
+    "noteFromRiff": MessageLookupByLibrary.simpleMessage("ملاحظة من Riff"),
     "nothingToDiscoverYet": MessageLookupByLibrary.simpleMessage(
       "لا يوجد شيء للاكتشاف بعد",
     ),
     "notificationSetUpBtn": MessageLookupByLibrary.simpleMessage("إعداد"),
+    "notificationsEmptyBody": MessageLookupByLibrary.simpleMessage(
+      "الإعجابات والتعليقات والمتابعات تظهر هنا.",
+    ),
+    "notificationsOffBody": MessageLookupByLibrary.simpleMessage(
+      "فعّلها لتصلك الرسائل",
+    ),
+    "notificationsOffTitle": MessageLookupByLibrary.simpleMessage(
+      "الإشعارات متوقفة",
+    ),
     "notificationsTitle": MessageLookupByLibrary.simpleMessage("الإشعارات"),
     "nudityOrSexual": MessageLookupByLibrary.simpleMessage(
       "محتوى فاضح أو جنسي",
@@ -1208,6 +1247,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sharedAPost": MessageLookupByLibrary.simpleMessage("شارك منشورًا"),
     "sharedPost": MessageLookupByLibrary.simpleMessage("منشور مشترك"),
+    "sharedYourPost": MessageLookupByLibrary.simpleMessage("شارك منشورك."),
     "sharingFromPlatform": m28,
     "shortSummaryOfBug": MessageLookupByLibrary.simpleMessage(
       "ملخص قصير للخطأ",
@@ -1283,6 +1323,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tapToAddPhotosOrVideos": MessageLookupByLibrary.simpleMessage(
       "اضغط لإضافة صور أو مقاطع فيديو",
     ),
+    "tapToSeeWhy": MessageLookupByLibrary.simpleMessage("اضغط لمعرفة السبب"),
     "tellUsMoreAboutIssue": MessageLookupByLibrary.simpleMessage(
       "أخبرنا المزيد عن المشكلة...",
     ),
@@ -1292,22 +1333,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "thisFieldIsRequired": MessageLookupByLibrary.simpleMessage(
       "هذا الحقل مطلوب",
     ),
+    "timeDaysAgo": m30,
+    "timeHoursAgo": m31,
+    "timeJustNow": MessageLookupByLibrary.simpleMessage("الآن"),
+    "timeMinutesAgo": m32,
+    "timeMonthsAgo": m33,
+    "timeWeeksAgo": m34,
+    "timeYearsAgo": m35,
     "trendingLabel": MessageLookupByLibrary.simpleMessage("رائج"),
     "tryAgainBtn": MessageLookupByLibrary.simpleMessage("حاول مجدداً"),
     "tryDifferentName": MessageLookupByLibrary.simpleMessage(
       "جرب اسماً مختلفاً\nأو مصطلح بحث آخر.",
     ),
-    "unblockBody": m30,
+    "unblockBody": m36,
     "unblockBtn": MessageLookupByLibrary.simpleMessage("إلغاء الحظر"),
     "unblockFailed": MessageLookupByLibrary.simpleMessage(
       "تعذر إلغاء حظر هذا الحساب. حاول مرة أخرى.",
     ),
     "unblockTitle": MessageLookupByLibrary.simpleMessage("إلغاء حظر المستخدم؟"),
     "unfollowBtn": MessageLookupByLibrary.simpleMessage("إلغاء المتابعة"),
+    "unfollowConfirmBody": MessageLookupByLibrary.simpleMessage(
+      "يمكنك متابعته مرة أخرى في أي وقت.",
+    ),
+    "unfollowConfirmTitle": m37,
     "unknown": MessageLookupByLibrary.simpleMessage("غير معروف"),
     "unlike": MessageLookupByLibrary.simpleMessage("إلغاء الإعجاب"),
     "updateBtn": MessageLookupByLibrary.simpleMessage("تحديث"),
-    "userBlocked": m31,
+    "userBlocked": m38,
     "userName": MessageLookupByLibrary.simpleMessage("اسم المستخدم"),
     "usernameAvailable": MessageLookupByLibrary.simpleMessage(
       "اسم المستخدم متاح",
@@ -1332,7 +1384,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "videoTooLarge": MessageLookupByLibrary.simpleMessage(
       "هذا الفيديو كبير جدًا للرفع. من فضلك اختر مقطعًا أقصر.",
     ),
-    "videosUpToMinutes": m32,
+    "videosUpToMinutes": m39,
     "viewPostLabel": MessageLookupByLibrary.simpleMessage("عرض المنشور"),
     "viewsLabel": MessageLookupByLibrary.simpleMessage("المشاهدات"),
     "violenceOrDangerous": MessageLookupByLibrary.simpleMessage(
@@ -1342,7 +1394,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("إيقاف مؤقت"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("تشغيل"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("سرعة التشغيل"),
-    "watchOnPlatform": m33,
+    "watchOnPlatform": m40,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage("ماذا تستمع؟"),
     "whatDoYouPlay": MessageLookupByLibrary.simpleMessage("ماذا تعزف؟"),
     "whatHappened": MessageLookupByLibrary.simpleMessage("ماذا حدث؟"),
@@ -1379,8 +1431,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "youLabel": MessageLookupByLibrary.simpleMessage("أنت"),
     "yourCaption": MessageLookupByLibrary.simpleMessage("تعليقك"),
     "yourComment": MessageLookupByLibrary.simpleMessage("تعليقك"),
+    "yourCommentFlagged": MessageLookupByLibrary.simpleMessage(
+      "تم الإبلاغ عن تعليقك",
+    ),
     "yourMusicSocialFeed": MessageLookupByLibrary.simpleMessage(
       "شبكتك الموسيقية الاجتماعية",
+    ),
+    "yourPostFlagged": MessageLookupByLibrary.simpleMessage(
+      "تم الإبلاغ عن منشورك",
     ),
     "yourReportIsAnonymous": MessageLookupByLibrary.simpleMessage(
       "تقريرك مجهول الهوية. نراجع جميع التقارير بعناية.",

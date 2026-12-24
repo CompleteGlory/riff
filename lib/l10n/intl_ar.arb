@@ -890,5 +890,81 @@
     "placeholders": {
       "minutes": {"type": "String"}
     }
-  }
+  },
+  "sharedYourPost": "شارك منشورك.",
+  "@sharedYourPost": {},
+  "notificationsEmptyBody": "الإعجابات والتعليقات والمتابعات تظهر هنا.",
+  "@notificationsEmptyBody": {},
+  "notificationsOffTitle": "الإشعارات متوقفة",
+  "@notificationsOffTitle": {},
+  "notificationsOffBody": "فعّلها لتصلك الرسائل",
+  "@notificationsOffBody": {},
+  "yourPostFlagged": "تم الإبلاغ عن منشورك",
+  "@yourPostFlagged": {},
+  "yourCommentFlagged": "تم الإبلاغ عن تعليقك",
+  "@yourCommentFlagged": {},
+  "noteFromRiff": "ملاحظة من Riff",
+  "@noteFromRiff": {},
+  "tapToSeeWhy": "اضغط لمعرفة السبب",
+  "@tapToSeeWhy": {},
+  "commentUnavailable": "التعليق محذوف أو غير متاح.",
+  "@commentUnavailable": {},
+  "commentWasOnPost": "المنشور الذي كان عليه التعليق",
+  "@commentWasOnPost": {},
+  "followRequestFailed": "تعذر الرد على الطلب. حاول مرة أخرى.",
+  "@followRequestFailed": {},
+  "followFailed": "تعذر تحديث المتابعة. حاول مرة أخرى.",
+  "@followFailed": {},
+  "unfollowConfirmTitle": "إلغاء متابعة {name}؟",
+  "@unfollowConfirmTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "timeJustNow": "الآن",
+  "@timeJustNow": {},
+  "timeMinutesAgo": "منذ {count} د",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "timeHoursAgo": "منذ {count} س",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "timeDaysAgo": "منذ {count} ي",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "timeWeeksAgo": "{count, plural, =1{منذ أسبوع} =2{منذ أسبوعين} few{منذ {count} أسابيع} other{منذ {count} أسبوعًا}}",
+  "@timeWeeksAgo": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "timeMonthsAgo": "{count, plural, =1{منذ شهر} =2{منذ شهرين} few{منذ {count} أشهر} other{منذ {count} شهرًا}}",
+  "@timeMonthsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "timeYearsAgo": "{count, plural, =1{منذ سنة} =2{منذ سنتين} few{منذ {count} سنوات} other{منذ {count} سنة}}",
+  "@timeYearsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "unfollowConfirmBody": "يمكنك متابعته مرة أخرى في أي وقت.",
+  "@unfollowConfirmBody": {}
 }

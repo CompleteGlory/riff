@@ -65,6 +65,29 @@ void main() {
     await cubit.load();
   }
 
+  group('markRead', () {
+    test('an opened notification stays read when the next fetch still has it '
+        'unread', () async {
+      await loadWith([notification(1), notification(2)]);
+      // A server without the request, which is every one until it is deployed.
+      when(repo.markRead(1)).thenAnswer((_) async => throw Exception('404'));
+
+      cubit.markRead(1);
+      await cubit.silentRefresh();
+
+      final state = cubit.state as NotificationsLoaded;
+      expect(state.notifications.map((n) => n.isRead), [true, false]);
+      expect(state.unreadCount, 1);
+      verify(repo.markRead(1)).called(1);
+    });
+
+    test('one already read asks the server for nothing', () async {
+      await loadWith([notification(1, isRead: true)]);
+      cubit.markRead(1);
+      verifyNever(repo.markRead(any));
+    });
+  });
+
   group('markAllRead', () {
     test('clears the badge and marks every notification read', () async {
       await loadWith([notification(1), notification(2)]);

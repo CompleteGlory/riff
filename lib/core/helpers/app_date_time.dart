@@ -22,6 +22,8 @@
 /// inside the app is already local and callers can format it directly.
 library;
 
+import 'package:riff/generated/l10n.dart';
+
 /// Parses an API timestamp and returns it in the device's local time zone.
 ///
 /// A string with an explicit offset (`Z` or `+03:00`) is honoured; a naive
@@ -70,24 +72,19 @@ String timeAgoFrom(DateTime dateTime) {
 
   // Clock skew (or a timestamp stamped a moment ahead of us) shouldn't render
   // as a negative age.
-  if (difference.isNegative) return 'just now';
+  // Built directly rather than through a context: this is called from plain
+  // functions, and follows whatever language the app last loaded.
+  final l = S();
+  if (difference.isNegative) return l.timeJustNow;
 
-  if (difference.inSeconds < 60) {
-    return 'just now';
-  } else if (difference.inMinutes < 60) {
-    return '${difference.inMinutes}m ago';
-  } else if (difference.inHours < 24) {
-    return '${difference.inHours}h ago';
-  } else if (difference.inDays < 7) {
-    return '${difference.inDays}d ago';
-  } else if (difference.inDays < 30) {
-    final weeks = (difference.inDays / 7).floor();
-    return '$weeks week${weeks > 1 ? 's' : ''} ago';
-  } else if (difference.inDays < 365) {
-    final months = (difference.inDays / 30).floor();
-    return '$months month${months > 1 ? 's' : ''} ago';
-  } else {
-    final years = (difference.inDays / 365).floor();
-    return '$years year${years > 1 ? 's' : ''} ago';
+  final days = difference.inDays;
+  if (difference.inSeconds < 60) return l.timeJustNow;
+  if (difference.inMinutes < 60) {
+    return l.timeMinutesAgo('${difference.inMinutes}');
   }
+  if (difference.inHours < 24) return l.timeHoursAgo('${difference.inHours}');
+  if (days < 7) return l.timeDaysAgo('$days');
+  if (days < 30) return l.timeWeeksAgo(days ~/ 7);
+  if (days < 365) return l.timeMonthsAgo(days ~/ 30);
+  return l.timeYearsAgo(days ~/ 365);
 }

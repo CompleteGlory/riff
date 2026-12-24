@@ -10,6 +10,8 @@ class FollowPill extends StatefulWidget {
     super.key,
     required this.userId,
     this.status = 'not_following',
+    this.onChanged,
+    this.confirmName,
   });
 
   final String userId;
@@ -17,6 +19,12 @@ class FollowPill extends StatefulWidget {
   /// Where things stand to begin with: `following`, `pending` or
   /// `not_following`.
   final String status;
+
+  final ValueChanged<String>? onChanged;
+
+  /// Set to ask "Unfollow {name}?" first, where the pill is easy to hit by
+  /// accident.
+  final String? confirmName;
 
   @override
   State<FollowPill> createState() => _FollowPillState();
@@ -26,8 +34,27 @@ class _FollowPillState extends State<FollowPill> {
   late String _status = widget.status;
   bool _busy = false;
 
+  @override
+  void didUpdateWidget(FollowPill old) {
+    super.didUpdateWidget(old);
+    if (old.status != widget.status) _status = widget.status;
+  }
+
   Future<void> _toggle() async {
+    final name = widget.confirmName;
+    if (_status == 'following' && name != null) {
+      final s = S.of(context);
+      final sure = await showRiffConfirm(
+        context,
+        title: s.unfollowConfirmTitle(name),
+        body: s.unfollowConfirmBody,
+        cancelLabel: s.cancelBtn,
+        confirmLabel: s.unfollowBtn,
+      );
+      if (!sure || !mounted) return;
+    }
     setState(() => _busy = true);
+    final before = _status;
     final cubit = getIt<FollowCubit>();
     if (_status == 'not_following') {
       await cubit.follow(widget.userId);
@@ -42,6 +69,11 @@ class _FollowPillState extends State<FollowPill> {
       _busy = false;
       if (after is FollowSuccess) _status = after.status;
     });
+    if (_status == before) {
+      showRiffSnack(context, S.of(context).followFailed);
+    } else {
+      widget.onChanged?.call(_status);
+    }
   }
 
   @override

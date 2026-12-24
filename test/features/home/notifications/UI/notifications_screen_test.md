@@ -38,13 +38,19 @@ clears itself.
   callback defaulting to the real Firebase call, following the pattern
   established in the login tests.
 
+**Rows** - every kind of row in both themes, both languages, large text and a
+small phone; where a tap goes (a share opens the share, a flagged post opens
+with the reason, a comment that is gone says so); answering a follow request,
+including when it fails; and that unfollowing asks first.
+
+`_FollowRepo` is a hand-written fake whose `works` flag makes answers fail.
+`FollowCubit` never throws, so only a failing repo proves the row checks the
+result.
+
 ## What "read" looks like on screen
 
-For follow / like / comment notifications the *only* visual difference is the
-row's background tint — read rows are transparent, unread ones carry a ~6–8%
-accent wash. (Admin and flagged tiles also drop a coloured dot.) So
-`unreadRowCount` counts `Container`s with a non-transparent colour rather than
-looking for a label.
+Unread rows sit on a raised background and carry `ValueKey('unread')`, which is
+what `unreadRowCount` counts.
 
 ## Timing gotcha
 

@@ -9,6 +9,8 @@ the "mark all as read sometimes works, sometimes doesn't" report.
   rolls the list back and returns `false` when the server rejects it; updates
   optimistically *before* the request resolves; still calls the server when
   nothing is loaded yet.
+- **`markRead`** — an opened row stays read when the next fetch still has it
+  unread, even if the server refuses the request; one already read asks nothing.
 - **Surviving route disposal** — `close()` (what `BlocProvider` calls) leaves
   the cubit usable, including its polling timer.
 - **Stale fetches** — a `getNotifications()` that was already in flight when the

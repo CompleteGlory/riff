@@ -5772,6 +5772,217 @@ class S {
       args: [minutes],
     );
   }
+
+  /// `shared your post.`
+  String get sharedYourPost {
+    return Intl.message(
+      'shared your post.',
+      name: 'sharedYourPost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Likes, comments and follows show up here.`
+  String get notificationsEmptyBody {
+    return Intl.message(
+      'Likes, comments and follows show up here.',
+      name: 'notificationsEmptyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Notifications are off`
+  String get notificationsOffTitle {
+    return Intl.message(
+      'Notifications are off',
+      name: 'notificationsOffTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn them on to hear about messages`
+  String get notificationsOffBody {
+    return Intl.message(
+      'Turn them on to hear about messages',
+      name: 'notificationsOffBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your post was flagged`
+  String get yourPostFlagged {
+    return Intl.message(
+      'Your post was flagged',
+      name: 'yourPostFlagged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your comment was flagged`
+  String get yourCommentFlagged {
+    return Intl.message(
+      'Your comment was flagged',
+      name: 'yourCommentFlagged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A note from Riff`
+  String get noteFromRiff {
+    return Intl.message(
+      'A note from Riff',
+      name: 'noteFromRiff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap to see why`
+  String get tapToSeeWhy {
+    return Intl.message(
+      'Tap to see why',
+      name: 'tapToSeeWhy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Comment was deleted or unavailable.`
+  String get commentUnavailable {
+    return Intl.message(
+      'Comment was deleted or unavailable.',
+      name: 'commentUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Post this comment was on`
+  String get commentWasOnPost {
+    return Intl.message(
+      'Post this comment was on',
+      name: 'commentWasOnPost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't answer that request. Try again.`
+  String get followRequestFailed {
+    return Intl.message(
+      'Couldn\'t answer that request. Try again.',
+      name: 'followRequestFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't update that follow. Try again.`
+  String get followFailed {
+    return Intl.message(
+      'Couldn\'t update that follow. Try again.',
+      name: 'followFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unfollow {name}?`
+  String unfollowConfirmTitle(String name) {
+    return Intl.message(
+      'Unfollow $name?',
+      name: 'unfollowConfirmTitle',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `just now`
+  String get timeJustNow {
+    return Intl.message('just now', name: 'timeJustNow', desc: '', args: []);
+  }
+
+  /// `{count}m ago`
+  String timeMinutesAgo(String count) {
+    return Intl.message(
+      '${count}m ago',
+      name: 'timeMinutesAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count}h ago`
+  String timeHoursAgo(String count) {
+    return Intl.message(
+      '${count}h ago',
+      name: 'timeHoursAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count}d ago`
+  String timeDaysAgo(String count) {
+    return Intl.message(
+      '${count}d ago',
+      name: 'timeDaysAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 week ago} other{{count} weeks ago}}`
+  String timeWeeksAgo(num count) {
+    return Intl.plural(
+      count,
+      one: '1 week ago',
+      other: '$count weeks ago',
+      name: 'timeWeeksAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 month ago} other{{count} months ago}}`
+  String timeMonthsAgo(num count) {
+    return Intl.plural(
+      count,
+      one: '1 month ago',
+      other: '$count months ago',
+      name: 'timeMonthsAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 year ago} other{{count} years ago}}`
+  String timeYearsAgo(num count) {
+    return Intl.plural(
+      count,
+      one: '1 year ago',
+      other: '$count years ago',
+      name: 'timeYearsAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `You can follow them again any time.`
+  String get unfollowConfirmBody {
+    return Intl.message(
+      'You can follow them again any time.',
+      name: 'unfollowConfirmBody',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -99,7 +99,7 @@ lib/core/
 
 ### The redesign (in progress on `feature/ui-redesign`)
 
-Everything except notifications is done. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
+Every screen is done. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
 rather than `ColorManager` / `TextStyles`:
 
 - `lib/core/themes/riff_palette.dart`: colours for both themes
@@ -767,7 +767,7 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Chat model timestamp normalisation | `test/features/home/chat/data/models/chat_models_test.dart` | [chat_models_test.md](test/features/home/chat/data/models/chat_models_test.md) |
 | Duplicate-conversation collapsing | `test/features/home/chat/logic/cubit/conversation_dedupe_test.dart` | [conversation_dedupe_test.md](test/features/home/chat/logic/cubit/conversation_dedupe_test.md) |
 | Chats list dedupe wiring | `test/features/home/chat/logic/cubit/chats_list_cubit_test.dart` | [chats_list_cubit_test.md](test/features/home/chat/logic/cubit/chats_list_cubit_test.md) |
-| Mark-all-read renders instantly | `test/features/home/notifications/UI/notifications_screen_test.dart` | [notifications_screen_test.md](test/features/home/notifications/UI/notifications_screen_test.md) |
+| Notification rows, taps, follow answers, mark-all-read | `test/features/home/notifications/UI/notifications_screen_test.dart` | [notifications_screen_test.md](test/features/home/notifications/UI/notifications_screen_test.md) |
 | Read-receipt derivation (API) | `src/modules/chat/message-status.spec.ts` (NestJS repo) | [message-status.spec.md](/Users/magd/apis/riff/src/modules/chat/message-status.spec.md) |
 | Delete-account request body | `test/features/home/account_settings/data/repos/delete_account_repo_test.dart` | [delete_account_repo_test.md](test/features/home/account_settings/data/repos/delete_account_repo_test.md) |
 | Delete-account states | `test/features/home/account_settings/logic/delete_account_cubit_test.dart` | [delete_account_cubit_test.md](test/features/home/account_settings/logic/delete_account_cubit_test.md) |
@@ -887,6 +887,9 @@ not (it drives `image_picker` directly).
 | Edited posts did not change in the feed | `UpdatePostScreen` | It refreshed `getIt<FeedCubit>()`, which is a factory: a brand-new cubit nobody was showing. Use `FeedCubit.requestRefresh()` |
 | "No reels yet" never appeared | `ReelsScreen` | An empty list always showed the spinner, whatever the state |
 | The camera stayed black after leaving the app and returning | `RiffCameraScreen` | The controller was released on `inactive`, and the `resumed` branch was behind a check for a live controller. Refusing the microphone also counted as refusing the camera |
+| A failed accept, decline or follow-back looked as if it had worked | `NotificationsScreen`, `FollowPill` | `FollowCubit` never throws: `acceptFollow`/`rejectFollow` return a bool and `follow`/`unfollow` leave their answer in the state. The rows awaited a `catch` that could not run, and read the state of a different (factory) cubit |
+| An opened notification turned unread again | `NotificationsCubit.markRead`, `PATCH /users/me/notifications/:id/read` (API) | Reading one row was only ever local, so the 30-second poll repainted it. The app now tells the server, and keeps the row read itself if the server is too old to know the request |
+| Flagged posts opened without the reason; shares had no text | `NotificationsScreen` | Rows opened the plain post rather than `FlaggedPostDetailScreen`, and `share` was not a type the app knew |
 | iOS would not build with Xcode 27 | `ios/Podfile` | Xcode 27 errors on any pod whose deployment target is below 15.0, and most plugins still declare 9.0-13.0. `post_install` raises them to the app's own minimum |
 
 ---
