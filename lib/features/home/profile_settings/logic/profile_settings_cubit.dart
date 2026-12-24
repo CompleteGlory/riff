@@ -156,7 +156,7 @@ class ProfileSettingsCubit extends Cubit<ProfileSettingsState> {
         emit(state.copyWith(
           isSaving: false,
           saveSuccess: false,
-          errorMessage: err.errors?.first.message ?? 'Unknown error',
+          errorMessage: err.errors?.firstOrNull?.message ?? err.message,
         ));
       },
     );

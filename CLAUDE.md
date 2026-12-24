@@ -99,7 +99,7 @@ lib/core/
 
 ### The redesign (in progress on `feature/ui-redesign`)
 
-Chat, groups, search, the tab bar and profiles are done; every other area still
+Chat, groups, search, the tab bar, profiles and settings are done; every other area still
 has the old look. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
 rather than `ColorManager` / `TextStyles`:
 
@@ -107,7 +107,8 @@ rather than `ColorManager` / `TextStyles`:
   (`RiffPalette.of(context)`), text sizes (`RiffText`), artwork (`RiffArt`).
 - `lib/core/widgets/riff_icon.dart`: the icon set (`RiffIcon(RiffIcons.send)`).
 - `lib/core/widgets/riff_ui.dart`: app bar, buttons, fields, rows, empty states,
-  chips, sheets, dialogs and snackbars.
+  chips, sheets, dialogs, snackbars, forms (`RiffFormPage`, `RiffField`) and
+  settings rows (`RiffTile`, `RiffSwitch`).
 - `lib/features/home/feed/Ui/widgets/post/post_tile.dart`: `PostTile`, a post in
   any grid.
 - `lib/features/home/profile/UI/widgets/`: the parts both profile screens share,
@@ -733,6 +734,8 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Chat and group screens, every state, theme, language | `test/features/home/chat/UI/chat_screens_test.dart` | [chat_screens_test.md](test/features/home/chat/UI/chat_screens_test.md) |
 | Your profile and other people's | `test/features/home/profile/UI/profile_screens_test.dart` | [profile_screens_test.md](test/features/home/profile/UI/profile_screens_test.md) |
 | Followers, following and likes list | `test/features/home/follow/UI/follow_list_screen_test.dart` | [follow_list_screen_test.md](test/features/home/follow/UI/follow_list_screen_test.md) |
+| The drawer and every settings screen | `test/features/home/settings/UI/settings_screens_test.dart` | [settings_screens_test.md](test/features/home/settings/UI/settings_screens_test.md) |
+| Private account: real value, failures | `test/features/home/account_settings/logic/privacy_cubit_test.dart` | [privacy_cubit_test.md](test/features/home/account_settings/logic/privacy_cubit_test.md) |
 | Now-playing strip, every state | `test/features/social_share/UI/widgets/now_playing_card_test.dart` | [now_playing_card_test.md](test/features/social_share/UI/widgets/now_playing_card_test.md) |
 | Search and explore, every state | `test/features/home/search/UI/search_screen_test.dart` | [search_screen_test.md](test/features/home/search/UI/search_screen_test.md) |
 | Chat list re-sort after a delete | `test/features/home/chat/logic/conversation_ordering_test.dart` | [conversation_ordering_test.md](test/features/home/chat/logic/conversation_ordering_test.md) |
@@ -869,6 +872,7 @@ full widget test.
 | Long videos could not be uploaded | `VideoCompressor`, `media_limits.dart`, `CreatePostRepo` / `UpdatePostRepo` / `ChatRepo` | The 80 MB cap was applied to the **original** file at pick time, and the API answers 413 above it. A phone's 3-minute 1080p clip is ~176 MB and one minute of 4K is ~340 MB, so ordinary long videos were refused before anything was sent. The app now compresses on the device first (H.264, 2.5 Mbps, the API's own target) and applies the cap to the result; gallery videos are limited by length instead (`kMaxGalleryVideoDuration`, 3 minutes) |
 | Server-side video transcoding failed on Linux only | `upload-to-storage.ts` (API) | The scale filter used `force_divisible_by`, which the 2018 ffmpeg in `@ffmpeg-installer/linux-x64` does not have. It exits with "Option not found", and the fallback stores the original untouched, so nothing surfaced. The Mac package bundles a newer ffmpeg, so it worked locally. Even dimensions now come from a second `scale` with `trunc(iw/2)*2`. Check any filter change against the Linux binary |
 | Everyone else's now-playing said "Unknown Track" by "Unknown Artist" | `SpotifyNowPlaying`, `SpotifyNowPlayingRepo` | `GET /users/:id/spotify/now-playing` returns flat fields (`trackName`, `artistName`), but the app read it with the parser for Spotify's own response (`item.name`), found nothing and filled in fallback text. Your own card calls Spotify directly, so it looked fine to whoever was testing. There are now two readers, `fromSpotify` and `fromRiffApi`; both return null when no track is named, which hides the card. The request also sent the stored 15-minute token over bare `http`, so the card vanished later in a session; it now uses `SessionManager.validAccessToken()` |
+| The Private Account switch always started off | `PrivacyCubit`, `AccountSettingsScreen` | The drawer passed a constant `false`, because `GET /users/me` has no `is_private`. Someone with a private account saw "off", and one tap to "turn it on" sent `true` again while a second made them public. It now reads `is_private` from the public profile endpoint and shows no switch until that arrives |
 | iOS would not build with Xcode 27 | `ios/Podfile` | Xcode 27 errors on any pod whose deployment target is below 15.0, and most plugins still declare 9.0-13.0. `post_install` raises them to the app's own minimum |
 
 ---

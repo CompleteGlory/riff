@@ -12,6 +12,7 @@ import 'package:riff/features/auth/login/data/repos/login_repo.dart';
 import 'package:riff/features/auth/login/logic/cubit/login_cubit.dart';
 import 'package:riff/features/auth/signup/data/repos/signup_repo.dart';
 import 'package:riff/features/auth/signup/logic/cubit/signup_cubit.dart';
+import 'package:riff/features/home/account_settings/logic/privacy_cubit.dart';
 import 'package:riff/features/home/add_post/data/repos/create_post_repo.dart';
 import 'package:riff/features/home/add_post/data/repos/update_post_repo.dart';
 import 'package:riff/features/home/add_post/data/repos/delete_post_repo.dart';
@@ -137,6 +138,7 @@ Future<void> setUpGetIt() async {
 
   // follow
   getIt.registerLazySingleton<FollowRepo>(() => FollowRepo(dio));
+  getIt.registerFactory<PrivacyCubit>(() => PrivacyCubit(getIt(), getIt()));
   getIt.registerFactory<FollowCubit>(() => FollowCubit(getIt()));
 
   // search

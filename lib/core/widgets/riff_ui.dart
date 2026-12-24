@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/utils/media_url.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/generated/l10n.dart';
 
 /// Building blocks of the redesign, shared by every screen that has moved to it.
 
@@ -384,86 +385,179 @@ class RiffSearchField extends StatelessWidget {
   }
 }
 
-/// A labelled text field. [error] replaces the outline and explains itself.
-class RiffField extends StatelessWidget {
+/// A labelled text field, with room under it for a problem or a note.
+class RiffField extends StatefulWidget {
   const RiffField({
     super.key,
     required this.label,
     required this.controller,
     this.hint,
     this.error,
+    this.note,
+    this.success = false,
+    this.suffix,
+    this.minLines = 1,
     this.maxLines = 1,
+    this.maxLength,
     this.onRaised = false,
+    this.password = false,
+    this.latin = false,
+    this.enabled = true,
+    this.capitalization = TextCapitalization.sentences,
+    this.keyboardType,
+    this.action,
+    this.autofill,
     this.onChanged,
+    this.onSubmitted,
   });
 
   final String label;
   final TextEditingController controller;
   final String? hint;
   final String? error;
+
+  /// Shown under the field when there is no [error].
+  final String? note;
+
+  /// Marks [note] as good news.
+  final bool success;
+  final Widget? suffix;
+  final int minLines;
   final int maxLines;
+  final int? maxLength;
 
   /// Set inside a sheet, where the field's usual colour is the sheet's own.
   final bool onRaised;
+
+  /// Hides what is typed, with a button to show it.
+  final bool password;
+
+  /// An email, username or password: left to right in any language, and never
+  /// corrected or capitalised.
+  final bool latin;
+  final bool enabled;
+  final TextCapitalization capitalization;
+  final TextInputType? keyboardType;
+  final TextInputAction? action;
+  final Iterable<String>? autofill;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  State<RiffField> createState() => _RiffFieldState();
+}
+
+class _RiffFieldState extends State<RiffField> {
+  bool _hidden = true;
 
   @override
   Widget build(BuildContext context) {
     final p = RiffPalette.of(context);
+    final w = widget;
+    final latin = w.latin || w.password;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     OutlineInputBorder border([Color? color]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(14.r),
       borderSide: color == null
           ? BorderSide.none
           : BorderSide(color: color, width: 1.5),
     );
+    final suffix = w.password
+        ? IconButton(
+            tooltip: _hidden
+                ? S.of(context).showPassword
+                : S.of(context).hidePassword,
+            onPressed: () => setState(() => _hidden = !_hidden),
+            icon: RiffIcon(
+              _hidden ? RiffIcons.eye : RiffIcons.eyeOff,
+              size: 20.r,
+              color: p.muted,
+            ),
+          )
+        : w.suffix == null
+        ? null
+        : Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14.w),
+            child: Align(widthFactor: 1, heightFactor: 1, child: w.suffix),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ExcludeSemantics(
-          child: Text(label, style: RiffText.s14.copyWith(color: p.text)),
+          child: Text(w.label, style: RiffText.s14.copyWith(color: p.text)),
         ),
         SizedBox(height: 8.h),
         Semantics(
-          label: label,
+          label: w.label,
           child: TextField(
-            controller: controller,
-            onChanged: onChanged,
-            minLines: 1,
-            maxLines: maxLines,
-            textCapitalization: TextCapitalization.sentences,
-            style: RiffText.s15.copyWith(color: p.text),
+            controller: w.controller,
+            enabled: w.enabled,
+            obscureText: w.password && _hidden,
+            onChanged: w.onChanged,
+            onSubmitted: w.onSubmitted,
+            keyboardType: w.keyboardType,
+            textInputAction: w.action,
+            autofillHints: w.autofill,
+            minLines: w.password ? null : w.minLines,
+            maxLines: w.maxLines,
+            maxLength: w.maxLength,
+            autocorrect: !latin,
+            enableSuggestions: !latin,
+            textDirection: latin ? TextDirection.ltr : null,
+            textAlign: latin && rtl ? TextAlign.right : TextAlign.start,
+            textCapitalization: latin
+                ? TextCapitalization.none
+                : w.capitalization,
+            style: RiffText.s15.copyWith(color: w.enabled ? p.text : p.muted),
             cursorColor: p.accentText,
             decoration: InputDecoration(
-              hintText: hint,
+              hintText: w.hint,
+              hintTextDirection: Directionality.of(context),
               hintStyle: RiffText.s15.copyWith(color: p.muted),
+              counterText: '',
               filled: true,
-              fillColor: onRaised ? p.raised : p.surface,
+              fillColor: w.onRaised ? p.raised : p.surface,
               isDense: true,
+              suffixIcon: suffix,
+              suffixIconConstraints: const BoxConstraints(),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.5.h,
               ),
               border: border(),
-              enabledBorder: border(error == null ? null : RiffPalette.danger),
+              disabledBorder: border(),
+              enabledBorder: border(w.error == null ? null : RiffPalette.danger),
               focusedBorder: border(
-                error == null ? p.accentText : RiffPalette.danger,
+                w.error == null ? p.accentText : RiffPalette.danger,
               ),
             ),
           ),
         ),
-        if (error != null)
+        if (w.error != null || w.note != null)
           Padding(
             padding: EdgeInsets.only(top: 7.h),
             child: Row(
               children: [
-                RiffIcon(RiffIcons.warn, size: 16.r, color: p.error),
-                SizedBox(width: 6.w),
+                if (w.error != null || w.success) ...[
+                  RiffIcon(
+                    w.error != null ? RiffIcons.warn : RiffIcons.check,
+                    size: 16.r,
+                    color: w.error != null ? p.error : p.accentText,
+                  ),
+                  SizedBox(width: 6.w),
+                ],
                 Flexible(
                   child: Semantics(
                     liveRegion: true,
                     child: Text(
-                      error!,
-                      style: RiffText.s13.copyWith(color: p.error),
+                      w.error ?? w.note!,
+                      style: RiffText.s13.copyWith(
+                        color: w.error != null
+                            ? p.error
+                            : w.success
+                            ? p.accentText
+                            : p.muted,
+                      ),
                     ),
                   ),
                 ),
@@ -471,6 +565,132 @@ class RiffField extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A form: fields that scroll, and the one main action held at the bottom.
+class RiffFormPage extends StatelessWidget {
+  const RiffFormPage({
+    super.key,
+    required this.title,
+    required this.children,
+    required this.action,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: RiffPalette.of(context).background,
+    appBar: RiffAppBar(title: title),
+    body: SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 20.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
+            child: SizedBox(width: double.infinity, child: action),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One line of a settings screen or menu.
+class RiffTile extends StatelessWidget {
+  const RiffTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.destructive = false,
+  });
+
+  final RiffIcons icon;
+  final String title;
+  final String? subtitle;
+
+  /// Defaults to an arrow when the tile can be tapped.
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    final color = destructive ? p.error : p.text;
+    return MergeSemantics(
+      child: Semantics(
+        button: onTap != null && trailing == null,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 11.h),
+            child: Row(
+              children: [
+                RiffIcon(icon, size: 23.r, color: color),
+                SizedBox(width: 15.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: RiffText.s15.copyWith(color: color)),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: RiffText.s13.copyWith(color: p.muted),
+                        ),
+                    ],
+                  ),
+                ),
+                if (trailing != null || onTap != null) ...[
+                  SizedBox(width: 12.w),
+                  trailing ??
+                      RiffIcon(RiffIcons.next, size: 18.r, color: p.muted),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An on/off switch.
+class RiffSwitch extends StatelessWidget {
+  const RiffSwitch({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+
+  /// Null disables it.
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    return Switch(
+      value: value,
+      onChanged: onChanged,
+      activeThumbColor: RiffPalette.ink,
+      activeTrackColor: RiffPalette.lime,
+      inactiveThumbColor: p.muted,
+      inactiveTrackColor: p.raised,
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     );
   }
 }
@@ -821,13 +1041,15 @@ Future<T?> showRiffSheet<T>(
   );
 }
 
-/// Asks before something that can't be undone. True only on [confirmLabel].
+/// Asks before going ahead. True only on [confirmLabel], which is red unless
+/// [destructive] is off.
 Future<bool> showRiffConfirm(
   BuildContext context, {
   required String title,
   required String body,
   required String cancelLabel,
   required String confirmLabel,
+  bool destructive = true,
 }) async {
   final p = RiffPalette.of(context);
   final confirmed = await showDialog<bool>(
@@ -860,7 +1082,9 @@ Future<bool> showRiffConfirm(
                 Expanded(
                   child: RiffButton(
                     label: confirmLabel,
-                    kind: RiffButtonKind.danger,
+                    kind: destructive
+                        ? RiffButtonKind.danger
+                        : RiffButtonKind.primary,
                     onPressed: () => Navigator.pop(context, true),
                   ),
                 ),

@@ -27,12 +27,20 @@ class BlockCubit extends Cubit<BlockState> {
     }
   }
 
-  Future<void> unblockUser(String userId) async {
-    // Optimistic remove
-    final cur = state;
-    if (cur is BlockLoaded && !isClosed) {
-      emit(BlockLoaded(cur.blockedUsers.where((u) => u.id != userId).toList()));
+  /// False when it failed, in which case the person is put back in the list.
+  Future<bool> unblockUser(String userId) async {
+    final before = state;
+    if (before is BlockLoaded) {
+      emit(
+        BlockLoaded(before.blockedUsers.where((u) => u.id != userId).toList()),
+      );
     }
-    try { await _repo.unblockUser(userId); } catch (_) {}
+    try {
+      await _repo.unblockUser(userId);
+      return true;
+    } catch (_) {
+      if (!isClosed && before is BlockLoaded) emit(before);
+      return false;
+    }
   }
 }

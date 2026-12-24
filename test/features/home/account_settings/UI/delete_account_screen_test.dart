@@ -87,7 +87,7 @@ void main() {
       await pumpScreen(tester);
       final s = S.of(tester.element(find.byType(DeleteAccountScreen)));
 
-      await tester.enterText(find.byType(TextFormField), 'hunter2');
+      await tester.enterText(find.byType(TextField), 'hunter2');
       await tester.tap(find.text(s.deleteAccountButton));
       await tester.pumpAndSettle();
 
@@ -108,7 +108,7 @@ void main() {
       await pumpScreen(tester);
       final s = S.of(tester.element(find.byType(DeleteAccountScreen)));
 
-      await tester.enterText(find.byType(TextFormField), 'hunter2');
+      await tester.enterText(find.byType(TextField), 'hunter2');
       await tester.tap(find.text(s.deleteAccountButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text(s.deleteAccountCancel).last);
@@ -134,7 +134,7 @@ void main() {
       await pumpScreen(tester, provider: 'google');
       final s = S.of(tester.element(find.byType(DeleteAccountScreen)));
 
-      await tester.enterText(find.byType(TextFormField), 'someone-else');
+      await tester.enterText(find.byType(TextField), 'someone-else');
       await tester.tap(find.text(s.deleteAccountButton));
       await tester.pumpAndSettle();
 
@@ -149,7 +149,7 @@ void main() {
       await pumpScreen(tester, provider: 'google');
       final s = S.of(tester.element(find.byType(DeleteAccountScreen)));
 
-      await tester.enterText(find.byType(TextFormField), 'magd');
+      await tester.enterText(find.byType(TextField), 'magd');
       await submitAndConfirm(tester, s);
 
       verify(mockRepo.deleteAccount(

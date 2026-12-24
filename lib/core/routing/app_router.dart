@@ -37,6 +37,7 @@ import 'package:riff/features/home/account_settings/UI/account_settings_screen.d
 import 'package:riff/features/home/account_settings/UI/change_password_screen.dart';
 import 'package:riff/features/home/account_settings/UI/delete_account_screen.dart';
 import 'package:riff/features/home/account_settings/logic/change_password_cubit.dart';
+import 'package:riff/features/home/account_settings/logic/privacy_cubit.dart';
 import 'package:riff/features/home/account_settings/logic/delete_account_cubit.dart';
 
 class AppRouter {
@@ -238,9 +239,11 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const AboutUsScreen());
 
       case Routes.accountSettings:
-        final isPrivate = settings.arguments as bool? ?? false;
         return MaterialPageRoute(
-          builder: (_) => AccountSettingsScreen(initialIsPrivate: isPrivate),
+          builder: (_) => BlocProvider(
+            create: (_) => getIt<PrivacyCubit>()..load(),
+            child: const AccountSettingsScreen(),
+          ),
         );
 
       case Routes.changePassword:

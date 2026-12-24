@@ -5255,6 +5255,166 @@ class S {
   String get shareSong {
     return Intl.message('Share song', name: 'shareSong', desc: '', args: []);
   }
+
+  /// `Log out?`
+  String get logOutTitle {
+    return Intl.message('Log out?', name: 'logOutTitle', desc: '', args: []);
+  }
+
+  /// `You'll need to sign in again to see your messages.`
+  String get logOutBody {
+    return Intl.message(
+      'You\'ll need to sign in again to see your messages.',
+      name: 'logOutBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't load this setting. Tap to try again.`
+  String get privacyLoadFailed {
+    return Intl.message(
+      'Couldn\'t load this setting. Tap to try again.',
+      name: 'privacyLoadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show password`
+  String get showPassword {
+    return Intl.message(
+      'Show password',
+      name: 'showPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide password`
+  String get hidePassword {
+    return Intl.message(
+      'Hide password',
+      name: 'hidePassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unblock`
+  String get unblockBtn {
+    return Intl.message('Unblock', name: 'unblockBtn', desc: '', args: []);
+  }
+
+  /// `Unblock user?`
+  String get unblockTitle {
+    return Intl.message(
+      'Unblock user?',
+      name: 'unblockTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Are you sure you want to unblock @{username}?`
+  String unblockBody(String username) {
+    return Intl.message(
+      'Are you sure you want to unblock @$username?',
+      name: 'unblockBody',
+      desc: '',
+      args: [username],
+    );
+  }
+
+  /// `Could not unblock this account. Try again.`
+  String get unblockFailed {
+    return Intl.message(
+      'Could not unblock this account. Try again.',
+      name: 'unblockFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No blocked users`
+  String get noBlockedUsers {
+    return Intl.message(
+      'No blocked users',
+      name: 'noBlockedUsers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Users you block won't appear in your feed or searches.`
+  String get noBlockedUsersBody {
+    return Intl.message(
+      'Users you block won\'t appear in your feed or searches.',
+      name: 'noBlockedUsersBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Full name is required`
+  String get fullNameRequired {
+    return Intl.message(
+      'Full name is required',
+      name: 'fullNameRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `e.g. John Doe`
+  String get fullNameExample {
+    return Intl.message(
+      'e.g. John Doe',
+      name: 'fullNameExample',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Instruments`
+  String get instrumentsLabel {
+    return Intl.message(
+      'Instruments',
+      name: 'instrumentsLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap to select the instruments you play`
+  String get instrumentsSubtitle {
+    return Intl.message(
+      'Tap to select the instruments you play',
+      name: 'instrumentsSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `e.g. Dark mode for comments`
+  String get pleaseDescribeFeatureHint {
+    return Intl.message(
+      'e.g. Dark mode for comments',
+      name: 'pleaseDescribeFeatureHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send us an email`
+  String get sendUsAnEmail {
+    return Intl.message(
+      'Send us an email',
+      name: 'sendUsAnEmail',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

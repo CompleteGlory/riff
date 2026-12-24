@@ -49,6 +49,11 @@ void main() {
     WidgetTester tester, {
     bool scrollToPreferences = false,
   }) async {
+    // A phone: on the default 800-wide test screen both pickers fit without
+    // scrolling, so there would be nothing to scroll to.
+    tester.view.physicalSize = const Size(375, 667);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpApp(
       tester,
       Builder(

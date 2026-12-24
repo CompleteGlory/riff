@@ -761,5 +761,41 @@
   "disconnectSpotify": "إلغاء ربط Spotify",
   "@disconnectSpotify": {},
   "shareSong": "مشاركة الأغنية",
-  "@shareSong": {}
+  "@shareSong": {},
+  "logOutTitle": "تسجيل الخروج؟",
+  "@logOutTitle": {},
+  "logOutBody": "ستحتاج إلى تسجيل الدخول مرة أخرى لرؤية رسائلك.",
+  "@logOutBody": {},
+  "privacyLoadFailed": "تعذر تحميل هذا الإعداد. اضغط للمحاولة مرة أخرى.",
+  "@privacyLoadFailed": {},
+  "showPassword": "إظهار كلمة المرور",
+  "@showPassword": {},
+  "hidePassword": "إخفاء كلمة المرور",
+  "@hidePassword": {},
+  "unblockBtn": "إلغاء الحظر",
+  "@unblockBtn": {},
+  "unblockTitle": "إلغاء حظر المستخدم؟",
+  "@unblockTitle": {},
+  "unblockBody": "هل أنت متأكد من إلغاء حظر @{username}؟",
+  "@unblockBody": {
+    "placeholders": {
+      "username": {"type": "String"}
+    }
+  },
+  "unblockFailed": "تعذر إلغاء حظر هذا الحساب. حاول مرة أخرى.",
+  "@unblockFailed": {},
+  "noBlockedUsers": "لا يوجد مستخدمون محظورون",
+  "@noBlockedUsers": {},
+  "noBlockedUsersBody": "لن يظهر المستخدمون الذين تحظرهم في خلاصتك أو نتائج البحث.",
+  "@noBlockedUsersBody": {},
+  "fullNameExample": "مثال: محمد أحمد",
+  "@fullNameExample": {},
+  "instrumentsLabel": "الآلات الموسيقية",
+  "@instrumentsLabel": {},
+  "instrumentsSubtitle": "اضغط لاختيار الآلات التي تعزف عليها",
+  "@instrumentsSubtitle": {},
+  "pleaseDescribeFeatureHint": "مثال: الوضع الداكن للتعليقات",
+  "@pleaseDescribeFeatureHint": {},
+  "sendUsAnEmail": "أرسل لنا بريدًا إلكترونيًا",
+  "@sendUsAnEmail": {}
 }

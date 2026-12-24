@@ -33,7 +33,7 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
         if (!isClosed) {
           emit(state.copyWith(
             status: ChangePasswordStatus.failure,
-            errorMessage: err.errors?.first.message ?? 'Unknown error',
+            errorMessage: err.errors?.firstOrNull?.message ?? err.message,
           ));
         }
       },

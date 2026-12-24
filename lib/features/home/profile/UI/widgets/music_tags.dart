@@ -24,6 +24,7 @@ const musicArt = <String, (String, Color)>{
   'Hang': ('hang', Color(0xFF26A69A)),
   'Saxophone': ('saxophone', Color(0xFF26A69A)),
   'DJ': ('sound-mixer', Color(0xFF9E7BE0)),
+  'Sound Engineer': ('sound-mixer', Color(0xFF90A4AE)),
   'Singer': ('microphone', Color(0xFFEC407A)),
   'Listener': ('headphones', Color(0xFF9E7BE0)),
 };
@@ -60,6 +61,66 @@ class MusicTags extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Every genre or instrument, to pick any number from.
+class MusicPicker extends StatelessWidget {
+  const MusicPicker({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onToggle,
+  });
+
+  final List<String> options;
+  final List<String> selected;
+  final ValueChanged<String> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    return Wrap(
+      spacing: 8.w,
+      runSpacing: 8.h,
+      children: [
+        for (final option in options)
+          Semantics(
+            button: true,
+            selected: selected.contains(option),
+            child: Material(
+              color: selected.contains(option)
+                  ? RiffPalette.lime
+                  : p.surface,
+              borderRadius: BorderRadius.circular(22.r),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => onToggle(option),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(7.r, 7.r, 14.w, 7.r),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _TagArt(option),
+                      SizedBox(width: 8.w),
+                      Flexible(
+                        child: Text(
+                          option,
+                          style: RiffText.s14.copyWith(
+                            color: selected.contains(option)
+                                ? RiffPalette.ink
+                                : p.text,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
       ],

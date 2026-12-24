@@ -79,9 +79,11 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m27(reason) => "فشل تسجيل الدخول: ${reason}";
 
-  static String m28(username) => "تم حظر @${username}.";
+  static String m28(username) => "هل أنت متأكد من إلغاء حظر @${username}؟";
 
-  static String m29(platform) => "مشاهدة على ${platform}";
+  static String m29(username) => "تم حظر @${username}.";
+
+  static String m30(platform) => "مشاهدة على ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -532,6 +534,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "هل نسيت كلمة المرور؟",
     ),
     "fullName": MessageLookupByLibrary.simpleMessage("الاسم الكامل"),
+    "fullNameExample": MessageLookupByLibrary.simpleMessage("مثال: محمد أحمد"),
+    "fullNameRequired": MessageLookupByLibrary.simpleMessage(
+      "الاسم الكامل مطلوب",
+    ),
     "galleryItemUnavailable": MessageLookupByLibrary.simpleMessage(
       "تعذّر فتح هذا العنصر. جرّب غيره.",
     ),
@@ -606,14 +612,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "helpUsFixIssues": MessageLookupByLibrary.simpleMessage(
       "ساعدنا في إصلاح المشكلات",
     ),
+    "hidePassword": MessageLookupByLibrary.simpleMessage("إخفاء كلمة المرور"),
     "highSeverity": MessageLookupByLibrary.simpleMessage("عالية"),
     "howWeHandleData": MessageLookupByLibrary.simpleMessage(
       "كيف نتعامل مع بياناتك",
     ),
     "impersonation": MessageLookupByLibrary.simpleMessage("انتحال شخصية"),
     "instrumentsFilter": MessageLookupByLibrary.simpleMessage("الآلات"),
+    "instrumentsLabel": MessageLookupByLibrary.simpleMessage(
+      "الآلات الموسيقية",
+    ),
     "instrumentsSection": MessageLookupByLibrary.simpleMessage(
       "الآلات الموسيقية",
+    ),
+    "instrumentsSubtitle": MessageLookupByLibrary.simpleMessage(
+      "اضغط لاختيار الآلات التي تعزف عليها",
     ),
     "intellectualPropertyViolation": MessageLookupByLibrary.simpleMessage(
       "انتهاك حقوق الملكية الفكرية",
@@ -641,6 +654,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "loadingPost": MessageLookupByLibrary.simpleMessage("جارٍ تحميل المنشور…"),
     "logOut": MessageLookupByLibrary.simpleMessage("تسجيل الخروج"),
+    "logOutBody": MessageLookupByLibrary.simpleMessage(
+      "ستحتاج إلى تسجيل الدخول مرة أخرى لرؤية رسائلك.",
+    ),
+    "logOutTitle": MessageLookupByLibrary.simpleMessage("تسجيل الخروج؟"),
     "loginBtn": MessageLookupByLibrary.simpleMessage("تسجيل الدخول"),
     "loginLink": MessageLookupByLibrary.simpleMessage("تسجيل الدخول"),
     "loginTitle": MessageLookupByLibrary.simpleMessage(
@@ -692,6 +709,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "newPasswordLabel": MessageLookupByLibrary.simpleMessage(
       "كلمة المرور الجديدة",
+    ),
+    "noBlockedUsers": MessageLookupByLibrary.simpleMessage(
+      "لا يوجد مستخدمون محظورون",
+    ),
+    "noBlockedUsersBody": MessageLookupByLibrary.simpleMessage(
+      "لن يظهر المستخدمون الذين تحظرهم في خلاصتك أو نتائج البحث.",
     ),
     "noCommentsYet": MessageLookupByLibrary.simpleMessage(
       "لا توجد تعليقات بعد",
@@ -830,6 +853,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pleaseDescribeFeature": MessageLookupByLibrary.simpleMessage(
       "يرجى وصف طلب الميزة",
     ),
+    "pleaseDescribeFeatureHint": MessageLookupByLibrary.simpleMessage(
+      "مثال: الوضع الداكن للتعليقات",
+    ),
     "pleaseEnterContentBeforePosting": MessageLookupByLibrary.simpleMessage(
       "يرجى إدخال محتوى قبل النشر.",
     ),
@@ -939,6 +965,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "presenceLastSeenYesterdayAt": m17,
     "presenceOnline": MessageLookupByLibrary.simpleMessage("متصل"),
     "privacyAppearance": MessageLookupByLibrary.simpleMessage("المظهر واللغة"),
+    "privacyLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذر تحميل هذا الإعداد. اضغط للمحاولة مرة أخرى.",
+    ),
     "privacyPolicyConsentPrefix": MessageLookupByLibrary.simpleMessage(
       "لقد قرأت وأوافق على ",
     ),
@@ -1086,6 +1115,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sendCodeBtn": MessageLookupByLibrary.simpleMessage("إرسال الرمز"),
     "sendMessage": MessageLookupByLibrary.simpleMessage("إرسال"),
+    "sendUsAnEmail": MessageLookupByLibrary.simpleMessage(
+      "أرسل لنا بريدًا إلكترونيًا",
+    ),
     "sendingFile": MessageLookupByLibrary.simpleMessage("جارٍ إرسال الملف…"),
     "sendingPhoto": MessageLookupByLibrary.simpleMessage("جارٍ إرسال الصورة…"),
     "sendingVideo": MessageLookupByLibrary.simpleMessage("جارٍ إرسال الفيديو…"),
@@ -1114,6 +1146,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "shortSummaryOfBug": MessageLookupByLibrary.simpleMessage(
       "ملخص قصير للخطأ",
     ),
+    "showPassword": MessageLookupByLibrary.simpleMessage("إظهار كلمة المرور"),
     "signInFailedWithReason": m27,
     "signingIn": MessageLookupByLibrary.simpleMessage("جارٍ تسجيل الدخول…"),
     "skipBtn": MessageLookupByLibrary.simpleMessage("تخطى"),
@@ -1197,11 +1230,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tryDifferentName": MessageLookupByLibrary.simpleMessage(
       "جرب اسماً مختلفاً\nأو مصطلح بحث آخر.",
     ),
+    "unblockBody": m28,
+    "unblockBtn": MessageLookupByLibrary.simpleMessage("إلغاء الحظر"),
+    "unblockFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذر إلغاء حظر هذا الحساب. حاول مرة أخرى.",
+    ),
+    "unblockTitle": MessageLookupByLibrary.simpleMessage("إلغاء حظر المستخدم؟"),
     "unfollowBtn": MessageLookupByLibrary.simpleMessage("إلغاء المتابعة"),
     "unknown": MessageLookupByLibrary.simpleMessage("غير معروف"),
     "unlike": MessageLookupByLibrary.simpleMessage("إلغاء الإعجاب"),
     "updateBtn": MessageLookupByLibrary.simpleMessage("تحديث"),
-    "userBlocked": m28,
+    "userBlocked": m29,
     "userName": MessageLookupByLibrary.simpleMessage("اسم المستخدم"),
     "usernameAvailable": MessageLookupByLibrary.simpleMessage(
       "اسم المستخدم متاح",
@@ -1233,7 +1272,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("إيقاف مؤقت"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("تشغيل"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("سرعة التشغيل"),
-    "watchOnPlatform": m29,
+    "watchOnPlatform": m30,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage("ماذا تستمع؟"),
     "whatDoYouPlay": MessageLookupByLibrary.simpleMessage("ماذا تعزف؟"),
     "whatHappened": MessageLookupByLibrary.simpleMessage("ماذا حدث؟"),

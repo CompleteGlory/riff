@@ -78,9 +78,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m27(reason) => "Sign-in failed: ${reason}";
 
-  static String m28(username) => "@${username} has been blocked.";
+  static String m28(username) =>
+      "Are you sure you want to unblock @${username}?";
 
-  static String m29(platform) => "Watch on ${platform}";
+  static String m29(username) => "@${username} has been blocked.";
+
+  static String m30(platform) => "Watch on ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -561,6 +564,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Forgot your Password?",
     ),
     "fullName": MessageLookupByLibrary.simpleMessage("Full Name"),
+    "fullNameExample": MessageLookupByLibrary.simpleMessage("e.g. John Doe"),
+    "fullNameRequired": MessageLookupByLibrary.simpleMessage(
+      "Full name is required",
+    ),
     "galleryItemUnavailable": MessageLookupByLibrary.simpleMessage(
       "That item couldn\'t be opened. Try another.",
     ),
@@ -635,13 +642,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "helpUsFixIssues": MessageLookupByLibrary.simpleMessage(
       "Help us fix issues",
     ),
+    "hidePassword": MessageLookupByLibrary.simpleMessage("Hide password"),
     "highSeverity": MessageLookupByLibrary.simpleMessage("High"),
     "howWeHandleData": MessageLookupByLibrary.simpleMessage(
       "How we handle your data",
     ),
     "impersonation": MessageLookupByLibrary.simpleMessage("Impersonation"),
     "instrumentsFilter": MessageLookupByLibrary.simpleMessage("Instruments"),
+    "instrumentsLabel": MessageLookupByLibrary.simpleMessage("Instruments"),
     "instrumentsSection": MessageLookupByLibrary.simpleMessage("Instruments"),
+    "instrumentsSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Tap to select the instruments you play",
+    ),
     "intellectualPropertyViolation": MessageLookupByLibrary.simpleMessage(
       "Intellectual property violation",
     ),
@@ -670,6 +682,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "loadingPost": MessageLookupByLibrary.simpleMessage("Loading post…"),
     "logOut": MessageLookupByLibrary.simpleMessage("Log out"),
+    "logOutBody": MessageLookupByLibrary.simpleMessage(
+      "You\'ll need to sign in again to see your messages.",
+    ),
+    "logOutTitle": MessageLookupByLibrary.simpleMessage("Log out?"),
     "loginBtn": MessageLookupByLibrary.simpleMessage("Login"),
     "loginLink": MessageLookupByLibrary.simpleMessage("login"),
     "loginTitle": MessageLookupByLibrary.simpleMessage("Login To your account"),
@@ -718,6 +734,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter your new password",
     ),
     "newPasswordLabel": MessageLookupByLibrary.simpleMessage("New Password"),
+    "noBlockedUsers": MessageLookupByLibrary.simpleMessage("No blocked users"),
+    "noBlockedUsersBody": MessageLookupByLibrary.simpleMessage(
+      "Users you block won\'t appear in your feed or searches.",
+    ),
     "noCommentsYet": MessageLookupByLibrary.simpleMessage("No comments yet"),
     "noConnection": MessageLookupByLibrary.simpleMessage("No Connection"),
     "noConversationsYet": MessageLookupByLibrary.simpleMessage(
@@ -853,6 +873,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pleaseDescribeFeature": MessageLookupByLibrary.simpleMessage(
       "Please describe your feature request",
     ),
+    "pleaseDescribeFeatureHint": MessageLookupByLibrary.simpleMessage(
+      "e.g. Dark mode for comments",
+    ),
     "pleaseEnterContentBeforePosting": MessageLookupByLibrary.simpleMessage(
       "Please enter content before posting.",
     ),
@@ -963,6 +986,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "presenceOnline": MessageLookupByLibrary.simpleMessage("Online"),
     "privacyAppearance": MessageLookupByLibrary.simpleMessage(
       "Appearance & language",
+    ),
+    "privacyLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t load this setting. Tap to try again.",
     ),
     "privacyPolicyConsentPrefix": MessageLookupByLibrary.simpleMessage(
       "I have read and agree to the ",
@@ -1103,6 +1129,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sendCodeBtn": MessageLookupByLibrary.simpleMessage("Send Code"),
     "sendMessage": MessageLookupByLibrary.simpleMessage("Send"),
+    "sendUsAnEmail": MessageLookupByLibrary.simpleMessage("Send us an email"),
     "sendingFile": MessageLookupByLibrary.simpleMessage("Sending file…"),
     "sendingPhoto": MessageLookupByLibrary.simpleMessage("Sending photo…"),
     "sendingVideo": MessageLookupByLibrary.simpleMessage("Sending video…"),
@@ -1131,6 +1158,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "shortSummaryOfBug": MessageLookupByLibrary.simpleMessage(
       "Short summary of the bug",
     ),
+    "showPassword": MessageLookupByLibrary.simpleMessage("Show password"),
     "signInFailedWithReason": m27,
     "signingIn": MessageLookupByLibrary.simpleMessage("Signing in…"),
     "skipBtn": MessageLookupByLibrary.simpleMessage("Skip"),
@@ -1216,11 +1244,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tryDifferentName": MessageLookupByLibrary.simpleMessage(
       "Try a different name\nor search term.",
     ),
+    "unblockBody": m28,
+    "unblockBtn": MessageLookupByLibrary.simpleMessage("Unblock"),
+    "unblockFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not unblock this account. Try again.",
+    ),
+    "unblockTitle": MessageLookupByLibrary.simpleMessage("Unblock user?"),
     "unfollowBtn": MessageLookupByLibrary.simpleMessage("Unfollow"),
     "unknown": MessageLookupByLibrary.simpleMessage("Unknown"),
     "unlike": MessageLookupByLibrary.simpleMessage("Unlike"),
     "updateBtn": MessageLookupByLibrary.simpleMessage("Update"),
-    "userBlocked": m28,
+    "userBlocked": m29,
     "userName": MessageLookupByLibrary.simpleMessage("UserName"),
     "usernameAvailable": MessageLookupByLibrary.simpleMessage(
       "Username is available",
@@ -1252,7 +1286,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("Pause"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("Play"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("Playback speed"),
-    "watchOnPlatform": m29,
+    "watchOnPlatform": m30,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage(
       "What do you listen to?",
     ),
