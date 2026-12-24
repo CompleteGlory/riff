@@ -43,6 +43,9 @@ class MessageBubble extends StatelessWidget {
   /// a pending image bubble lays out zero-height and can't be tapped for real.
   static const imageTapKey = Key('chatImageBubble');
 
+  /// Identifies the voice note speed button for tests.
+  static const speedTapKey = Key('chatVoiceNoteSpeed');
+
   const MessageBubble({
     super.key,
     required this.message,
@@ -737,10 +740,15 @@ class _AudioBubbleState extends State<_AudioBubble> {
   StreamSubscription? _posSub;
   StreamSubscription? _durSub;
 
+  /// Held rather than re-read from the singleton, so the listener is removed
+  /// from the same notifier it was added to.
+  final _speed = VoiceNotePlayback.instance.speed;
+
   @override
   void initState() {
     super.initState();
     _player = AudioPlayer();
+    _speed.addListener(_onSpeedChanged);
     _total = Duration(seconds: widget.duration);
 
     _stateSub = _player.onPlayerStateChanged.listen((s) {
@@ -761,8 +769,27 @@ class _AudioBubbleState extends State<_AudioBubble> {
     });
   }
 
+  /// Repaints the label, and changes speed mid-note if this one is playing.
+  void _onSpeedChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_pState == PlayerState.playing) _applySpeed();
+  }
+
+  /// Only called on a playing note. The rate belongs to the player and every
+  /// bubble has its own, so each note is told as it starts.
+  Future<void> _applySpeed() async {
+    try {
+      await _player.setPlaybackRate(_speed.value);
+    } catch (e) {
+      // The note still plays, at the wrong speed; not worth interrupting it.
+      debugPrint('Voice note speed not applied: $e');
+    }
+  }
+
   @override
   void dispose() {
+    _speed.removeListener(_onSpeedChanged);
     _stateSub?.cancel();
     _posSub?.cancel();
     _durSub?.cancel();
@@ -795,6 +822,13 @@ class _AudioBubbleState extends State<_AudioBubble> {
       await _player.play(UrlSource(widget.url));
     } else if (widget.localPath != null && widget.localPath!.isNotEmpty) {
       await _player.play(DeviceFileSource(widget.localPath!));
+    } else {
+      return;
+    }
+    // Skipped if another note took over while this one was loading.
+    if (mounted &&
+        identical(VoiceNotePlayback.instance.currentOwner, this)) {
+      await _applySpeed();
     }
   }
 
@@ -889,7 +923,51 @@ class _AudioBubbleState extends State<_AudioBubble> {
             ],
           ),
         ),
+        _SpeedButton(speed: _speed.value, fg: widget.fg),
       ]),
+    );
+  }
+}
+
+/// Steps voice note playback through 1x, 1.5x and 2x.
+class _SpeedButton extends StatelessWidget {
+  final double speed;
+  final Color fg;
+  const _SpeedButton({required this.speed, required this.fg});
+
+  /// "1x", "1.5x", "2x" — no trailing ".0".
+  String get _label =>
+      '${speed == speed.roundToDouble() ? speed.toInt() : speed}×';
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: MessageBubble.speedTapKey,
+        behavior: HitTestBehavior.opaque,
+        onTap: VoiceNotePlayback.instance.cycleSpeed,
+        // The padding is part of the tap target; the pill alone is too small.
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
+          child: Container(
+            // Fixed, so the slider doesn't resize as the label changes.
+            width: 40.w,
+            padding: EdgeInsets.symmetric(vertical: 4.h),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: fg.withValues(alpha: speed == 1 ? 0.12 : 0.24),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Text(
+              _label,
+              // Digits and the sign stay in this order in Arabic too.
+              textDirection: TextDirection.ltr,
+              style: TextStyles.font12semiBold.copyWith(color: fg),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

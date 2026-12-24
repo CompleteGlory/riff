@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 /// Keeps at most one voice note audible at a time.
 ///
 /// Every voice-note bubble owns its own `AudioPlayer`, and nothing used to
@@ -23,6 +25,24 @@ class VoiceNotePlayback {
 
   /// Drops the singleton's state between tests — it outlives any one of them.
   static void resetInstanceForTest() => _instance = VoiceNotePlayback._();
+
+  /// The playback speeds on offer, in the order tapping steps through them.
+  static const speeds = [1.0, 1.5, 2.0];
+
+  final ValueNotifier<double> _speed = ValueNotifier(speeds.first);
+
+  /// The speed every voice note plays at.
+  ///
+  /// Shared rather than kept per bubble: someone who picks 2x is choosing how
+  /// they listen, and having to pick it again for each note in a run of them
+  /// would defeat the point. Lasts until the app is closed.
+  ValueListenable<double> get speed => _speed;
+
+  /// Moves to the next speed, wrapping back to normal after the fastest.
+  void cycleSpeed() {
+    final next = (speeds.indexOf(_speed.value) + 1) % speeds.length;
+    _speed.value = speeds[next];
+  }
 
   Object? _owner;
   Future<void> Function()? _stop;

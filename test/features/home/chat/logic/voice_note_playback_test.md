@@ -28,6 +28,7 @@ navigates away — is exactly the one where no widget is left to do it.
 - `stopAll` silences the current note, and is harmless when nothing is playing
 - `claim` **awaits** the previous note's stop before returning, so the caller
   can start playing immediately afterwards without the two overlapping
+- `speed` steps 1x, 1.5x, 2x and back to 1x, and carries over to the next note
 
 ## Mocks
 

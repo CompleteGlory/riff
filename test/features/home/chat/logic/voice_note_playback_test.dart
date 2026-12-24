@@ -101,6 +101,28 @@ void main() {
 
     expect(aStopped, isTrue);
   });
+
+  group('speed', () {
+    test('starts at normal and steps through 1.5x and 2x, then wraps', () {
+      final playback = VoiceNotePlayback.instance;
+      final seen = [playback.speed.value];
+      for (var i = 0; i < 3; i++) {
+        playback.cycleSpeed();
+        seen.add(playback.speed.value);
+      }
+
+      expect(seen, [1.0, 1.5, 2.0, 1.0]);
+    });
+
+    test('is kept when another note takes over', () async {
+      final playback = VoiceNotePlayback.instance;
+      await playback.claim(owner('a'), () async {});
+      playback.cycleSpeed();
+      await playback.claim(owner('b'), () async {});
+
+      expect(playback.speed.value, 1.5);
+    });
+  });
 }
 
 class _Owner {
