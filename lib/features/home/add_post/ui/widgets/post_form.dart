@@ -294,6 +294,8 @@ class _MediaCell extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // What shows while a large photo is still being read.
+          ColoredBox(color: RiffPalette.of(context).surface),
           if (file == null)
             PostMedia(item as String)
           else if (isVideo)

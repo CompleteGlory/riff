@@ -68,6 +68,15 @@ class ChatCubit extends Cubit<ChatState> {
   /// be retried without asking the user to type or re-record anything.
   final Map<String, _OutboundMessage> _outbound = {};
   final Map<String, Timer> _pendingTimers = {};
+
+  /// How long someone counts as typing after their last keystroke.
+  ///
+  /// Their app announces every key and announces stopping, but closing it or
+  /// losing the connection mid-sentence announces nothing, and the dots used to
+  /// stay until the chat was reopened.
+  @visibleForTesting
+  static Duration typingTimeout = const Duration(seconds: 6);
+  final Map<String, Timer> _typingTimers = {};
   int _clientSeq = 0;
 
   /// How long an unacknowledged send waits before it is called failed.
@@ -215,6 +224,20 @@ class ChatCubit extends Cubit<ChatState> {
     });
   }
 
+  void _setTyping(String userId, bool typing) {
+    _typingTimers.remove(userId)?.cancel();
+    final cur = state;
+    if (cur is! ChatLoaded || isClosed) return;
+    if (typing) {
+      _typingTimers[userId] = Timer(
+        typingTimeout,
+        () => _setTyping(userId, false),
+      );
+    }
+    if ((cur.typingUsers[userId] ?? false) == typing) return;
+    emit(cur.copyWith(typingUsers: {...cur.typingUsers, userId: typing}));
+  }
+
   /// The signed-in user's id, once [_loadMe] has run.
   String? get myId => _me?.id;
 
@@ -252,6 +275,9 @@ class ChatCubit extends Cubit<ChatState> {
       // message. Drop it if we already have a message with the same ID.
       if (cur.messages.any((m) => m.id == msg.id)) return;
       emit(cur.copyWith(messages: [msg, ...cur.messages]));
+      // What they were typing has arrived.
+      final senderId = msg.sender?.id;
+      if (senderId != null) _setTyping(senderId, false);
       unawaited(_cacheMessages());
       // Auto-mark as read since we're in the conversation
       _socket.markAsRead(_conversationId!);
@@ -261,12 +287,8 @@ class ChatCubit extends Cubit<ChatState> {
       final convId = data['conversation_id'] as String?;
       if (convId != _conversationId) return;
       final userId = data['user_id'] as String?;
-      final typing = data['typing'] as bool? ?? false;
       if (userId == null) return;
-      final cur = state;
-      if (cur is! ChatLoaded || isClosed) return;
-      final updated = Map<String, bool>.from(cur.typingUsers)..[userId] = typing;
-      emit(cur.copyWith(typingUsers: updated));
+      _setTyping(userId, data['typing'] as bool? ?? false);
     });
 
     // Legacy read-receipt event (kept for compatibility)
@@ -310,7 +332,7 @@ class ChatCubit extends Cubit<ChatState> {
     // Conversation deleted by either participant — navigate away
     _convDeletedSub = _socket.onConversationDeleted.listen((convId) {
       if (convId != _conversationId) return;
-      if (!isClosed) emit(ChatDeleted());
+      _emitDeleted();
     });
 
     // Presence — update online / last-seen in header
@@ -925,14 +947,24 @@ class ChatCubit extends Cubit<ChatState> {
   ) =>
       messages.map((m) => m.id == messageId ? transform(m) : m).toList();
 
-  /// Delete the conversation for all participants.
-  Future<void> deleteConversation() async {
-    if (_conversationId == null) return;
+  /// Delete the conversation for all participants. False when it failed.
+  Future<bool> deleteConversation() async {
+    if (_conversationId == null) return false;
     try {
       await _repo.deleteConversation(_conversationId!);
-      await _cache.remove(CacheKeys.conversationMessages(_conversationId!));
-      if (!isClosed) emit(ChatDeleted());
-    } catch (_) {}
+    } catch (_) {
+      return false;
+    }
+    await _cache.remove(CacheKeys.conversationMessages(_conversationId!));
+    _emitDeleted();
+    return true;
+  }
+
+  /// Deleting is reported twice to whoever did it: by the request and by the
+  /// server's broadcast. The screen closes on each one it sees, so a second
+  /// would also close the page underneath.
+  void _emitDeleted() {
+    if (!isClosed && state is! ChatDeleted) emit(ChatDeleted());
   }
 
   @override
@@ -942,6 +974,10 @@ class ChatCubit extends Cubit<ChatState> {
       timer.cancel();
     }
     _pendingTimers.clear();
+    for (final timer in _typingTimers.values) {
+      timer.cancel();
+    }
+    _typingTimers.clear();
     _msgSub?.cancel();
     _typingSub?.cancel();
     _readSub?.cancel();

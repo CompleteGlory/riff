@@ -25,3 +25,17 @@ Nothing — the function takes and returns plain `Post` lists.
 
 `Post` has no value equality, so assertions go through `id` and the individual
 fields rather than comparing posts directly.
+
+## Blocking
+
+`applyAuthorBlock` does for a person what `applyPostDeletion` does for a post:
+theirs go, and a post quoting them keeps its own words. The profile screen
+announces a block through `PostEvents.blockedAuthors`, so the feed, reels,
+explore and an open post react at once instead of at their next refresh.
+
+## Editing
+
+`applyPostEdit` puts new words and media into every copy of a post, including
+where it is quoted. `UpdatePostCubit` announces an edit through
+`PostEvents.edits`. Before, only the feed was asked to reload, so the open post
+page and the profile kept the old version.

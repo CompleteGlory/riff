@@ -6,6 +6,7 @@ import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/auth/new_user_onboarding/UI/new_user_onboarding_screen.dart';
 import 'package:riff/features/auth/new_user_onboarding/data/repos/suggested_users_repo.dart';
 import 'package:riff/features/auth/user-prefrences/instruments_screen.dart';
+import 'package:riff/features/auth/widgets/auth_parts.dart';
 import 'package:riff/features/home/follow/data/repos/follow_repo.dart';
 import 'package:riff/features/home/follow/logic/cubit/follow_cubit.dart';
 import 'package:riff/features/home/profile/logic/cubit/profile_cubit.dart';
@@ -76,6 +77,48 @@ void main() {
       ),
     );
   }
+
+  testWidgets('the link under the form is on screen without scrolling', (
+    tester,
+  ) async {
+    await pumpScreen(tester, everyAuthScreen['login']!());
+    final link = tester.getRect(find.byType(AuthLink).last);
+    expect(link.bottom, lessThanOrEqualTo(852));
+    expect(link.top, greaterThan(700));
+    final page = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(page.position.maxScrollExtent, 0);
+  });
+
+  testWidgets('Next in a password field goes to the next field', (
+    tester,
+  ) async {
+    final first = TextEditingController();
+    final second = TextEditingController();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    await pumpScreen(
+      tester,
+      Scaffold(
+        body: Column(
+          children: [
+            RiffField(
+              label: 'one',
+              controller: first,
+              password: true,
+              action: TextInputAction.next,
+            ),
+            RiffField(label: 'two', controller: second, password: true),
+          ],
+        ),
+      ),
+    );
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    tester.testTextInput.enterText('typed');
+    await tester.pump();
+    expect(second.text, 'typed');
+  });
 
   testWidgets('the login button shows progress and stops a second tap', (
     tester,

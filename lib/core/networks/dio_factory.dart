@@ -12,13 +12,20 @@ class DioFactory {
 
   static Dio? dio;
 
-  /// Endpoints that must never trigger the refresh-and-retry path: they either
-  /// mint the tokens themselves or are the refresh call.
+  /// Endpoints that must never trigger the refresh-and-retry path: they are
+  /// used without a session, so a 401 from them is about what was typed (a
+  /// wrong password, a mistyped reset code). Refreshing would find no session
+  /// to refresh and send the user back to the login screen mid-flow.
   static const _authEndpoints = <String>[
     ApiConstants.login,
     ApiConstants.signUp,
     ApiConstants.refreshToken,
     ApiConstants.googleSignin,
+    ApiConstants.appleSignin,
+    ApiConstants.requestOtp,
+    ApiConstants.verifyOtp,
+    ApiConstants.resetPassword,
+    ApiConstants.adminLogin,
   ];
 
   /// Per-request options for a multipart media upload.

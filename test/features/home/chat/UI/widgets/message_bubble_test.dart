@@ -150,8 +150,8 @@ void main() {
       await tester.tap(find.byType(Image));
       await settleRoute(tester);
 
-      expect(find.byIcon(Icons.close), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
+      expect(find.byTooltip('Close'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
       // A complete bubble has no spinner, so this one can settle properly.
       await tester.pumpAndSettle();
 

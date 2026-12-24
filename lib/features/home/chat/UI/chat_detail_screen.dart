@@ -199,6 +199,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         },
         listener: (ctx, state) {
           if (state is ChatDeleted) {
+            if (_declining) return;
             ctx.read<ChatsListCubit>().removeConversation(
               widget.conversation.id,
             );
@@ -388,18 +389,37 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   Future<void> _handleAccept(BuildContext ctx) async {
     final chatCubit = ctx.read<ChatCubit>();
     final chatsListCubit = ctx.read<ChatsListCubit>();
-    await chatCubit.acceptRequest();
-    if (!mounted) return;
+    if (!await _answered(chatCubit.acceptRequest())) return;
     final s = chatCubit.state;
     if (s is ChatLoaded) chatsListCubit.acceptRequest(s.conversation);
   }
 
+  /// Declining deletes the conversation, and the server tells this phone as
+  /// well. Only the answer itself closes the page, or both would.
+  bool _declining = false;
+
   Future<void> _handleDecline(BuildContext ctx) async {
     final convId = widget.conversation.id;
-    await ctx.read<ChatCubit>().declineRequest();
-    if (!mounted) return;
-    ctx.read<ChatsListCubit>().removeRequest(convId);
-    Navigator.pop(ctx);
+    final chatsListCubit = ctx.read<ChatsListCubit>();
+    _declining = true;
+    if (!await _answered(ctx.read<ChatCubit>().declineRequest())) {
+      _declining = false;
+      return;
+    }
+    chatsListCubit.removeRequest(convId);
+    if (ctx.mounted) Navigator.pop(ctx);
+  }
+
+  /// Whether the server took the answer to a request. Says so when it did not,
+  /// leaving the request there to be answered again.
+  Future<bool> _answered(Future<void> request) async {
+    try {
+      await request;
+    } catch (_) {
+      if (mounted) showRiffSnack(context, S.of(context).checkConnectionTryAgain);
+      return false;
+    }
+    return mounted;
   }
 
   Future<void> _showDeleteConvConfirm(BuildContext ctx) async {
@@ -412,7 +432,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       cancelLabel: s.cancelBtn,
       confirmLabel: s.deleteBtn,
     );
-    if (confirmed) cubit.deleteConversation();
+    if (!confirmed) return;
+    final deleted = await cubit.deleteConversation();
+    if (!deleted && mounted) {
+      showRiffSnack(context, s.couldNotDeleteConversation);
+    }
   }
 
   /// Options for a message that never reached the server: send it again, or

@@ -23,18 +23,33 @@ class ReelsCubit extends Cubit<ReelsState> with ReconnectRefresh<ReelsState> {
       if (_isShowingCached) loadReels(refresh: true);
     });
     _deletionSub = PostEvents.deletions.listen(removeReelLocally);
+    _blockSub = PostEvents.blockedAuthors.listen(removeAuthorLocally);
+    _editSub = PostEvents.edits.listen(applyEditLocally);
   }
 
   StreamSubscription<String>? _deletionSub;
+  StreamSubscription<String>? _blockSub;
+  StreamSubscription<Post>? _editSub;
 
   /// Drop a deleted reel, and mark any share of it as quoting a post that no
   /// longer exists. Driven by [PostEvents.deletions].
-  void removeReelLocally(String postId) {
+  void removeReelLocally(String postId) =>
+      _change((posts) => applyPostDeletion(posts, postId));
+
+  /// Drop everything by someone who was just blocked.
+  void removeAuthorLocally(String userId) =>
+      _change((posts) => applyAuthorBlock(posts, userId));
+
+  /// Show an edit made anywhere in the app.
+  void applyEditLocally(Post edited) =>
+      _change((posts) => applyPostEdit(posts, edited));
+
+  void _change(List<Post> Function(List<Post> posts) change) {
     // Unconditional — see FeedCubit.removePostLocally: the cached copy is the
     // first page and outlives any one instance of this cubit.
-    unawaited(_pruneCache(postId));
+    unawaited(_pruneCache(change));
 
-    final updated = applyPostDeletion(_reels, postId);
+    final updated = change(_reels);
     if (identical(updated, _reels)) return;
 
     _reels
@@ -46,10 +61,10 @@ class ReelsCubit extends Cubit<ReelsState> with ReconnectRefresh<ReelsState> {
     }
   }
 
-  Future<void> _pruneCache(String postId) async {
+  Future<void> _pruneCache(List<Post> Function(List<Post> posts) change) async {
     final cached = await _readCachedReels();
     if (cached == null || cached.isEmpty) return;
-    final updated = applyPostDeletion(cached, postId);
+    final updated = change(cached);
     if (identical(updated, cached)) return;
     await _cacheReels(updated);
   }
@@ -153,6 +168,8 @@ class ReelsCubit extends Cubit<ReelsState> with ReconnectRefresh<ReelsState> {
   @override
   Future<void> close() {
     _deletionSub?.cancel();
+    _blockSub?.cancel();
+    _editSub?.cancel();
     return super.close();
   }
 }

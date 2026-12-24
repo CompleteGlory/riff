@@ -64,7 +64,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       maxWidth: kMaxImageDimension,
       imageQuality: 80,
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
 
     setState(() {
       _groupImage = File(picked.path);

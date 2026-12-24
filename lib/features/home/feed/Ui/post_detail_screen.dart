@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:riff/core/logic/post_deletion.dart';
 import 'package:riff/core/logic/post_events.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
@@ -20,21 +21,40 @@ class PostDetailScreen extends StatefulWidget {
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
   late final StreamSubscription<String> _deletions;
+  late final StreamSubscription<String> _blocks;
+  late final StreamSubscription<Post> _edits;
+  late Post _post = widget.post;
 
   @override
   void initState() {
     super.initState();
-    // Deleted from its own menu: there is nothing left to show.
+    // Deleted from its own menu, or its author was blocked from the profile on
+    // top of this: there is nothing left to show.
     _deletions = PostEvents.deletions.listen((id) {
-      if (id != widget.post.id.toString() || !mounted) return;
-      final route = ModalRoute.of(context);
-      if (route != null) Navigator.removeRoute(context, route);
+      if (id == widget.post.id.toString()) _leave();
     });
+    _blocks = PostEvents.blockedAuthors.listen((id) {
+      if (id == (widget.post.author?.id ?? widget.post.authorId)) {
+        _leave();
+      }
+    });
+    _edits = PostEvents.edits.listen((edited) {
+      if (!mounted) return;
+      setState(() => _post = applyPostEdit([_post], edited).single);
+    });
+  }
+
+  void _leave() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null) Navigator.removeRoute(context, route);
   }
 
   @override
   void dispose() {
     _deletions.cancel();
+    _blocks.cancel();
+    _edits.cancel();
     super.dispose();
   }
 
@@ -45,7 +65,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     body: SafeArea(
       top: false,
       child: SingleChildScrollView(
-        child: PostItem(post: widget.post, disableTap: true),
+        child: PostItem(post: _post, disableTap: true),
       ),
     ),
   );

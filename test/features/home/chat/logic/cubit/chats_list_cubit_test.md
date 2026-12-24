@@ -41,3 +41,10 @@ into the list:
 See [conversation_dedupe_test.md](conversation_dedupe_test.md) for the origin of
 the duplicates. This file covers the wiring — the dedupe being applied on
 `load`, `prependConversation` *and* `acceptRequest`, not just the first one.
+
+## A first message from someone new
+
+`onNewMessage` only moved rows that were already listed and dropped everything
+else, so a new conversation or message request appeared nowhere, badge included,
+until the list reloaded for another reason. It now fetches the list when it does
+not know the conversation, and still asks the server nothing when it does.

@@ -12,6 +12,7 @@ repositories. The cubits are real except the feed's and the follow button's.
   with a plain `pop`, which took the page underneath with it if you had already
   swiped the sheet away. A failed send returns the words to the field.
 - **Sharing** counts only what the server accepted.
+- **An open post** shows an edit made to it.
 - **Reporting** sends English reasons whatever the phone's language, since the
   moderators read them.
 - **Every state fits** in dark, on a small phone with large text, and in Arabic.

@@ -18,9 +18,16 @@ void main() {
   /// Every rate the plugin was asked for, in order.
   late List<double> rates;
 
+  /// Every call the player got, with where a seek went to.
+  late List<String> calls;
+
+  /// Sends the plugin's events for the one player on screen.
+  late void Function(String event, [Object? value]) emit;
+
   setUp(() async {
     VoiceNotePlayback.resetInstanceForTest();
     rates = [];
+    calls = [];
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -32,7 +39,18 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       final args = call.arguments as Map;
       final events = 'xyz.luan/audioplayers/events/${args['playerId']}';
+      void send(String event, [Object? value]) =>
+          messenger.handlePlatformMessage(
+            events,
+            codec.encodeSuccessEnvelope({'event': event, 'value': value}),
+            (_) {},
+          );
+      emit = send;
+      calls.add(
+        call.method == 'seek' ? 'seek ${args['position']}' : call.method,
+      );
       if (call.method == 'create') mockEvents(events);
+      if (call.method == 'seek') send('audio.onSeekComplete');
       if (call.method == 'setPlaybackRate') {
         rates.add(args['playbackRate'] as double);
       }
@@ -141,5 +159,44 @@ void main() {
     expect(rates, [1.5, 2.0]);
 
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('playing from the start again', () {
+    // The player lets go of the file at the end, and a seek with no file never
+    // returns, so rewinding before playing left the button dead.
+    testWidgets('a finished note plays again without seeking first',
+        (tester) async {
+      await pumpNotes(tester, [note('a')]);
+      await tester.tap(find.byKey(MessageBubble.playTapKey));
+      await settlePlayer(tester);
+      emit('audio.onComplete');
+      await settlePlayer(tester);
+      calls.clear();
+
+      await tester.tap(find.byKey(MessageBubble.playTapKey));
+      await settlePlayer(tester);
+
+      expect(calls, contains('resume'));
+      expect(calls.where((c) => c.startsWith('seek')), isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('dragging before playing starts from there', (tester) async {
+      await pumpNotes(tester, [note('a')]);
+      calls.clear();
+
+      await tester.tapAt(
+        tester.getCenter(find.bySemanticsLabel('Voice note')),
+      );
+      await tester.pump();
+      expect(calls.where((c) => c.startsWith('seek')), isEmpty);
+
+      await tester.tap(find.byKey(MessageBubble.playTapKey));
+      await settlePlayer(tester);
+
+      final seek = calls.singleWhere((c) => c.startsWith('seek'));
+      expect(int.parse(seek.split(' ').last), closeTo(12000, 1500));
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

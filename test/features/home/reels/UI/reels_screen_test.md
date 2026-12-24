@@ -13,3 +13,10 @@ Also covered:
 `_Player` stands in for the video plugin: it "plays" anything whose address
 doesn't contain `broken`, and records which videos are playing. Each test ends
 by taking the page down, because a reel keeps a position timer running.
+
+## The right video under the right caption
+
+Players are kept by post id. They used to be kept by position, so when a reel was
+removed, or a newer one arrived above the saved list, the old video went on
+playing under the new reel's name. The fake player records which address each
+player was made for, so the test can tell.

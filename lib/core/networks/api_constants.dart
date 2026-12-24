@@ -1,7 +1,12 @@
 import 'package:riff/core/utils/media_url.dart';
 
 class ApiConstants {
-  static const String apiBASEURL = "https://riff-production-08f7.up.railway.app";
+  /// Production, unless a build names another server, e.g. a local one:
+  /// `--dart-define=API_BASE_URL=http://localhost:3999`.
+  static const String apiBASEURL = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://riff-production-08f7.up.railway.app',
+  );
 
   /// Resolves a media URL — delegates to [MediaUrl.resolve].
   /// See lib/core/utils/media_url.dart for the single source of truth.

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:riff/core/cache/offline_cache.dart';
+import 'package:riff/core/networks/api_constants.dart';
 import 'package:riff/core/networks/api_services.dart';
 import 'package:riff/core/networks/connectivity_service.dart';
 import 'package:riff/core/networks/dio_factory.dart';
@@ -65,7 +66,8 @@ Future<void> setUpGetIt() async {
 
   // Dio & ApiService
   getIt.registerLazySingleton<Dio>(() => dio);
-  getIt.registerLazySingleton<ApiService>(() => ApiService(dio));
+  getIt.registerLazySingleton<ApiService>(() => ApiService(dio, baseUrl: ApiConstants.apiBASEURL),
+  );
 
   // Offline support. Both are also reachable as singletons (the Dio
   // interceptor and SessionManager can't take DI dependencies without a cycle),

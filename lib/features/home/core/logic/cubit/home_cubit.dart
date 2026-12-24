@@ -29,6 +29,11 @@ class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
 
   int currentIndex = 0;
 
+  /// See [HomeState.changeScreen].
+  int _revision = 0;
+
+  static const _profileTab = 4;
+
   /// Shared scroll controller for the feed list.
   /// Held here so [changeScreen] can animate to top on re-tap without
   /// needing a new freezed state variant.
@@ -77,7 +82,7 @@ class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
         // data under the previous account.
         OfflineCache.instance.useScope(profile.id);
         screens[4] = ProfileScreen(profile: profile);
-        if (!isClosed) emit(HomeState.changeScreen(currentIndex));
+        if (!isClosed) emit(HomeState.changeScreen(currentIndex, ++_revision));
         // Written after the emit, not before: the screen must never wait on a
         // disk write, and awaiting one here meant a cubit closed in between got
         // an emit-after-close.
@@ -86,6 +91,8 @@ class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
         );
       },
       failure: (err) async {
+        // A refresh that failed leaves the profile already on screen alone.
+        if (profile != null) return;
         // The profile tab is mostly static information the user already gave
         // us — there is no reason for it to be an error page just because the
         // device is offline.
@@ -94,7 +101,7 @@ class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
         screens[4] = cached != null
             ? ProfileScreen(profile: cached)
             : ProfileUnavailable(message: err.message, onRetry: _loadUser);
-        emit(HomeState.changeScreen(currentIndex));
+        emit(HomeState.changeScreen(currentIndex, ++_revision));
       },
     );
   }
@@ -126,8 +133,13 @@ class HomeCubit extends Cubit<HomeState> with ReconnectRefresh<HomeState> {
       }
       return;
     }
+    // The tab stays mounted, so its counts and posts would otherwise be the
+    // ones from launch however many people you have followed since.
+    if (index == _profileTab && currentIndex != index && profile != null) {
+      unawaited(refreshProfile());
+    }
     currentIndex = index;
-    emit(HomeState.changeScreen(index));
+    emit(HomeState.changeScreen(index, _revision));
   }
 
   @override

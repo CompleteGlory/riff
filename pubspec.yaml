@@ -36,7 +36,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # raise the name as soon as the current one goes live. 1.0.21 went live on
 # 2026-09-06. Builds of it had already used codes past 10022, so 1.0.22 carries
 # on from there instead of following the convention above.
-version: 1.0.22+10029
+version: 1.0.22+10030
 
 environment:
   sdk: ^3.12.0

@@ -16,18 +16,15 @@ class FeedScreen extends StatelessWidget {
       create: (context) => getIt<FeedCubit>()..getPosts(),
       child: _FeedRefreshListener(
         child: BlocListener<HomeCubit, HomeState>(
-          listener: (context, state) {
-            state.maybeWhen(
-              changeScreen: (index) {
-                if (index == 0) {
-                  // when Home tab changes to Feed, refresh posts
-                  final feedCubit = context.read<FeedCubit>();
-                  feedCubit.getPosts(refresh: true);
-                }
-              },
-              orElse: () {},
-            );
-          },
+          // Only on coming back from another tab: the profile loading reports
+          // the tab too, and must not fetch the feed a second time.
+          listenWhen: (before, now) =>
+              now is ChangeScreen &&
+              now.index == 0 &&
+              before is ChangeScreen &&
+              before.index != 0,
+          listener: (context, _) =>
+              context.read<FeedCubit>().getPosts(refresh: true),
           child: const FeedScreenBody(),
         ),
       ),

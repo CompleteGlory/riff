@@ -50,6 +50,11 @@ The release pipelines already pass it and need no extra flags:
 `ios/ci_scripts/ci_post_clone.sh` (Xcode Cloud) and `android/fastlane/Fastfile`
 (Firebase App Distribution). If you add a new build path, pass it there too.
 
+### Running against a local API
+
+Add `--dart-define=API_BASE_URL=http://localhost:3000`. Without it **every**
+flavour, development included, talks to the live server and its real data.
+
 ---
 
 ## Before Starting Any Feature
@@ -768,6 +773,13 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Duplicate-conversation collapsing | `test/features/home/chat/logic/cubit/conversation_dedupe_test.dart` | [conversation_dedupe_test.md](test/features/home/chat/logic/cubit/conversation_dedupe_test.md) |
 | Chats list dedupe wiring | `test/features/home/chat/logic/cubit/chats_list_cubit_test.dart` | [chats_list_cubit_test.md](test/features/home/chat/logic/cubit/chats_list_cubit_test.md) |
 | Notification rows, taps, follow answers, mark-all-read | `test/features/home/notifications/UI/notifications_screen_test.dart` | [notifications_screen_test.md](test/features/home/notifications/UI/notifications_screen_test.md) |
+| Requests: refresh skipped for sign-in endpoints | `test/core/networks/dio_factory_test.dart` | [dio_factory_test.md](test/core/networks/dio_factory_test.md) |
+| One start page, status bar icons | `test/core/widgets/riff_material_app_test.dart` | [riff_material_app_test.md](test/core/widgets/riff_material_app_test.md) |
+| iOS permission macros match what the app asks for | `test/ios_permissions_test.dart` | [ios_permissions_test.md](test/ios_permissions_test.md) |
+| Deletions, blocks and edits reach every list | `test/core/logic/post_deletion_test.dart` | [post_deletion_test.md](test/core/logic/post_deletion_test.md) |
+| Who may see an author's posts (API) | `src/modules/posts/visible-author.spec.ts` (NestJS repo) | [visible-author.spec.md](/Users/magd/apis/riff/src/modules/posts/visible-author.spec.md) |
+| Following across a block (API) | `src/modules/follows/use-cases/follow-user.spec.ts` (NestJS repo) | [follow-user.spec.md](/Users/magd/apis/riff/src/modules/follows/use-cases/follow-user.spec.md) |
+| Reports keep their sender (API) | `src/modules/reports/reports.controller.spec.ts` (NestJS repo) | [reports.controller.spec.md](/Users/magd/apis/riff/src/modules/reports/reports.controller.spec.md) |
 | Read-receipt derivation (API) | `src/modules/chat/message-status.spec.ts` (NestJS repo) | [message-status.spec.md](/Users/magd/apis/riff/src/modules/chat/message-status.spec.md) |
 | Delete-account request body | `test/features/home/account_settings/data/repos/delete_account_repo_test.dart` | [delete_account_repo_test.md](test/features/home/account_settings/data/repos/delete_account_repo_test.md) |
 | Delete-account states | `test/features/home/account_settings/logic/delete_account_cubit_test.dart` | [delete_account_cubit_test.md](test/features/home/account_settings/logic/delete_account_cubit_test.md) |
@@ -891,6 +903,17 @@ not (it drives `image_picker` directly).
 | An opened notification turned unread again | `NotificationsCubit.markRead`, `PATCH /users/me/notifications/:id/read` (API) | Reading one row was only ever local, so the 30-second poll repainted it. The app now tells the server, and keeps the row read itself if the server is too old to know the request |
 | Flagged posts opened without the reason; shares had no text | `NotificationsScreen` | Rows opened the plain post rather than `FlaggedPostDetailScreen`, and `share` was not a type the app knew |
 | iOS would not build with Xcode 27 | `ios/Podfile` | Xcode 27 errors on any pod whose deployment target is below 15.0, and most plugins still declare 9.0-13.0. `post_install` raises them to the app's own minimum |
+| The iPhone camera always said access was refused | `ios/Podfile` | `permission_handler` compiles each permission out unless its macro is set, and `PERMISSION_CAMERA` was 0, so the plugin answered "denied" without asking iOS. `test/ios_permissions_test.dart` compares the macros with what the app asks for |
+| A back arrow on Home led to the welcome page | `RiffMaterialApp` | Flutter opens an initial route of `/home` as `/` and then `/home`, and the router answers `/` with the welcome page. The app now builds exactly one start page |
+| A blocked person's posts stayed on screen, and an edit showed only in the feed | `PostEvents.blockedAuthors` / `.edits`, `post_deletion.dart` | The same gap deletions once had: each list holds its own copy. Blocks and edits are now broadcast like deletions, and every list and its cache bucket applies them |
+| A reel could play another reel's video | `ReelsScreen` | Players were kept by position, so removing or merging a reel shifted them all. They are keyed by post id |
+| Typing dots never went away | `ChatCubit` | They cleared only on a "stopped" event, which a dropped connection never sends. They now time out |
+| A finished voice note would not play again | `_AudioBubble` | The player drops its file when a note ends, and `seek` without one never returns, so the replay hung. Playing now passes the start position instead of seeking first |
+| A mistyped reset code sent you back to login | `DioFactory._authEndpoints` | The reset and Apple endpoints were missing from the list that skips refresh-and-retry, so their 401 was treated as an expired session |
+| Deleting a chat or declining a request closed two pages | `ChatCubit`, `ChatDetailScreen` | The screen popped for its own action and again for the socket event announcing it |
+| Private and blocked people's posts were readable (API) | `visible-author.ts` | Only the profile checked privacy. Search, reels, trending, comments, likers, shares and single posts did not. One SQL condition, `visibleAuthor`, is now used by every query; use it in any new one |
+| Lists ended early or skipped posts (API) | `post.repository.ts`, `get-user-posts.ts` | The page limit was applied around joins or filters, so pages came back short |
+| Every report was saved without its sender (API) | `ReportsController` | It read `req.user.sub`, but `JwtStrategy` sets `id`. Use `@CurrentUser('id')`. The admin lists select only the sender's id, username, name and photo, because the whole user row includes the password hash and tokens |
 
 ---
 

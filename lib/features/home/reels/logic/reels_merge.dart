@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 
 /// What the reels screen should do with a freshly delivered list.
@@ -47,7 +48,7 @@ ReelsMerge mergeReels({
   final sameOrder = _sameIds(merged, current);
   return ReelsMerge(
     reels: merged,
-    changed: !(sameOrder && _sameCounts(merged, current)),
+    changed: !(sameOrder && _sameDetails(merged, current)),
     orderChanged: !sameOrder,
   );
 }
@@ -61,9 +62,11 @@ bool _sameIds(List<Post> a, List<Post> b) {
 }
 
 /// Compares the parts of a reel that can change without the list changing:
-/// the engagement numbers under it.
-bool _sameCounts(List<Post> a, List<Post> b) {
+/// the engagement numbers under it, and the words and media once edited.
+bool _sameDetails(List<Post> a, List<Post> b) {
   for (var i = 0; i < a.length; i++) {
+    if (a[i].content != b[i].content) return false;
+    if (!listEquals(a[i].media, b[i].media)) return false;
     if (a[i].likesCount != b[i].likesCount) return false;
     if (a[i].commentsCount != b[i].commentsCount) return false;
     if (a[i].isLiked != b[i].isLiked) return false;

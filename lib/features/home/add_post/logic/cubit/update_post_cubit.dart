@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:riff/core/logic/post_events.dart';
 import 'package:riff/core/networks/api_result.dart';
 import 'package:riff/features/home/add_post/data/repos/update_post_repo.dart';
 import 'package:riff/features/home/add_post/logic/cubit/update_post_state.dart';
@@ -26,7 +27,10 @@ class UpdatePostCubit extends Cubit<UpdatePostState> {
     );
 
     response.when(
-      success: (post) => emit(UpdatePostState.success(post)),
+      success: (post) {
+        PostEvents.notifyEdited(post);
+        emit(UpdatePostState.success(post));
+      },
       failure: (apiErrorModel) {
         debugPrint('UpdatePostCubit failure: ${apiErrorModel.errors}');
         emit(UpdatePostState.failure(apiErrorModel));

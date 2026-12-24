@@ -24,9 +24,22 @@ class _FakeChatSocketService extends ChatSocketService {
   // private to ChatSocketService, so a subclass can't reach them.
   final _statusCtrl = StreamController<Map<String, dynamic>>.broadcast();
   final _messageCtrl = StreamController<ChatMessage>.broadcast();
+  final convDeleted = StreamController<String>.broadcast();
   final _deletedCtrl = StreamController<Map<String, dynamic>>.broadcast();
   final _editedCtrl = StreamController<ChatMessage>.broadcast();
   final _reactionCtrl = StreamController<Map<String, dynamic>>.broadcast();
+  final _typingCtrl = StreamController<Map<String, dynamic>>.broadcast(
+    sync: true,
+  );
+
+  @override
+  Stream<Map<String, dynamic>> get onTyping => _typingCtrl.stream;
+
+  void emitTyping(String userId, bool typing) => _typingCtrl.add({
+    'conversation_id': 'conv-1',
+    'user_id': userId,
+    'typing': typing,
+  });
 
   @override
   Stream<Map<String, dynamic>> get onMessageStatus => _statusCtrl.stream;
@@ -34,6 +47,8 @@ class _FakeChatSocketService extends ChatSocketService {
   @override
   Stream<ChatMessage> get onMessage => _messageCtrl.stream;
 
+  @override
+  Stream<String> get onConversationDeleted => convDeleted.stream;
   @override
   Stream<Map<String, dynamic>> get onMessageDeleted => _deletedCtrl.stream;
 
@@ -57,8 +72,10 @@ class _FakeChatSocketService extends ChatSocketService {
     await _statusCtrl.close();
     await _messageCtrl.close();
     await _deletedCtrl.close();
+    await convDeleted.close();
     await _editedCtrl.close();
     await _reactionCtrl.close();
+    await _typingCtrl.close();
   }
 
   int ensureConnectedCalls = 0;
@@ -754,6 +771,55 @@ void main() {
     });
   });
 
+  group('typing', () {
+    bool omarTypes() =>
+        (cubit.state as ChatLoaded).typingUsers['omar'] ?? false;
+
+    test('stops by itself after silence', () async {
+      ChatCubit.typingTimeout = const Duration(milliseconds: 200);
+      addTearDown(
+        () => ChatCubit.typingTimeout = const Duration(seconds: 6),
+      );
+      await cubit.open(conversation);
+
+      socket.emitTyping('omar', true);
+      expect(omarTypes(), isTrue);
+
+      // Another key keeps it going.
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      socket.emitTyping('omar', true);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(omarTypes(), isTrue);
+
+      // Their app closed: no "stopped typing" ever comes.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(omarTypes(), isFalse);
+    });
+
+    test('stops when they say so, and when their message arrives', () async {
+      await cubit.open(conversation);
+
+      socket.emitTyping('omar', true);
+      socket.emitTyping('omar', false);
+      expect(omarTypes(), isFalse);
+
+      socket.emitTyping('omar', true);
+      socket.emitMessage(
+        ChatMessage(
+          id: 'm9',
+          conversationId: 'conv-1',
+          sender: const MessageSender(id: 'omar'),
+          type: MessageType.text,
+          content: 'Done',
+          isDeleted: false,
+          createdAt: DateTime(2026, 8, 1, 10),
+        ),
+      );
+      await pumpEventQueue();
+      expect(omarTypes(), isFalse);
+    });
+  });
+
   group('replying', () {
     test('startReplying points the composer at the message', () async {
       await openWith([serverMessage('m1')]);
@@ -854,6 +920,34 @@ void main() {
 
       expect(socket.sentReplyToIds.last, isNull);
       expect((cubit.state as ChatLoaded).messages.first.replyTo, isNull);
+    });
+  });
+
+  group('deleting the conversation', () {
+    // The server tells everyone in the chat, whoever deleted it included, and
+    // the screen closes once per state.
+    test('reports it once although the server also broadcasts it', () async {
+      await cubit.open(conversation);
+      final states = <ChatState>[];
+      final sub = cubit.stream.listen(states.add);
+      when(repo.deleteConversation(any)).thenAnswer((_) async {
+        socket.convDeleted.add('conv-1');
+        await Future<void>.delayed(Duration.zero);
+      });
+
+      expect(await cubit.deleteConversation(), isTrue);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(states.whereType<ChatDeleted>(), hasLength(1));
+      await sub.cancel();
+    });
+
+    test('a refusal leaves the chat open and says so', () async {
+      await cubit.open(conversation);
+      when(repo.deleteConversation(any)).thenThrow(Exception('offline'));
+
+      expect(await cubit.deleteConversation(), isFalse);
+      expect(cubit.state, isA<ChatLoaded>());
     });
   });
 

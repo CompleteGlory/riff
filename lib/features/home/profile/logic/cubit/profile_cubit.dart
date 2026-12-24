@@ -36,18 +36,33 @@ class ProfileCubit extends Cubit<ProfileState>
       if (_isShowingCached && userId != null) loadUserPosts(userId);
     });
     _deletionSub = PostEvents.deletions.listen(removePostLocally);
+    _blockSub = PostEvents.blockedAuthors.listen(removeAuthorLocally);
+    _editSub = PostEvents.edits.listen(applyEditLocally);
   }
 
   StreamSubscription<String>? _deletionSub;
+  StreamSubscription<String>? _blockSub;
+  StreamSubscription<Post>? _editSub;
 
   /// Drop a deleted post, and mark any share of it as quoting a post that no
   /// longer exists. Driven by [PostEvents.deletions].
-  void removePostLocally(String postId) {
+  void removePostLocally(String postId) =>
+      _change((posts) => applyPostDeletion(posts, postId));
+
+  /// Drop everything by someone who was just blocked.
+  void removeAuthorLocally(String userId) =>
+      _change((posts) => applyAuthorBlock(posts, userId));
+
+  /// Show an edit made anywhere in the app.
+  void applyEditLocally(Post edited) =>
+      _change((posts) => applyPostEdit(posts, edited));
+
+  void _change(List<Post> Function(List<Post> posts) change) {
     // Unconditional: the cache holds my own posts whether or not this cubit
     // happens to be showing them right now.
-    unawaited(_pruneCache(postId));
+    unawaited(_pruneCache(change));
 
-    final updated = applyPostDeletion(_posts, postId);
+    final updated = change(_posts);
     if (identical(updated, _posts)) return;
 
     _posts = updated;
@@ -59,10 +74,10 @@ class ProfileCubit extends Cubit<ProfileState>
   /// Prune the cached own-posts copy directly rather than writing back what is
   /// on screen — this cubit may currently be showing someone else's profile,
   /// and the cache only ever holds the signed-in user's posts.
-  Future<void> _pruneCache(String postId) async {
+  Future<void> _pruneCache(List<Post> Function(List<Post> posts) change) async {
     final cached = await _readCachedPosts();
     if (cached == null || cached.isEmpty) return;
-    final updated = applyPostDeletion(cached, postId);
+    final updated = change(cached);
     if (identical(updated, cached)) return;
     await _cachePosts(updated);
   }
@@ -85,7 +100,8 @@ class ProfileCubit extends Cubit<ProfileState>
         _posts = cached;
         _isShowingCached = true;
         emit(ProfileState.success(cached));
-      } else {
+      } else if (state is! ProfileSuccess) {
+        // Someone with no posts keeps "no posts" while it is checked again.
         emit(const ProfileState.loading());
       }
     }
@@ -152,6 +168,8 @@ class ProfileCubit extends Cubit<ProfileState>
   @override
   Future<void> close() {
     _deletionSub?.cancel();
+    _blockSub?.cancel();
+    _editSub?.cancel();
     return super.close();
   }
 }

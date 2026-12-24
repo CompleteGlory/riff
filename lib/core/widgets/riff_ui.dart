@@ -347,6 +347,8 @@ class RiffSearchField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
+      // Names are what gets searched, and the phone "corrects" them.
+      autocorrect: false,
       style: RiffText.s15.copyWith(color: p.text),
       cursorColor: p.accentText,
       decoration: InputDecoration(
@@ -369,7 +371,7 @@ class RiffSearchField extends StatelessWidget {
               : IconButton(
                   tooltip: MaterialLocalizations.of(
                     context,
-                  ).deleteButtonTooltip,
+                  ).clearButtonTooltip,
                   onPressed: () {
                     controller.clear();
                     onChanged?.call('');
@@ -463,15 +465,19 @@ class _RiffFieldState extends State<RiffField> {
           : BorderSide(color: color, width: 1.5),
     );
     final suffix = w.password
-        ? IconButton(
-            tooltip: _hidden
-                ? S.of(context).showPassword
-                : S.of(context).hidePassword,
-            onPressed: () => setState(() => _hidden = !_hidden),
-            icon: RiffIcon(
-              _hidden ? RiffIcons.eye : RiffIcons.eyeOff,
-              size: 20.r,
-              color: p.muted,
+        // Out of the focus order, so the keyboard's Next goes to the next
+        // field rather than stopping here and closing the keyboard.
+        ? ExcludeFocus(
+            child: IconButton(
+              tooltip: _hidden
+                  ? S.of(context).showPassword
+                  : S.of(context).hidePassword,
+              onPressed: () => setState(() => _hidden = !_hidden),
+              icon: RiffIcon(
+                _hidden ? RiffIcons.eye : RiffIcons.eyeOff,
+                size: 20.r,
+                color: p.muted,
+              ),
             ),
           )
         : w.suffix == null

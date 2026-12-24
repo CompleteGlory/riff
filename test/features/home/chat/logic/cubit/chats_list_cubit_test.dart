@@ -111,6 +111,50 @@ void main() {
     });
   });
 
+  group('onNewMessage', () {
+    test('a first message from someone new brings in their conversation',
+        () async {
+      await loadWith([direct('b', otherUserId: 'u2')]);
+      when(repo.getConversations()).thenAnswer((_) async => [
+            direct('a', otherUserId: 'u1', latestMessage: message('m1')),
+            direct('b', otherUserId: 'u2'),
+          ]);
+
+      cubit.onNewMessage(message('m1'));
+      await pumpEventQueue();
+
+      expect(loadedIds(cubit.state), ['a', 'b']);
+    });
+
+    test('a first message from a stranger shows up as a request', () async {
+      await loadWith([]);
+      when(repo.getMessageRequests()).thenAnswer((_) async => [
+            direct('a', otherUserId: 'u9', latestMessage: message('m1')),
+          ]);
+
+      cubit.onNewMessage(message('m1'));
+      await pumpEventQueue();
+
+      final requests = (cubit.state as ChatsListLoaded).requests;
+      expect(requests.map((c) => c.id), ['a']);
+    });
+
+    test('a message in a listed conversation asks the server nothing',
+        () async {
+      await loadWith([
+        direct('b', otherUserId: 'u2'),
+        direct('a', otherUserId: 'u1'),
+      ]);
+      clearInteractions(repo);
+
+      cubit.onNewMessage(message('m1'));
+      await pumpEventQueue();
+
+      expect(loadedIds(cubit.state), ['a', 'b']);
+      verifyNever(repo.getConversations());
+    });
+  });
+
   group('onMessageDeleted', () {
     // Deleting the newest message in a conversation moves that conversation
     // *down* the list — unlike a new message, which always moves it to the

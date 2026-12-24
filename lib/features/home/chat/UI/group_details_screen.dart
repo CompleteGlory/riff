@@ -74,7 +74,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
       maxWidth: kMaxImageDimension,
       imageQuality: 80,
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
 
     setState(() {
       _localImage = File(picked.path);

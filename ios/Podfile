@@ -41,8 +41,11 @@ post_install do |installer|
     flutter_additional_ios_build_settings(target)
 
     # permission_handler: only compile the permissions the app actually uses
-    # (microphone, notifications — see `Permission.` call sites in lib/). Every
-    # permission left enabled makes Apple's App Store analyzer demand a purpose
+    # (camera, microphone, notifications — see `Permission.` call sites in
+    # lib/). One the app uses but that is 0 here is refused without iOS ever
+    # asking: the camera was, so Riff's own camera never opened on an iPhone.
+    # test/ios_permissions_test.dart checks the two agree. The other way round,
+    # every permission left enabled makes Apple's App Store analyzer demand a purpose
     # string for an API the app never calls, causing ITMS-90683 rejections.
     #
     # PERMISSION_CONTACTS was left at 1 after the contacts-sync feature was
@@ -61,7 +64,7 @@ post_install do |installer|
         'PERMISSION_EVENTS_FULL_ACCESS=0',
         'PERMISSION_REMINDERS=0',
         'PERMISSION_CONTACTS=0',
-        'PERMISSION_CAMERA=0',
+        'PERMISSION_CAMERA=1',
         'PERMISSION_MICROPHONE=1',
         'PERMISSION_SPEECH_RECOGNIZER=0',
         'PERMISSION_PHOTOS=0',

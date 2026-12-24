@@ -116,6 +116,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (old.profile.profileImageUrl != _profile.profileImageUrl) {
       _newPhoto = null;
     }
+    // A fresh profile comes with fresh posts, unless a pull is fetching both.
+    if (!identical(old.profile, _profile) && !_refreshing) {
+      _cubit.loadUserPosts(_profile.id);
+    }
+  }
+
+  bool _refreshing = false;
+
+  Future<void> _refresh() async {
+    _refreshing = true;
+    final home = context.read<HomeCubit>();
+    await Future.wait([
+      _cubit.loadUserPosts(_profile.id),
+      home.refreshProfile(),
+    ]);
+    _refreshing = false;
   }
 
   @override
@@ -220,7 +236,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: ColoredBox(
           color: p.background,
           child: RefreshIndicator(
-            onRefresh: () => _cubit.loadUserPosts(_profile.id),
+            onRefresh: _refresh,
             color: RiffPalette.ink,
             backgroundColor: RiffPalette.lime,
             edgeOffset: 226.h,

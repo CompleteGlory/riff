@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/di/dependency_injection.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
+import 'package:riff/core/logic/post_events.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/utils/media_url.dart';
 import 'package:riff/core/widgets/app_error_widget.dart';
@@ -194,6 +195,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     if (!confirmed) return;
     try {
       await getIt<BlockRepo>().blockUser(widget.userId);
+      PostEvents.notifyBlocked(widget.userId);
       if (!mounted) return;
       showRiffSnack(context, s.userBlocked(username), icon: RiffIcons.check);
       Navigator.pop(context); // pop profile screen

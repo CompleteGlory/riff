@@ -75,6 +75,9 @@ class _FollowRepo extends _Fake implements FollowRepo {}
 class _Player extends VideoPlayerPlatform {
   final playing = <int>{};
   final made = <int>[];
+
+  /// The address each player was made for.
+  final urls = <int, String>{};
   final _broken = <int>{};
 
   @override
@@ -84,6 +87,7 @@ class _Player extends VideoPlayerPlatform {
   Future<int?> createWithOptions(VideoCreationOptions options) async {
     final id = made.length + 1;
     made.add(id);
+    urls[id] = options.dataSource.uri!;
     if (options.dataSource.uri!.contains('broken')) _broken.add(id);
     return id;
   }
@@ -211,6 +215,39 @@ void main() {
 
     await pumpScreen(t, screen());
     expect(player.playing, isNotEmpty);
+    await close(t);
+  });
+
+  /// Lets a dropped player shut down, which needs the real event loop.
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 3; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      await t.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+  }
+
+  // Videos used to be remembered by position, so whatever moved up into a
+  // removed reel's place played the removed video under its own caption.
+  testWidgets('when a reel goes, the next one plays its own video', (t) async {
+    final first = reel(1, url: 'https://cdn.test/first.mp4');
+    final second = reel(2, url: 'https://cdn.test/second.mp4');
+    reels = _Reels(ReelsSuccess(reels: [first, second], hasMore: false));
+    await pumpScreen(t, screen());
+    await t.pump(const Duration(milliseconds: 300));
+    expect(player.playing.map((id) => player.urls[id]), [
+      contains('first.mp4'),
+    ]);
+
+    reels.emit(ReelsSuccess(reels: [second], hasMore: false));
+    await settle(t);
+    expect(player.playing.map((id) => player.urls[id]), [
+      contains('second.mp4'),
+    ]);
+
+    reels.emit(const ReelsSuccess(reels: [], hasMore: false));
+    await settle(t);
+    expect(player.playing, isEmpty);
+    expect(find.text('No reels yet'), findsOneWidget);
     await close(t);
   });
 

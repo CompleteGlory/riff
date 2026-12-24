@@ -122,11 +122,11 @@ return changeScreen(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function( int index)?  changeScreen,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function( int index,  int revision)?  changeScreen,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial();case ChangeScreen() when changeScreen != null:
-return changeScreen(_that.index);case _:
+return changeScreen(_that.index,_that.revision);case _:
   return orElse();
 
 }
@@ -144,11 +144,11 @@ return changeScreen(_that.index);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function( int index)  changeScreen,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function( int index,  int revision)  changeScreen,}) {final _that = this;
 switch (_that) {
 case _Initial():
 return initial();case ChangeScreen():
-return changeScreen(_that.index);case _:
+return changeScreen(_that.index,_that.revision);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -165,11 +165,11 @@ return changeScreen(_that.index);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function( int index)?  changeScreen,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function( int index,  int revision)?  changeScreen,}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial();case ChangeScreen() when changeScreen != null:
-return changeScreen(_that.index);case _:
+return changeScreen(_that.index,_that.revision);case _:
   return null;
 
 }
@@ -213,10 +213,11 @@ String toString() {
 
 
 class ChangeScreen<T> implements HomeState<T> {
-  const ChangeScreen(this.index);
+  const ChangeScreen(this.index, [this.revision = 0]);
   
 
  final  int index;
+@JsonKey() final  int revision;
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
@@ -228,16 +229,16 @@ $ChangeScreenCopyWith<T, ChangeScreen<T>> get copyWith => _$ChangeScreenCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChangeScreen<T>&&(identical(other.index, index) || other.index == index));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChangeScreen<T>&&(identical(other.index, index) || other.index == index)&&(identical(other.revision, revision) || other.revision == revision));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,index);
+int get hashCode => Object.hash(runtimeType,index,revision);
 
 @override
 String toString() {
-  return 'HomeState<$T>.changeScreen(index: $index)';
+  return 'HomeState<$T>.changeScreen(index: $index, revision: $revision)';
 }
 
 
@@ -248,7 +249,7 @@ abstract mixin class $ChangeScreenCopyWith<T,$Res> implements $HomeStateCopyWith
   factory $ChangeScreenCopyWith(ChangeScreen<T> value, $Res Function(ChangeScreen<T>) _then) = _$ChangeScreenCopyWithImpl;
 @useResult
 $Res call({
- int index
+ int index, int revision
 });
 
 
@@ -265,9 +266,10 @@ class _$ChangeScreenCopyWithImpl<T,$Res>
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? index = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? index = null,Object? revision = null,}) {
   return _then(ChangeScreen<T>(
 null == index ? _self.index : index // ignore: cast_nullable_to_non_nullable
+as int,null == revision ? _self.revision : revision // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

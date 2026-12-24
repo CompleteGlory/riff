@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/routing/app_router.dart';
@@ -57,20 +58,31 @@ class RiffMaterialApp extends StatelessWidget {
         // navigation — being offline is a property of the app, not of one
         // screen, and each screen having to render its own would guarantee the
         // ones that forgot look like everything is fine.
-        builder: (_, child) => OfflineBanner(child: UploadOverlay(child: child!)),
-        onGenerateRoute: (settings) {
-          if (settings.name == Routes.privacyPolicyGate &&
-              settings.arguments == null) {
-            return appRouter.generateRoute(
-              RouteSettings(
-                name: Routes.privacyPolicyGate,
-                arguments: startAtHome,
-              ),
-            );
-          }
-          return appRouter.generateRoute(settings);
-        },
+        //
+        // The status bar style is set here for the same reason: a page without
+        // an app bar would otherwise keep whatever the page before it used,
+        // which left black icons on a black screen.
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: Theme.of(context).brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: OfflineBanner(child: UploadOverlay(child: child!)),
+        ),
+        onGenerateRoute: _route,
+        // Without this Flutter opens '/home' as '/' and then '/home', which
+        // left the welcome page underneath and a back arrow on the feed.
+        onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
       ),
     );
+  }
+
+  Route<dynamic> _route(RouteSettings settings) {
+    if (settings.name == Routes.privacyPolicyGate &&
+        settings.arguments == null) {
+      return appRouter.generateRoute(
+        RouteSettings(name: Routes.privacyPolicyGate, arguments: startAtHome),
+      );
+    }
+    return appRouter.generateRoute(settings);
   }
 }

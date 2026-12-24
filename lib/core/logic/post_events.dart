@@ -1,6 +1,8 @@
 import 'dart:async';
 
-/// App-wide notifications about a post that no longer exists.
+import 'package:riff/features/home/feed/data/models/post.dart';
+
+/// App-wide notifications about posts that changed or are gone.
 ///
 /// A post can be on screen in several places at once — the feed, reels,
 /// discover, the author's own profile — and each of those lists is owned by a
@@ -21,5 +23,29 @@ class PostEvents {
   /// Announce that [postId] was deleted server-side.
   static void notifyDeleted(String postId) {
     if (!_deleted.isClosed) _deleted.add(postId);
+  }
+
+  static final StreamController<String> _blocked =
+      StreamController<String>.broadcast();
+
+  /// Ids of people as they are blocked, whose posts have to leave every list
+  /// at once rather than at its next refresh.
+  static Stream<String> get blockedAuthors => _blocked.stream;
+
+  /// Announce that [userId] was blocked server-side.
+  static void notifyBlocked(String userId) {
+    if (!_blocked.isClosed) _blocked.add(userId);
+  }
+
+  static final StreamController<Post> _edited =
+      StreamController<Post>.broadcast();
+
+  /// Posts as the server saved them after an edit. Read only the words and
+  /// media from these: the rest of the answer is not a full post.
+  static Stream<Post> get edits => _edited.stream;
+
+  /// Announce that [post] was edited server-side.
+  static void notifyEdited(Post post) {
+    if (!_edited.isClosed) _edited.add(post);
   }
 }

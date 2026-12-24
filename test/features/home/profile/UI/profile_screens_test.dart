@@ -48,6 +48,10 @@ class _FakeHomeCubit extends Cubit<HomeState> implements HomeCubit {
   int? openedTab;
   @override
   void changeScreen(int index) => openedTab = index;
+
+  int refreshes = 0;
+  @override
+  Future<void> refreshProfile() async => refreshes++;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

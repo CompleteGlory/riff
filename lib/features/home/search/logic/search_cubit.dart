@@ -24,16 +24,31 @@ class SearchCubit extends Cubit<SearchState> with ReconnectRefresh<SearchState> 
       if (_isShowingCached) loadDiscover();
     });
     _deletionSub = PostEvents.deletions.listen(removePostLocally);
+    _blockSub = PostEvents.blockedAuthors.listen(removeAuthorLocally);
+    _editSub = PostEvents.edits.listen(applyEditLocally);
   }
 
   StreamSubscription<String>? _deletionSub;
+  StreamSubscription<String>? _blockSub;
+  StreamSubscription<Post>? _editSub;
 
   /// Drop a deleted post from discover or the current search results, and mark
   /// any share of it as quoting a post that no longer exists.
-  void removePostLocally(String postId) {
+  void removePostLocally(String postId) =>
+      _change((posts) => applyPostDeletion(posts, postId));
+
+  /// Drop everything by someone who was just blocked.
+  void removeAuthorLocally(String userId) =>
+      _change((posts) => applyAuthorBlock(posts, userId));
+
+  /// Show an edit made anywhere in the app.
+  void applyEditLocally(Post edited) =>
+      _change((posts) => applyPostEdit(posts, edited));
+
+  void _change(List<Post> Function(List<Post> posts) change) {
     final current = state;
     if (current is SearchDiscoverLoaded) {
-      final updated = applyPostDeletion(current.posts, postId);
+      final updated = change(current.posts);
       if (!identical(updated, current.posts) && !isClosed) {
         emit(SearchDiscoverLoaded(
           posts: updated,
@@ -43,7 +58,7 @@ class SearchCubit extends Cubit<SearchState> with ReconnectRefresh<SearchState> 
         ));
       }
     } else if (current is SearchResultsLoaded) {
-      final updated = applyPostDeletion(current.posts, postId);
+      final updated = change(current.posts);
       if (!identical(updated, current.posts) && !isClosed) {
         emit(SearchResultsLoaded(
           users: current.users,
@@ -52,15 +67,15 @@ class SearchCubit extends Cubit<SearchState> with ReconnectRefresh<SearchState> 
         ));
       }
     }
-    unawaited(_pruneCache(postId));
+    unawaited(_pruneCache(change));
   }
 
   /// Discover is cached unfiltered, so prune the stored copy directly rather
   /// than writing back whatever filtered list happens to be on screen.
-  Future<void> _pruneCache(String postId) async {
+  Future<void> _pruneCache(List<Post> Function(List<Post> posts) change) async {
     final cached = await _readCachedPosts();
     if (cached == null || cached.isEmpty) return;
-    final updated = applyPostDeletion(cached, postId);
+    final updated = change(cached);
     if (identical(updated, cached)) return;
     await _cachePosts(updated);
   }
@@ -189,6 +204,8 @@ class SearchCubit extends Cubit<SearchState> with ReconnectRefresh<SearchState> 
   Future<void> close() {
     _debounce?.cancel();
     _deletionSub?.cancel();
+    _blockSub?.cancel();
+    _editSub?.cancel();
     return super.close();
   }
 }

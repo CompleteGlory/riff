@@ -29,43 +29,53 @@ class AuthPage extends StatelessWidget {
       backgroundColor: p.background,
       appBar: appBar,
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(height: 14.h),
-                    if (showLogo) ...[
-                      const Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: RiffLogo(),
+        // Not SliverFillRemaining: it asks the form for its intrinsic height,
+        // which text fields overstate, and the footer landed below the screen.
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: 14.h),
+                      if (showLogo) ...[
+                        const Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: RiffLogo(),
+                        ),
+                        SizedBox(height: 26.h),
+                      ],
+                      Text(
+                        title,
+                        style: RiffText.s24.copyWith(
+                          color: p.text,
+                          fontSize: 34,
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                      Text(
+                        subtitle,
+                        style: RiffText.s15.copyWith(color: p.muted),
                       ),
                       SizedBox(height: 26.h),
+                      ...children,
+                      SizedBox(height: 20.h),
                     ],
-                    Text(
-                      title,
-                      style: RiffText.s24.copyWith(color: p.text, fontSize: 34),
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      subtitle,
-                      style: RiffText.s15.copyWith(color: p.muted),
-                    ),
-                    SizedBox(height: 26.h),
-                    ...children,
-                    SizedBox(height: 20.h),
-                    const Spacer(),
-                    footer,
-                    SizedBox(height: 12.h),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 12.h),
+                    child: footer,
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

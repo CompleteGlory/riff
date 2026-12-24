@@ -50,7 +50,15 @@ Future<void> showComments(
   clipBehavior: Clip.antiAlias,
   builder: (_) => FractionallySizedBox(
     heightFactor: .82,
-    child: CommentsSheet(postId: postId, onCountChanged: onCountChanged),
+    // Its own messenger: the app's draws its messages on the screen below,
+    // where this sheet covers them. It goes around the sheet, not inside it,
+    // because the sheet looks for a messenger above itself.
+    child: ScaffoldMessenger(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: CommentsSheet(postId: postId, onCountChanged: onCountChanged),
+      ),
+    ),
   ),
 );
 
@@ -304,18 +312,6 @@ class _CommentsSheetState extends State<CommentsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    // Its own messenger: the app's draws its messages on the screen below,
-    // where this sheet covers them.
-    return ScaffoldMessenger(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        // Inside the messenger, so that messages find it.
-        body: Builder(builder: _content),
-      ),
-    );
-  }
-
-  Widget _content(BuildContext context) {
     final p = RiffPalette.of(context);
     final s = S.of(context);
     final comments = _comments;

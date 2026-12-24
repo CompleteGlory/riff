@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:riff/core/logic/post_events.dart';
 import 'package:riff/core/cache/offline_cache.dart';
 import 'package:riff/core/networks/api_error_model.dart';
 import 'package:riff/core/networks/api_result.dart';
@@ -335,6 +336,19 @@ void main() {
       await settle(tester);
     });
 
+    testWidgets('an open post shows an edit made to it', (tester) async {
+      await pumpScreen(
+        tester,
+        PostDetailScreen(post: samplePost(1, content: 'Old words')),
+      );
+      await settle(tester);
+
+      PostEvents.notifyEdited(samplePost(1, content: 'New words'));
+      await settle(tester);
+      expect(find.textContaining('New words'), findsOneWidget);
+      expect(find.textContaining('Old words'), findsNothing);
+    });
+
     testWidgets('marks the trending post', (tester) async {
       await pumpScreen(
         tester,
@@ -466,6 +480,25 @@ void main() {
       await tester.tap(find.text('Retry'));
       await settle(tester);
       expect(find.text('Here now'), findsOneWidget);
+    });
+
+    testWidgets('what goes wrong is said on the sheet, not behind it', (
+      tester,
+    ) async {
+      comments.saves = false;
+      await openComments(tester);
+      await tester.enterText(find.byType(TextField), 'Hello');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Send comment'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // hitTestable: a message under the sheet exists, but nobody can see it.
+      expect(
+        find.text('Failed to send comment').hitTestable(),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
     });
 
     testWidgets('sending adds the comment and raises the count', (

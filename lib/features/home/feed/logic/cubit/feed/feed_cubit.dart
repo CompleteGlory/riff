@@ -30,9 +30,13 @@ class FeedCubit extends Cubit<FeedState> with ReconnectRefresh<FeedState> {
       if (_isShowingCached || _lastLoadFailed) getPosts(refresh: true);
     });
     _deletionSub = PostEvents.deletions.listen(removePostLocally);
+    _blockSub = PostEvents.blockedAuthors.listen(removeAuthorLocally);
+    _editSub = PostEvents.edits.listen(applyEditLocally);
   }
 
   StreamSubscription<String>? _deletionSub;
+  StreamSubscription<String>? _blockSub;
+  StreamSubscription<Post>? _editSub;
 
   /// Broadcast bus used to tell the currently-mounted feed to reload — e.g. after
   /// a new post finishes uploading. FeedCubit is a factory (each FeedScreen owns
@@ -89,16 +93,28 @@ class FeedCubit extends Cubit<FeedState> with ReconnectRefresh<FeedState> {
   /// Driven by [PostEvents.deletions] so a delete performed anywhere — the
   /// profile, reels, the post detail screen — takes effect here immediately
   /// instead of at the next refresh.
-  void removePostLocally(String postId) {
-    if (trendingPost?.id.toString() == postId) trendingPost = null;
+  void removePostLocally(String postId) =>
+      _change((posts) => applyPostDeletion(posts, postId));
+
+  /// Drop everything by someone who was just blocked.
+  void removeAuthorLocally(String userId) =>
+      _change((posts) => applyAuthorBlock(posts, userId));
+
+  /// Show an edit made anywhere in the app.
+  void applyEditLocally(Post edited) =>
+      _change((posts) => applyPostEdit(posts, edited));
+
+  void _change(List<Post> Function(List<Post> posts) change) {
+    final trending = trendingPost;
+    if (trending != null) trendingPost = change([trending]).firstOrNull;
 
     // Unconditional, and read-modify-write against the cache rather than a
     // rewrite from `_posts`: the cached copy is the first page, this cubit may
     // hold several pages or none at all, and either way the post must not come
     // back on the next offline start.
-    unawaited(_pruneCache(postId));
+    unawaited(_pruneCache(change));
 
-    final updated = applyPostDeletion(_posts, postId);
+    final updated = change(_posts);
     // Nothing in this list referenced the deleted post.
     if (identical(updated, _posts)) return;
 
@@ -115,49 +131,12 @@ class FeedCubit extends Cubit<FeedState> with ReconnectRefresh<FeedState> {
     }
   }
 
-  Future<void> _pruneCache(String postId) async {
+  Future<void> _pruneCache(List<Post> Function(List<Post> posts) change) async {
     final cached = await _readCachedPosts();
     if (cached == null || cached.isEmpty) return;
-    final updated = applyPostDeletion(cached, postId);
+    final updated = change(cached);
     if (identical(updated, cached)) return;
     await _cachePosts(updated);
-  }
-
-  /// Update a post locally in the posts list
-  void updatePostLocally(
-    String postId,
-    String newContent,
-    List<String>? newMedia,
-  ) {
-    final postIndex = _posts.indexWhere((post) => post.id.toString() == postId);
-    if (postIndex != -1) {
-      final post = _posts[postIndex];
-      final updatedPost = Post(
-        id: post.id,
-        author: post.author,
-        content: newContent,
-        createdAt: post.createdAt,
-        updatedAt: DateTime.now().toIso8601String(),
-        isLiked: post.isLiked,
-        likesCount: post.likesCount,
-        media: newMedia,
-        authorId: post.authorId,
-        likes: post.likes,
-        comments: post.comments,
-      );
-      _posts[postIndex] = updatedPost;
-      if (state is Success) {
-        final currentState = state as Success;
-        emit(
-          FeedState.success(
-            PostsResponse(
-              data: List<Post>.from(_posts),
-              pagination: currentState.data.pagination,
-            ),
-          ),
-        );
-      }
-    }
   }
 
   /// Update a post's like status and likes count locally
@@ -353,6 +332,8 @@ class FeedCubit extends Cubit<FeedState> with ReconnectRefresh<FeedState> {
   @override
   Future<void> close() {
     _deletionSub?.cancel();
+    _blockSub?.cancel();
+    _editSub?.cancel();
     return super.close();
   }
 }

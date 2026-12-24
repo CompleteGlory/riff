@@ -122,7 +122,13 @@ class ChatsListCubit extends Cubit<ChatsListState>
     if (cur is! ChatsListLoaded || isClosed) return;
 
     final idx = cur.conversations.indexWhere((c) => c.id == msg.conversationId);
-    if (idx == -1) return; // Conversation not in the list yet — nothing to move.
+    if (idx == -1) {
+      // Someone's first message, or one more on a request. The message alone
+      // can't make a row, so fetch the list: ignoring it left no sign of a new
+      // conversation until something else happened to reload.
+      unawaited(_refresh());
+      return;
+    }
 
     final conv = cur.conversations[idx];
     conv.latestMessage = msg;

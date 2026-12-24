@@ -138,10 +138,10 @@ class _FeedScreenBodyState extends State<FeedScreenBody> {
   void _onScroll() {
     if (!_controller.hasClients) return;
     final maxScroll = _controller.position.maxScrollExtent;
-    if (maxScroll <= 0) return;
     final current = _controller.position.pixels;
     const threshold = 0.7;
-    if (current / maxScroll > threshold) {
+    // A page too short to scroll counts as read to the end.
+    if (maxScroll <= 0 || current / maxScroll > threshold) {
       final cubit = context.read<FeedCubit>();
       if (cubit.hasMore && !cubit.isLoadingMore) {
         cubit.getPosts();
@@ -177,7 +177,16 @@ class _FeedScreenBodyState extends State<FeedScreenBody> {
           _loadAds(),
         ]);
       },
-      child: BlocBuilder<FeedCubit, FeedState>(
+      child: BlocConsumer<FeedCubit, FeedState>(
+        // A few short posts can fit on one screen, and then there is no
+        // scrolling to ask for the next page.
+        listener: (_, state) => state.whenOrNull(
+          success: (_) => WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || !_controller.hasClients) return;
+            if (cubit.isShowingCached || cubit.lastError != null) return;
+            if (_controller.position.maxScrollExtent <= 0) _onScroll();
+          }),
+        ),
         builder: (context, state) {
           return state.when(
             initial: () => const FeedSkeleton(),

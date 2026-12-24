@@ -146,3 +146,17 @@ to be idempotent. It also closes the composer when it was editing the message
 that just went — and drops the reply banner when it quoted it — otherwise the
 user could save an edit, or send a quote, pointing at something that no
 longer exists.
+
+## Typing
+
+The dots end six seconds after the last "typing" event, when the other person
+says they stopped, or when their message arrives. They used to end only on
+"stopped", which never comes from an app that was closed or lost its connection.
+`ChatCubit.typingTimeout` is mutable for the same reason as `pendingTimeout`.
+
+## Deleting the conversation
+
+Whoever deletes a chat hears about it twice, from the request and from the
+server's broadcast. The screen pops on each `ChatDeleted`, so it used to close
+the chat list as well. It is now emitted once, and a failed delete returns false
+so the screen can say so.

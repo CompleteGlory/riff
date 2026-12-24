@@ -19,16 +19,31 @@ class UserProfileCubit extends Cubit<UserProfileState> {
   UserProfileCubit(this._repo, this._followRepo)
       : super(const UserProfileState.initial()) {
     _deletionSub = PostEvents.deletions.listen(removePostLocally);
+    _blockSub = PostEvents.blockedAuthors.listen(removeAuthorLocally);
+    _editSub = PostEvents.edits.listen(applyEditLocally);
   }
 
   StreamSubscription<String>? _deletionSub;
+  StreamSubscription<String>? _blockSub;
+  StreamSubscription<Post>? _editSub;
 
   /// Drop a deleted post from the profile on screen, and mark any share of it
   /// as quoting a post that no longer exists.
-  void removePostLocally(String postId) {
+  void removePostLocally(String postId) =>
+      _change((posts) => applyPostDeletion(posts, postId));
+
+  /// Drop everything by someone who was just blocked.
+  void removeAuthorLocally(String userId) =>
+      _change((posts) => applyAuthorBlock(posts, userId));
+
+  /// Show an edit made anywhere in the app.
+  void applyEditLocally(Post edited) =>
+      _change((posts) => applyPostEdit(posts, edited));
+
+  void _change(List<Post> Function(List<Post> posts) change) {
     final cur = state;
     if (cur is! UserProfileLoaded) return;
-    final updated = applyPostDeletion(cur.posts, postId);
+    final updated = change(cur.posts);
     if (identical(updated, cur.posts) || isClosed) return;
     emit(UserProfileState.loaded(profile: cur.profile, posts: updated));
   }
@@ -134,6 +149,8 @@ class UserProfileCubit extends Cubit<UserProfileState> {
   @override
   Future<void> close() {
     _deletionSub?.cancel();
+    _blockSub?.cancel();
+    _editSub?.cancel();
     return super.close();
   }
 }

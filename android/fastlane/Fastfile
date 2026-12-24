@@ -23,7 +23,7 @@ platform :android do
       release_notes: <<~RELEASE_NOTES
         Version 1.0.22
 
-        Date: 2026-12-24 (build 10029)
+        Date: 2026-12-25 (build 10030)
 
         New look
 
@@ -83,6 +83,18 @@ platform :android do
           large go through. You can pick videos up to 3 minutes long.
           Please try a long one, in a post and in a chat.
         - The camera's "All" grid keeps loading older photos as you scroll.
+        - The camera works on iPhone. It used to say access was refused
+          whatever you chose. Please try a photo and a video.
+        - Blocking someone removes their posts and reels straight away.
+        - Editing a post updates it everywhere, not only in the feed.
+        - Your profile shows new posts and changes without reopening Riff.
+        - The feed keeps loading as you scroll, even after a short page.
+        - A new conversation appears in your chat list straight away.
+        - "Typing" goes away if the other person stops or loses connection.
+        - A voice message can be played again after it finishes.
+        - Deleting a chat or declining a request closes one page, not two.
+        - Messages about a comment are no longer hidden behind the comments.
+        - Riff opens on the feed with no back arrow to the welcome page.
         - Riff no longer writes sign-in details to the phone's system log.
 
       RELEASE_NOTES

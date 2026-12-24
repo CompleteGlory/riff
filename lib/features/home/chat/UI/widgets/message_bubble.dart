@@ -1024,6 +1024,13 @@ class _AudioBubbleState extends State<_AudioBubble> {
     super.dispose();
   }
 
+  /// Whether the player has the note loaded: from the first play to its end.
+  bool get _hasFile =>
+      _pState == PlayerState.playing || _pState == PlayerState.paused;
+
+  /// Where the listener dragged to while there was nothing loaded to seek in.
+  Duration? _startAt;
+
   Future<void> _toggle() async {
     if (_pState == PlayerState.playing) {
       await _player.pause();
@@ -1031,9 +1038,11 @@ class _AudioBubbleState extends State<_AudioBubble> {
       return;
     }
 
-    if (_pState == PlayerState.completed) {
-      await _player.seek(Duration.zero);
-    }
+    // The player drops the file when a note ends, and seeking without one
+    // never returns. Playing loads it again, so say where to start instead.
+    final from = _hasFile ? null : _startAt;
+    if (!_hasFile) setState(() => _pos = from ?? Duration.zero);
+    _startAt = null;
 
     // Claim playback first and let the coordinator stop whoever had it — two
     // voice notes talking over each other is the thing this prevents. Awaited,
@@ -1042,9 +1051,12 @@ class _AudioBubbleState extends State<_AudioBubble> {
     if (!mounted) return;
 
     if (widget.url.isNotEmpty) {
-      await _player.play(UrlSource(widget.url));
+      await _player.play(UrlSource(widget.url), position: from);
     } else if (widget.localPath != null && widget.localPath!.isNotEmpty) {
-      await _player.play(DeviceFileSource(widget.localPath!));
+      await _player.play(
+        DeviceFileSource(widget.localPath!),
+        position: from,
+      );
     } else {
       return;
     }
@@ -1077,9 +1089,14 @@ class _AudioBubbleState extends State<_AudioBubble> {
 
   void _seekTo(double fraction) {
     final ms = (fraction.clamp(0.0, 1.0) * _total.inMilliseconds).round();
-    _player.seek(Duration(milliseconds: ms));
+    final at = Duration(milliseconds: ms);
+    if (_hasFile) {
+      _player.seek(at);
+    } else {
+      _startAt = at;
+    }
     // Moves the waveform now; a paused player reports no position of its own.
-    setState(() => _pos = Duration(milliseconds: ms));
+    setState(() => _pos = at);
   }
 
   @override
