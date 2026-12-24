@@ -359,7 +359,7 @@ class _NowPlayingCardState extends State<NowPlayingCard>
                     style: TextStyles.font14Medium
                         .copyWith(color: Colors.white),
                   ),
-                  Text(
+                  if (track.artistName.isNotEmpty) Text(
                     track.artistName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -376,7 +376,9 @@ class _NowPlayingCardState extends State<NowPlayingCard>
                     color: _green, size: 18),
                 onPressed: () => PlatformShareService.shareSpotifyLink(
                   track.trackUrl!,
-                  title: '${track.trackName} – ${track.artistName}',
+                  title: [track.trackName, track.artistName]
+                      .where((part) => part.isNotEmpty)
+                      .join(' – '),
                 ),
                 padding: EdgeInsets.zero,
                 constraints:
