@@ -77,16 +77,16 @@ void main() {
         final s = S.of(tester.element(find.byType(LoginScreen)));
 
         await tester.enterText(
-          find.byType(TextFormField).first,
+          find.byType(TextField).first,
           'user@example.com',
         );
         await tester.enterText(
-          find.byType(TextFormField).last,
+          find.byType(TextField).last,
           'Password123',
         );
         await tester.tap(find.text(s.loginBtn));
 
-        // loading dialog shows briefly
+        // the button shows progress
         await tester.pump();
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
@@ -118,7 +118,7 @@ void main() {
     );
 
     testWidgets(
-      'a user with wrong credentials sees an error dialog and stays on Login',
+      'a user with wrong credentials sees the error and stays on Login',
       (tester) async {
         when(mockLoginRepo.login(any)).thenAnswer(
           (_) async => ApiResult.failure(
@@ -131,19 +131,16 @@ void main() {
 
         final s = S.of(tester.element(find.byType(LoginScreen)));
         await tester.enterText(
-          find.byType(TextFormField).first,
+          find.byType(TextField).first,
           'user@example.com',
         );
-        await tester.enterText(find.byType(TextFormField).last, 'wrong');
+        await tester.enterText(find.byType(TextField).last, 'wrong');
         await tester.tap(find.text(s.loginBtn));
         await tester.pumpAndSettle();
 
         expect(find.text('Invalid credentials'), findsOneWidget);
         expect(find.byType(LoginScreen), findsOneWidget);
 
-        await tester.tap(find.text(s.gotItBtn));
-        await tester.pumpAndSettle();
-        expect(find.text('Invalid credentials'), findsNothing);
       },
     );
 
@@ -155,7 +152,7 @@ void main() {
 
         final s = S.of(tester.element(find.byType(LoginScreen)));
 
-        await tester.tap(find.text(s.resetYourPassword));
+        await tester.tap(find.text(s.forgotYourPassword));
         await tester.pumpAndSettle();
         expect(find.text('FORGOT'), findsOneWidget);
 

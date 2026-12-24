@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:riff/core/helpers/extenstions.dart';
 import 'package:riff/core/routing/routes.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/core/widgets/button.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/auth/widgets/auth_parts.dart';
 import 'package:riff/generated/l10n.dart';
 
 class OnBoardingScreen extends StatelessWidget {
@@ -12,78 +13,84 @@ class OnBoardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/images/onboarding_background.png',
-            fit: BoxFit.cover,
-          ),
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.25),
-                  Colors.black.withValues(alpha: 0.55),
-                ],
+    const p = RiffPalette.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Dark clock and battery: the top of the screen is always coral.
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: p.background,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ColoredBox(
+                color: RiffArt.guitar.color,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      top: 70.h,
+                      child: Image.asset(
+                        'assets/images/bassist.png',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                    SafeArea(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
+                        child: const RiffLogo(dark: true),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Text(
-                    s.defineYourself,
-                    style: TextStyles.font45SemiBold.copyWith(
-                      color: Colors.white,
-                      height: 1.15,
-                      shadows: [
-                        Shadow(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          blurRadius: 12,
-                          offset: const Offset(0, 2),
+            ConstrainedBox(
+              // Scrolls rather than pushing the picture out with large text.
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .7,
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(16.w, 26.h, 16.w, 14.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        s.defineYourself,
+                        style: RiffText.s24.copyWith(
+                          color: p.text,
+                          fontSize: 34,
+                          height: 1.1,
                         ),
-                      ],
-                    ),
+                      ),
+                      SizedBox(height: 10.h),
+                      Text(
+                        s.shareYourSound,
+                        style: RiffText.s15.copyWith(color: p.muted),
+                      ),
+                      SizedBox(height: 24.h),
+                      RiffButton(
+                        label: s.getStarted,
+                        onPressed: () =>
+                            Navigator.pushNamed(context, Routes.instruments),
+                      ),
+                      // Someone who already has an account shouldn't have to go
+                      // through choosing instruments and genres to reach it.
+                      AuthLink(
+                        question: s.alreadyHaveAnAccount,
+                        link: s.loginLink,
+                        onPressed: () =>
+                            Navigator.pushNamed(context, Routes.login),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 12.h),
-                  Text(
-                    s.shareYourSound,
-                    style: TextStyles.font16Medium.copyWith(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      shadows: [
-                        Shadow(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          blurRadius: 8,
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 120.h),
-                ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        height: 100.h,
-        color: isDark ? const Color(0xFF141414) : Colors.white,
-        padding: const EdgeInsets.all(25.0),
-        child: AppButton(
-          onPressed: () => context.pushNamed(Routes.instruments),
-          text: s.getStarted,
-          isWhite: false,
-          icon: Icons.arrow_forward,
+          ],
         ),
       ),
     );

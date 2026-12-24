@@ -1,125 +1,117 @@
-// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/generated/l10n.dart';
 
-
+/// Six boxes for the emailed code.
+///
+/// The boxes only draw what is in one real field laid over them, so a code can
+/// be pasted or filled in by the phone. With a field per box, only the first
+/// digit of a paste survived.
 class EnterCodeFormField extends StatefulWidget {
-  final Function(String) onCodeCompleted;
-  final TextEditingController? controller;
-
   const EnterCodeFormField({
     super.key,
-    required this.onCodeCompleted,
-    this.controller,
+    required this.onChanged,
+    this.wrong = false,
   });
+
+  static const length = 6;
+
+  final ValueChanged<String> onChanged;
+
+  /// Outlines the boxes in red.
+  final bool wrong;
 
   @override
   State<EnterCodeFormField> createState() => _EnterCodeFormFieldState();
 }
 
 class _EnterCodeFormFieldState extends State<EnterCodeFormField> {
-  final List<TextEditingController> _controllers = List.generate(
-    6,
-    (index) => TextEditingController(),
-  );
-  final List<FocusNode> _focusNodes = List.generate(
-    6,
-    (index) => FocusNode(),
-  );
+  final _controller = TextEditingController();
+  final _focus = FocusNode();
 
   @override
   void dispose() {
-    for (var controller in _controllers) {
-      controller.dispose();
-    }
-    for (var node in _focusNodes) {
-      node.dispose();
-    }
+    _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-  String getCode() {
-    return _controllers.map((controller) => controller.text).join();
-  }
-
-  void _onChanged(String value, int index) {
-    if (value.isNotEmpty && index < 5) {
-      // Move to next field
-      _focusNodes[index + 1].requestFocus();
-    }
-
-    // Check if all fields are filled
-    if (getCode().length == 6) {
-      widget.onCodeCompleted(getCode());
-    }
-  }
-
-  void _onKeyEvent(RawKeyEvent event, int index) {
-    if (event is RawKeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.backspace) {
-      if (_controllers[index].text.isEmpty && index > 0) {
-        // Move to previous field when backspace is pressed on empty field
-        _focusNodes[index - 1].requestFocus();
-      }
-    }
-  }
-
-  
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(6, (index) {
-        return SizedBox(
-          width: 50.w,
-          height: 60.h,
-          child: RawKeyboardListener(
-            focusNode: FocusNode(),
-            onKey: (event) => _onKeyEvent(event, index),
-            child: TextField(
-              controller: _controllers[index],
-              focusNode: _focusNodes[index],
-              textAlign: TextAlign.center,
-              keyboardType: TextInputType.number,
-              maxLength: 1,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-              decoration: InputDecoration(
-                counterText: '',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(
-                    color: ColorManager.lightGrey,
-                    width: 1,
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(
-                    color: ColorManager.lightGrey,
-                    width: 1,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide:  BorderSide(
-                    color: ColorManager.primaryBlack,
-                    width: 2,
-                  ),
-                ),
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-              ],
-              onChanged: (value) => _onChanged(value, index),
+    final p = RiffPalette.of(context);
+    return Directionality(
+      // Digits are typed left to right in Arabic too.
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          ExcludeSemantics(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_controller, _focus]),
+              builder: (_, _) {
+                final code = _controller.text;
+                return Row(
+                  children: [
+                    for (var i = 0; i < EnterCodeFormField.length; i++) ...[
+                      if (i > 0) SizedBox(width: 8.w),
+                      Expanded(
+                        child: Container(
+                          height: 58.h,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(14.r),
+                            border: Border.all(
+                              width: 1.5,
+                              color: widget.wrong
+                                  ? RiffPalette.danger
+                                  : _focus.hasFocus && i == code.length
+                                  ? p.accentText
+                                  : Colors.transparent,
+                            ),
+                          ),
+                          child: Text(
+                            i < code.length ? code[i] : '',
+                            style: RiffText.s24.copyWith(color: p.text),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
           ),
-        );
-      }),
+          Positioned.fill(
+            child: Semantics(
+              label: S.of(context).enterCodeTitle,
+              child: TextField(
+                controller: _controller,
+                focusNode: _focus,
+                autofocus: true,
+                expands: true,
+                maxLines: null,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(EnterCodeFormField.length),
+                ],
+                showCursor: false,
+                style: const TextStyle(color: Colors.transparent),
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                ),
+                onChanged: widget.onChanged,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

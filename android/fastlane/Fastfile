@@ -25,7 +25,8 @@ platform :android do
 
         Date: 2026-12-24 (build 10029)
 
-        New look (chats, groups, search, profiles and settings so far)
+        New look (everything except the feed, camera, reels and
+        notifications so far)
 
         - Chats, message requests, new group and group info are redesigned,
           in light and dark.
@@ -35,6 +36,13 @@ platform :android do
         - Your profile and other people's are redesigned, along with the
           lists of followers, following and likes.
         - The menu and every settings screen are redesigned.
+        - The welcome, sign-in, sign-up, password reset and first-time setup
+          screens are redesigned.
+        - You can paste the whole password reset code, or let your phone
+          fill it in.
+        - Resend code now tells you if the code could not be sent.
+        - While setting up a new account, a photo that fails to upload or a
+          follow that fails is no longer shown as if it had worked.
         - Private Account now shows your real setting. Before, it always
           started as off, even when your account was private.
         - Changing your password now accepts one that starts or ends with

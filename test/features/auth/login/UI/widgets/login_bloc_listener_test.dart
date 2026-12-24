@@ -54,26 +54,6 @@ void main() {
     );
   }
 
-  testWidgets('shows a loading dialog while the cubit is loading',
-      (tester) async {
-    when(mockLoginRepo.login(any)).thenAnswer(
-      (_) async {
-        await Future.delayed(const Duration(milliseconds: 300));
-        return ApiResult.success(LoginResponse(user: user));
-      },
-    );
-    await pumpListener(tester);
-
-    loginCubit.emitLoginStates();
-    await tester.pump(); // deliver the Loading state to the BlocListener
-    await tester.pump(); // flush the addPostFrameCallback that calls showDialog
-    await tester.pump(); // build/paint the pushed dialog route
-
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-
-    await tester.pumpAndSettle();
-  });
-
   testWidgets('dismisses loading and navigates home on success',
       (tester) async {
     when(mockLoginRepo.login(any)).thenAnswer(
@@ -84,12 +64,11 @@ void main() {
     await loginCubit.emitLoginStates();
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('HOME'), findsOneWidget);
     expect(onLoginSuccessCalled, isTrue);
   });
 
-  testWidgets('shows an error dialog with the API message on failure',
+  testWidgets('shows the error with the API message on failure',
       (tester) async {
     when(mockLoginRepo.login(any)).thenAnswer(
       (_) async => ApiResult.failure(
@@ -101,17 +80,12 @@ void main() {
     await loginCubit.emitLoginStates();
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Invalid credentials'), findsOneWidget);
-    expect(find.text(S.current.gotItBtn), findsOneWidget);
 
-    await tester.tap(find.text(S.current.gotItBtn));
-    await tester.pumpAndSettle();
-    expect(find.text('Invalid credentials'), findsNothing);
   });
 
   testWidgets(
-      'shows the "already linked" dialog during signup when Google account exists',
+      'says the account already existed during signup when Google account exists',
       (tester) async {
     when(mockLoginRepo.loginWithGoogle(any)).thenAnswer(
       (_) async => ApiResult.success(
@@ -123,17 +97,15 @@ void main() {
     await loginCubit.loginWithGoogle('id-token');
     await tester.pumpAndSettle();
 
-    expect(find.text(S.current.gmailAlreadyLinkedTitle), findsOneWidget);
+    expect(find.text(S.current.gmailAlreadyLinked), findsOneWidget);
 
-    await tester.tap(find.text(S.current.gotItBtn));
-    await tester.pumpAndSettle();
 
     expect(find.text('HOME'), findsOneWidget);
     expect(onLoginSuccessCalled, isTrue);
   });
 
   testWidgets(
-      'skips the "already linked" dialog outside of the signup flow',
+      'does not say so outside of the signup flow',
       (tester) async {
     when(mockLoginRepo.loginWithGoogle(any)).thenAnswer(
       (_) async => ApiResult.success(
@@ -145,7 +117,7 @@ void main() {
     await loginCubit.loginWithGoogle('id-token');
     await tester.pumpAndSettle();
 
-    expect(find.text(S.current.gmailAlreadyLinkedTitle), findsNothing);
+    expect(find.text(S.current.gmailAlreadyLinked), findsNothing);
     expect(find.text('HOME'), findsOneWidget);
   });
 }

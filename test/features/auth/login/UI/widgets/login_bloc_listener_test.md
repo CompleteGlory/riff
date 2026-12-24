@@ -18,7 +18,7 @@ Widget tests for `LoginBlocListener`
 
 ## Scenarios covered
 
-- Shows a `CircularProgressIndicator` dialog while the cubit is `Loading`.
+- Progress is not covered here: the button that was pressed shows it (`auth_screens_test`).
 - On success: dismisses the loading dialog, navigates to `/home` (clearing the stack), and calls
   `onLoginSuccess`.
 - On failure: shows an `AlertDialog` with the API's error message; dismissing it clears the dialog.

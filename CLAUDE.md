@@ -99,7 +99,7 @@ lib/core/
 
 ### The redesign (in progress on `feature/ui-redesign`)
 
-Chat, groups, search, the tab bar, profiles and settings are done; every other area still
+Chat, groups, search, the tab bar, profiles, settings and sign-in are done; every other area still
 has the old look. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
 rather than `ColorManager` / `TextStyles`:
 
@@ -705,7 +705,7 @@ The same repo/cubit/widget layering was applied to the rest of `lib/features/aut
 | --- | --- | --- | --- |
 | `forgot_password` | [forgot_password_repo_test.md](test/features/auth/forgot_password/data/repos/forgot_password_repo_test.md) | [forgot_password_cubit_test.md](test/features/auth/forgot_password/logic/cubit/forgot_password_cubit_test.md) | [forgot_password_form_field_test.md](test/features/auth/forgot_password/UI/widgets/forgot_password_form_field_test.md), [reset_password_form_fields_test.md](test/features/auth/forgot_password/UI/widgets/reset_password_form_fields_test.md), [forgot_password_bloc_listener_test.md](test/features/auth/forgot_password/UI/widgets/forgot_password_bloc_listener_test.md), [request_otp_bloc_listener_test.md](test/features/auth/forgot_password/UI/widgets/request_otp_bloc_listener_test.md), [reset_password_bloc_listener_test.md](test/features/auth/forgot_password/UI/widgets/reset_password_bloc_listener_test.md) |
 | `signup` | [signup_repo_test.md](test/features/auth/signup/data/repos/signup_repo_test.md) | [signup_cubit_test.md](test/features/auth/signup/logic/cubit/signup_cubit_test.md) | [signup_form_fields_test.md](test/features/auth/signup/UI/widgets/signup_form_fields_test.md), [signup_bloc_listener_test.md](test/features/auth/signup/UI/widgets/signup_bloc_listener_test.md) |
-| `new_user_onboarding` | [suggested_users_repo_test.md](test/features/auth/new_user_onboarding/data/repos/suggested_users_repo_test.md) | *(no cubit — screen calls the repo directly)* | *(not covered — see below)* |
+| `new_user_onboarding` | [suggested_users_repo_test.md](test/features/auth/new_user_onboarding/data/repos/suggested_users_repo_test.md) | *(no cubit — screen calls the repo directly)* | [auth_screens_test.md](test/features/auth/auth_screens_test.md) |
 
 ### Session, navigation & notification routing
 
@@ -735,6 +735,7 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Your profile and other people's | `test/features/home/profile/UI/profile_screens_test.dart` | [profile_screens_test.md](test/features/home/profile/UI/profile_screens_test.md) |
 | Followers, following and likes list | `test/features/home/follow/UI/follow_list_screen_test.dart` | [follow_list_screen_test.md](test/features/home/follow/UI/follow_list_screen_test.md) |
 | The drawer and every settings screen | `test/features/home/settings/UI/settings_screens_test.dart` | [settings_screens_test.md](test/features/home/settings/UI/settings_screens_test.md) |
+| Every sign-in, reset and setup screen | `test/features/auth/auth_screens_test.dart` | [auth_screens_test.md](test/features/auth/auth_screens_test.md) |
 | Private account: real value, failures | `test/features/home/account_settings/logic/privacy_cubit_test.dart` | [privacy_cubit_test.md](test/features/home/account_settings/logic/privacy_cubit_test.md) |
 | Now-playing strip, every state | `test/features/social_share/UI/widgets/now_playing_card_test.dart` | [now_playing_card_test.md](test/features/social_share/UI/widgets/now_playing_card_test.md) |
 | Search and explore, every state | `test/features/home/search/UI/search_screen_test.dart` | [search_screen_test.md](test/features/home/search/UI/search_screen_test.md) |
@@ -795,12 +796,9 @@ column is PostgreSQL `TIMESTAMP` holding UTC, and the wire format is not
 consistent about saying so — parse server dates through
 `parseServerDateTime`, never `DateTime.parse` directly.
 
-**Deliberately not covered:** `new_user_onboarding_screen.dart` (reaches into `getIt<...>()`
-directly in field initializers instead of via constructor injection, and drives `image_picker` +
-`permission_handler`), `onboarding_screen.dart` and the `user-prefrences/`
-genre/instrument screens (static UI or local selection state, no repo/cubit layer). If any of these
-grow real logic worth isolating, apply the same repo/cubit-first approach before reaching for a
-full widget test.
+Welcome, instruments, genres, the privacy gate and new-user setup have no cubit of their own;
+they are covered at screen level by `auth_screens_test`. Only the photo picker in new-user setup is
+not (it drives `image_picker` directly).
 
 ---
 
@@ -873,6 +871,8 @@ full widget test.
 | Server-side video transcoding failed on Linux only | `upload-to-storage.ts` (API) | The scale filter used `force_divisible_by`, which the 2018 ffmpeg in `@ffmpeg-installer/linux-x64` does not have. It exits with "Option not found", and the fallback stores the original untouched, so nothing surfaced. The Mac package bundles a newer ffmpeg, so it worked locally. Even dimensions now come from a second `scale` with `trunc(iw/2)*2`. Check any filter change against the Linux binary |
 | Everyone else's now-playing said "Unknown Track" by "Unknown Artist" | `SpotifyNowPlaying`, `SpotifyNowPlayingRepo` | `GET /users/:id/spotify/now-playing` returns flat fields (`trackName`, `artistName`), but the app read it with the parser for Spotify's own response (`item.name`), found nothing and filled in fallback text. Your own card calls Spotify directly, so it looked fine to whoever was testing. There are now two readers, `fromSpotify` and `fromRiffApi`; both return null when no track is named, which hides the card. The request also sent the stored 15-minute token over bare `http`, so the card vanished later in a session; it now uses `SessionManager.validAccessToken()` |
 | The Private Account switch always started off | `PrivacyCubit`, `AccountSettingsScreen` | The drawer passed a constant `false`, because `GET /users/me` has no `is_private`. Someone with a private account saw "off", and one tap to "turn it on" sent `true` again while a second made them public. It now reads `is_private` from the public profile endpoint and shows no switch until that arrives |
+| A pasted reset code kept only its first digit; a failed resend said "sent" | `EnterCodeFormField`, `EmailNotRecievedText` | Six separate fields became one real field drawn as six boxes, so paste and one-time-code autofill work. The resend message now reads the cubit's state |
+| Setup showed failed follows and photo uploads as done | `NewUserOnboardingScreen` | `FollowCubit` and `ProfileCubit` never throw, so awaiting them proves nothing. The screen now reads the state they end on |
 | iOS would not build with Xcode 27 | `ios/Podfile` | Xcode 27 errors on any pod whose deployment target is below 15.0, and most plugins still declare 9.0-13.0. `post_install` raises them to the app's own minimum |
 
 ---

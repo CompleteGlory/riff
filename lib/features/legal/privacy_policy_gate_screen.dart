@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
 import 'package:riff/core/routing/routes.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/features/legal/privacy_policy_screen.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/auth/widgets/auth_parts.dart';
+import 'package:riff/generated/l10n.dart';
 
 /// Shown on first launch (or after an app reinstall) before the user can
 /// proceed.  Accepts [startAtHome] so it knows where to navigate after
@@ -20,12 +23,14 @@ class PrivacyPolicyGateScreen extends StatefulWidget {
 }
 
 class _PrivacyPolicyGateScreenState extends State<PrivacyPolicyGateScreen> {
+  bool _agreed = false;
   bool _accepting = false;
+
+  void _readPolicy() => Navigator.pushNamed(context, Routes.privacyPolicy);
 
   Future<void> _accept() async {
     setState(() => _accepting = true);
-    await SharedPrefHelper.setData(
-        SharedPrefKeys.privacyPolicyAccepted, true);
+    await SharedPrefHelper.setData(SharedPrefKeys.privacyPolicyAccepted, true);
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(
       context,
@@ -36,120 +41,99 @@ class _PrivacyPolicyGateScreenState extends State<PrivacyPolicyGateScreen> {
 
   Future<void> _decline() async {
     // Tell the user why we need acceptance and give them a chance to reconsider.
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Cannot Continue'),
-        content: const Text(
-          'You must accept the Privacy Policy to use Riff. '
-          'If you decline, the app will close.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Go Back'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Close App',
-                style: TextStyle(color: ColorManager.red)),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      // Exit the app
-      if (mounted) Navigator.maybePop(context);
+    final s = S.of(context);
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      // iOS does not let an app close itself.
+      showRiffSnack(context, s.gateDeclinedBody);
+      return;
     }
+    final close = await showRiffConfirm(
+      context,
+      title: s.gateDeclinedTitle,
+      body: s.gateDeclinedBody,
+      cancelLabel: s.gateGoBack,
+      confirmLabel: s.gateCloseApp,
+    );
+    if (close) await SystemNavigator.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final p = RiffPalette.of(context);
+    final s = S.of(context);
     return Scaffold(
-      // Reuse the existing full-text policy view as the body
-      body: const PrivacyPolicyBody(),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 16.h),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF141414) : Colors.white,
-            border: Border(
-              top: BorderSide(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.08),
+      backgroundColor: p.background,
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 14.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        width: 56.r,
+                        height: 56.r,
+                        decoration: BoxDecoration(
+                          color: p.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: RiffIcon(
+                            RiffIcons.shield,
+                            size: 26.r,
+                            color: p.text,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 20.h),
+                    Text(
+                      s.gateTitle,
+                      style: RiffText.s24.copyWith(color: p.text, fontSize: 34),
+                    ),
+                    SizedBox(height: 10.h),
+                    Text(
+                      s.gateBody,
+                      style: RiffText.s15.copyWith(color: p.muted),
+                    ),
+                    SizedBox(height: 20.h),
+                    Material(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(14.r),
+                      clipBehavior: Clip.antiAlias,
+                      child: RiffTile(
+                        icon: RiffIcons.file,
+                        title: s.gateRead,
+                        onTap: _readPolicy,
+                      ),
+                    ),
+                    SizedBox(height: 24.h),
+                    const Spacer(),
+                    PolicyCheckbox(
+                      value: _agreed,
+                      onChanged: (value) => setState(() => _agreed = value),
+                      onOpenPolicy: _readPolicy,
+                    ),
+                    SizedBox(height: 10.h),
+                    RiffButton(
+                      label: s.continueBtn,
+                      loading: _accepting,
+                      onPressed: _agreed ? _accept : null,
+                    ),
+                    AuthLink(
+                      link: s.gateDecline,
+                      onPressed: _accepting ? null : _decline,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'By tapping "Accept & Continue" you agree to our Privacy Policy.',
-                textAlign: TextAlign.center,
-                style: TextStyles.font12regular.copyWith(
-                  color: ColorManager.normalGrey,
-                  height: 1.4,
-                ),
-              ),
-              SizedBox(height: 14.h),
-              Row(children: [
-                // Decline — outlined
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _accepting ? null : _decline,
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: 14.h),
-                      side: BorderSide(color: ColorManager.normalGrey),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                    ),
-                    child: Text(
-                      'Decline',
-                      style: TextStyles.font14Medium
-                          .copyWith(color: ColorManager.normalGrey),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 12.w),
-                // Accept — filled accent
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    onPressed: _accepting ? null : _accept,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ColorManager.accent,
-                      foregroundColor: ColorManager.black,
-                      padding: EdgeInsets.symmetric(vertical: 14.h),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: _accepting
-                        ? SizedBox(
-                            width: 20.r,
-                            height: 20.r,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: ColorManager.black,
-                            ),
-                          )
-                        : Text(
-                            'Accept & Continue',
-                            style: TextStyles.font14Medium.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: ColorManager.black,
-                            ),
-                          ),
-                  ),
-                ),
-              ]),
-            ],
-          ),
+          ],
         ),
       ),
     );

@@ -10,7 +10,8 @@ import 'package:riff/features/auth/signup/logic/cubit/signup_state.dart';
 class SignupCubit extends Cubit<SignupState<void>> {
   final SignupRepo _signupRepo;
   final LoginRepo _loginRepo;
-  SignupCubit(this._signupRepo, this._loginRepo) : super(const SignupState.initial());
+  SignupCubit(this._signupRepo, this._loginRepo)
+    : super(const SignupState.initial());
 
   TextEditingController mailController = TextEditingController();
   TextEditingController passwordController = TextEditingController();
@@ -37,6 +38,8 @@ class SignupCubit extends Cubit<SignupState<void>> {
       ),
     );
 
+    // Backing out mid-request closes this cubit before the reply lands.
+    if (isClosed) return;
     signupResponse.when(
       success: (_) async {
         // Auto-login so the JWT is saved before phone verify
@@ -49,7 +52,8 @@ class SignupCubit extends Cubit<SignupState<void>> {
         if (isClosed) return;
         loginResult.when(
           success: (_) => emit(const SignupState.success(null)),
-          failure: (_) => emit(const SignupState.success(null)), // proceed anyway
+          failure: (_) =>
+              emit(const SignupState.success(null)), // proceed anyway
         );
       },
       failure: (apiErrorModel) {

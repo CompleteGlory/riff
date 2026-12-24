@@ -13,7 +13,6 @@ import 'package:riff/core/networks/api_result.dart';
 import 'package:riff/core/themes/colors/color_manager.dart';
 import 'package:riff/core/themes/text_styles/text_styles.dart';
 import 'package:riff/core/widgets/button.dart';
-import 'package:riff/core/widgets/tff.dart';
 import 'package:riff/core/networks/api_constants.dart';
 import 'package:riff/core/routing/animated_page_route.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
@@ -692,17 +691,11 @@ class _CommentsSheetState extends State<CommentsSheet> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
-                    child: AppTextField(
+                    child: TextField(
                       controller: _controller,
-                      keyboardType: TextInputType.text,
-                      isPassword: false,
-                      hintText: S.of(context).addAComment,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return S.of(context).commentCannotBeEmpty;
-                        }
-                        return null;
-                      },
+                      decoration: InputDecoration(
+                        hintText: S.of(context).addAComment,
+                      ),
                     ),
                   ),
                   horizontalSpace(10),

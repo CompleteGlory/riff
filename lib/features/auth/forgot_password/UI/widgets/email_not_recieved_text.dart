@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
 import 'package:riff/features/auth/forgot_password/logic/cubit/forgot_password_cubit.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/auth/forgot_password/logic/cubit/forgot_password_state.dart';
+import 'package:riff/features/auth/widgets/auth_parts.dart';
 import 'package:riff/generated/l10n.dart';
 
 /// "Didn't get the email? Resend code" under the code entry.
@@ -47,36 +49,25 @@ class _EmailNotRecievedTextState extends State<EmailNotRecievedText> {
 
   Future<void> _resend() async {
     final s = S.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<ForgotPasswordCubit>();
     _startCooldown();
-    await context.read<ForgotPasswordCubit>().emitForgotPasswordStates();
+    await cubit.emitForgotPasswordStates();
     if (!mounted) return;
-    messenger.showSnackBar(SnackBar(content: Text(s.resendCodeSent)));
+    if (cubit.state is Success) {
+      showRiffSnack(context, s.resendCodeSent, icon: RiffIcons.check);
+    } else {
+      showRiffSnack(context, s.resendCodeFailed);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final waiting = _secondsLeft > 0;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          s.emailNotReceived,
-          style: TextStyles.font14regular.copyWith(
-            color: ColorManager.lightGrey,
-          ),
-        ),
-        TextButton(
-          onPressed: waiting ? null : _resend,
-          child: Text(
-            waiting ? s.resendCodeWait('$_secondsLeft') : s.resendCode,
-            style: TextStyles.font16Medium.copyWith(
-              decoration: waiting ? null : TextDecoration.underline,
-            ),
-          ),
-        ),
-      ],
+    return AuthLink(
+      question: waiting ? null : s.emailNotReceived,
+      link: waiting ? s.resendCodeWait('$_secondsLeft') : s.resendCode,
+      onPressed: waiting ? null : _resend,
     );
   }
 }

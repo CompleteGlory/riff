@@ -3,18 +3,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/auth/login/logic/cubit/login_cubit.dart';
 import 'apple_sign_in_helper.dart';
 import 'google_sign_in_helper.dart';
 import 'package:riff/generated/l10n.dart';
 
 class SocialLogin extends StatefulWidget {
-  const SocialLogin({
-    super.key,
-    this.googleAuthService,
-    this.appleAuthService,
-  });
+  const SocialLogin({super.key, this.googleAuthService, this.appleAuthService});
 
   /// Injectable seam for the Google sign-in call — defaults to the real
   /// plugin-backed implementation; tests can supply a fake instead.
@@ -27,8 +25,7 @@ class SocialLogin extends StatefulWidget {
   State<SocialLogin> createState() => _SocialLoginState();
 }
 
-class _SocialLoginState extends State<SocialLogin>
-    with SingleTickerProviderStateMixin {
+class _SocialLoginState extends State<SocialLogin> {
   bool _isLoading = false;
   bool _appleLoading = false;
 
@@ -38,8 +35,6 @@ class _SocialLoginState extends State<SocialLogin>
 
   late final GoogleAuthService _authService;
   late final AppleAuthService _appleService;
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
 
   @override
   void initState() {
@@ -47,19 +42,6 @@ class _SocialLoginState extends State<SocialLogin>
     _authService = widget.googleAuthService ?? GoogleSignInAuthService();
     _appleService = widget.appleAuthService ?? SignInWithAppleService();
     _checkAppleAvailability();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _pulseAnimation = Tween<double>(begin: 0.92, end: 1.0).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
   }
 
   Future<void> _checkAppleAvailability() async {
@@ -77,24 +59,20 @@ class _SocialLoginState extends State<SocialLogin>
         final credential = result.credential!;
         if (mounted) {
           context.read<LoginCubit>().loginWithApple(
-                credential.identityToken,
-                fullName: credential.fullName,
-              );
+            credential.identityToken,
+            fullName: credential.fullName,
+          );
         }
         return;
       }
       // Cancelling is deliberate and needs no message; a real failure does.
       if (mounted && result.status == AppleSignInStatus.failed) {
         final l10n = S.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result.detail == null
-                ? l10n.appleSignInFailed
-                : l10n.signInFailedWithReason(result.detail!)),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 8),
-          ),
+        showRiffSnack(
+          context,
+          result.detail == null
+              ? l10n.appleSignInFailed
+              : l10n.signInFailedWithReason(result.detail!),
         );
       }
     } finally {
@@ -103,9 +81,8 @@ class _SocialLoginState extends State<SocialLogin>
   }
 
   Future<void> _handleGoogleSignIn(BuildContext context) async {
-    if (_isLoading) return;
+    if (_isLoading || _appleLoading) return;
     setState(() => _isLoading = true);
-    _pulseController.repeat(reverse: true);
 
     try {
       final result = await _authService.signIn();
@@ -117,8 +94,6 @@ class _SocialLoginState extends State<SocialLogin>
       }
       if (mounted) _reportGoogleFailure(result);
     } finally {
-      _pulseController.stop();
-      _pulseController.reset();
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -143,112 +118,21 @@ class _SocialLoginState extends State<SocialLogin>
             : l10n.signInFailedWithReason(result.detail!);
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 8),
-      ),
-    );
+    showRiffSnack(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final s = S.of(context);
-    final bg = isDark ? const Color(0xFF252525) : Colors.white;
-    final border = isDark ? const Color(0xFF3A3A3A) : const Color(0xFFDDDDDD);
-    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    final p = RiffPalette.of(context);
 
-    final googleButton = AnimatedBuilder(
-      animation: _pulseAnimation,
-      builder: (_, child) => Transform.scale(
-        scale: _isLoading ? _pulseAnimation.value : 1.0,
-        child: child,
-      ),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: Material(
-          color: bg,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: _isLoading ? null : () => _handleGoogleSignIn(context),
-            splashColor: ColorManager.accent.withValues(alpha: 0.12),
-            highlightColor: ColorManager.accent.withValues(alpha: 0.06),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _isLoading
-                      ? ColorManager.accent.withValues(alpha: 0.4)
-                      : border,
-                  width: 1.5,
-                ),
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: CurvedAnimation(
-                      parent: animation, curve: Curves.easeInOut),
-                  child: ScaleTransition(
-                    scale: CurvedAnimation(
-                        parent: animation, curve: Curves.easeOutBack),
-                    child: child,
-                  ),
-                ),
-                child: _isLoading
-                    ? Row(
-                        key: const ValueKey('loading'),
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                ColorManager.accent,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            s.signingIn,
-                            style: TextStyle(
-                              fontFamily: 'GeneralSans',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: textColor,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Row(
-                        key: const ValueKey('idle'),
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SvgPicture.string(_googleGSvg, width: 20, height: 20),
-                          const SizedBox(width: 10),
-                          Text(
-                            s.continueWithGoogle,
-                            style: TextStyle(
-                              fontFamily: 'GeneralSans',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: textColor,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    final googleButton = _ProviderButton(
+      mark: SvgPicture.string(_googleGSvg, width: 20.r, height: 20.r),
+      label: s.continueWithGoogle,
+      loading: _isLoading,
+      background: p.raised,
+      foreground: p.text,
+      onTap: () => _handleGoogleSignIn(context),
     );
 
     // Sign in with Apple sits above Google: App Store guideline 4.8 requires
@@ -259,81 +143,69 @@ class _SocialLoginState extends State<SocialLogin>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _AppleSignInButton(
+        _ProviderButton(
+          // Apple's guidelines allow black or white, so it flips by theme to
+          // keep its contrast either way.
+          mark: Icon(Icons.apple, color: p.background, size: 24.r),
           label: s.continueWithApple,
-          isLoading: _appleLoading,
-          isDark: isDark,
-          onTap: _appleLoading ? null : () => _handleAppleSignIn(context),
+          loading: _appleLoading,
+          background: p.text,
+          foreground: p.background,
+          onTap: () => _handleAppleSignIn(context),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 10.h),
         googleButton,
       ],
     );
   }
 }
 
-/// The Sign in with Apple button.
-///
-/// Apple's guidelines allow black, white, or white-with-outline; the fill is
-/// flipped by theme so the button keeps its contrast either way.
-class _AppleSignInButton extends StatelessWidget {
-  const _AppleSignInButton({
+class _ProviderButton extends StatelessWidget {
+  const _ProviderButton({
+    required this.mark,
     required this.label,
-    required this.isLoading,
-    required this.isDark,
+    required this.loading,
+    required this.background,
+    required this.foreground,
     required this.onTap,
   });
 
+  final Widget mark;
   final String label;
-  final bool isLoading;
-  final bool isDark;
-  final VoidCallback? onTap;
+  final bool loading;
+  final Color background;
+  final Color foreground;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final fg = isDark ? Colors.black : Colors.white;
-    final bg = isDark ? Colors.white : Colors.black;
-
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Center(
-            child: isLoading
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      valueColor: AlwaysStoppedAnimation<Color>(fg),
-                    ),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.apple, color: fg, size: 22),
-                      const SizedBox(width: 8),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontFamily: 'GeneralSans',
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: fg,
-                        ),
-                      ),
-                    ],
-                  ),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: background,
+      borderRadius: BorderRadius.circular(25.r),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: loading ? null : onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: 50.r),
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              loading ? RiffSpinner(size: 20, color: foreground) : mark,
+              SizedBox(width: 10.w),
+              Flexible(
+                child: Text(
+                  loading ? S.of(context).signingIn : label,
+                  style: RiffText.s15.copyWith(color: foreground),
+                ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 // Official Google "G" mark — four-color SVG

@@ -31,14 +31,14 @@ void main() {
 
   testWidgets('renders both password fields', (tester) async {
     await pumpFields(tester);
-    expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(find.byType(TextField), findsNWidgets(2));
   });
 
   testWidgets('requires a minimum length new password', (tester) async {
     await pumpFields(tester);
 
-    await tester.enterText(find.byType(TextFormField).first, 'short');
-    await tester.enterText(find.byType(TextFormField).last, 'short');
+    await tester.enterText(find.byType(TextField).first, 'short');
+    await tester.enterText(find.byType(TextField).last, 'short');
     expect(cubit.resetFormKey.currentState!.validate(), isFalse);
     await tester.pumpAndSettle();
     expect(find.text(S.current.passwordMinLength), findsOneWidget);
@@ -47,8 +47,8 @@ void main() {
   testWidgets('rejects a confirm password that does not match', (tester) async {
     await pumpFields(tester);
 
-    await tester.enterText(find.byType(TextFormField).first, 'NewPassword1');
-    await tester.enterText(find.byType(TextFormField).last, 'Different1');
+    await tester.enterText(find.byType(TextField).first, 'NewPassword1');
+    await tester.enterText(find.byType(TextField).last, 'Different1');
     expect(cubit.resetFormKey.currentState!.validate(), isFalse);
     await tester.pumpAndSettle();
     expect(find.text(S.current.passwordsDoNotMatch), findsOneWidget);
@@ -57,8 +57,8 @@ void main() {
   testWidgets('accepts matching, long-enough passwords', (tester) async {
     await pumpFields(tester);
 
-    await tester.enterText(find.byType(TextFormField).first, 'NewPassword1');
-    await tester.enterText(find.byType(TextFormField).last, 'NewPassword1');
+    await tester.enterText(find.byType(TextField).first, 'NewPassword1');
+    await tester.enterText(find.byType(TextField).last, 'NewPassword1');
     expect(cubit.resetFormKey.currentState!.validate(), isTrue);
   });
 }

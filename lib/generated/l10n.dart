@@ -124,10 +124,10 @@ class S {
     return Intl.message('Get Started', name: 'getStarted', desc: '', args: []);
   }
 
-  /// `Login To your account`
+  /// `Log in to your account`
   String get loginTitle {
     return Intl.message(
-      'Login To your account',
+      'Log in to your account',
       name: 'loginTitle',
       desc: '',
       args: [],
@@ -274,10 +274,10 @@ class S {
     );
   }
 
-  /// `let's create your account.`
+  /// `Let's create your account.`
   String get letsCreateYourAccount {
     return Intl.message(
-      'let\'s create your account.',
+      'Let\'s create your account.',
       name: 'letsCreateYourAccount',
       desc: '',
       args: [],
@@ -299,15 +299,15 @@ class S {
     );
   }
 
-  /// `UserName`
+  /// `Username`
   String get userName {
-    return Intl.message('UserName', name: 'userName', desc: '', args: []);
+    return Intl.message('Username', name: 'userName', desc: '', args: []);
   }
 
-  /// `Enter your user name`
+  /// `Enter your username`
   String get enterYourUserName {
     return Intl.message(
-      'Enter your user name',
+      'Enter your username',
       name: 'enterYourUserName',
       desc: '',
       args: [],
@@ -364,9 +364,9 @@ class S {
     );
   }
 
-  /// `login`
+  /// `Log in`
   String get loginLink {
-    return Intl.message('login', name: 'loginLink', desc: '', args: []);
+    return Intl.message('Log in', name: 'loginLink', desc: '', args: []);
   }
 
   /// `Forgot Password`
@@ -5414,6 +5414,121 @@ class S {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Find your people`
+  String get findYourPeople {
+    return Intl.message(
+      'Find your people',
+      name: 'findYourPeople',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You can find people from Search any time.`
+  String get noSuggestionsYetBody {
+    return Intl.message(
+      'You can find people from Search any time.',
+      name: 'noSuggestionsYetBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't upload your photo. Try again.`
+  String get photoUploadFailed {
+    return Intl.message(
+      'Couldn\'t upload your photo. Try again.',
+      name: 'photoUploadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't send another code. Try again.`
+  String get resendCodeFailed {
+    return Intl.message(
+      'Couldn\'t send another code. Try again.',
+      name: 'resendCodeFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter code`
+  String get enterCodeTitle {
+    return Intl.message(
+      'Enter code',
+      name: 'enterCodeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your privacy matters`
+  String get gateTitle {
+    return Intl.message(
+      'Your privacy matters',
+      name: 'gateTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Riff keeps your account details, posts and messages so the app can work. We do not sell your personal data.`
+  String get gateBody {
+    return Intl.message(
+      'Riff keeps your account details, posts and messages so the app can work. We do not sell your personal data.',
+      name: 'gateBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Read the Privacy Policy`
+  String get gateRead {
+    return Intl.message(
+      'Read the Privacy Policy',
+      name: 'gateRead',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Decline`
+  String get gateDecline {
+    return Intl.message('Decline', name: 'gateDecline', desc: '', args: []);
+  }
+
+  /// `Cannot Continue`
+  String get gateDeclinedTitle {
+    return Intl.message(
+      'Cannot Continue',
+      name: 'gateDeclinedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You need to accept the Privacy Policy to use Riff.`
+  String get gateDeclinedBody {
+    return Intl.message(
+      'You need to accept the Privacy Policy to use Riff.',
+      name: 'gateDeclinedBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Close App`
+  String get gateCloseApp {
+    return Intl.message('Close App', name: 'gateCloseApp', desc: '', args: []);
+  }
+
+  /// `Go Back`
+  String get gateGoBack {
+    return Intl.message('Go Back', name: 'gateGoBack', desc: '', args: []);
   }
 }
 

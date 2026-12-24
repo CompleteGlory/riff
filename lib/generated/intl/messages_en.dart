@@ -459,6 +459,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "enterCodeSubtitle": MessageLookupByLibrary.simpleMessage(
       "Enter 6 digit code that you\'ve received on your email address.",
     ),
+    "enterCodeTitle": MessageLookupByLibrary.simpleMessage("Enter code"),
     "enterConfirmPassword": MessageLookupByLibrary.simpleMessage(
       "Re-enter your password",
     ),
@@ -478,7 +479,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter your password",
     ),
     "enterYourUserName": MessageLookupByLibrary.simpleMessage(
-      "Enter your user name",
+      "Enter your username",
     ),
     "exitAppTitle": MessageLookupByLibrary.simpleMessage("Exit App"),
     "exitBtn": MessageLookupByLibrary.simpleMessage("Exit"),
@@ -537,6 +538,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "featureTitleLabel": MessageLookupByLibrary.simpleMessage("Feature title"),
     "feedTitle": MessageLookupByLibrary.simpleMessage("Feed"),
     "fileLabel": MessageLookupByLibrary.simpleMessage("File"),
+    "findYourPeople": MessageLookupByLibrary.simpleMessage("Find your people"),
     "flaggedComment": MessageLookupByLibrary.simpleMessage("Flagged Comment"),
     "flaggedPost": MessageLookupByLibrary.simpleMessage("Flagged Post"),
     "flashAuto": MessageLookupByLibrary.simpleMessage("Flash automatic"),
@@ -576,6 +578,20 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "galleryPhotoItem": MessageLookupByLibrary.simpleMessage("Photo"),
     "galleryVideoItem": m5,
+    "gateBody": MessageLookupByLibrary.simpleMessage(
+      "Riff keeps your account details, posts and messages so the app can work. We do not sell your personal data.",
+    ),
+    "gateCloseApp": MessageLookupByLibrary.simpleMessage("Close App"),
+    "gateDecline": MessageLookupByLibrary.simpleMessage("Decline"),
+    "gateDeclinedBody": MessageLookupByLibrary.simpleMessage(
+      "You need to accept the Privacy Policy to use Riff.",
+    ),
+    "gateDeclinedTitle": MessageLookupByLibrary.simpleMessage(
+      "Cannot Continue",
+    ),
+    "gateGoBack": MessageLookupByLibrary.simpleMessage("Go Back"),
+    "gateRead": MessageLookupByLibrary.simpleMessage("Read the Privacy Policy"),
+    "gateTitle": MessageLookupByLibrary.simpleMessage("Your privacy matters"),
     "genresFilter": MessageLookupByLibrary.simpleMessage("Genres"),
     "genresSection": MessageLookupByLibrary.simpleMessage("Genres"),
     "genresSettingsLabel": MessageLookupByLibrary.simpleMessage("Music Genres"),
@@ -667,7 +683,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Last played on Spotify",
     ),
     "letsCreateYourAccount": MessageLookupByLibrary.simpleMessage(
-      "let\'s create your account.",
+      "Let\'s create your account.",
     ),
     "likeBtn": MessageLookupByLibrary.simpleMessage("Like"),
     "likedYourComment": MessageLookupByLibrary.simpleMessage(
@@ -687,8 +703,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "logOutTitle": MessageLookupByLibrary.simpleMessage("Log out?"),
     "loginBtn": MessageLookupByLibrary.simpleMessage("Login"),
-    "loginLink": MessageLookupByLibrary.simpleMessage("login"),
-    "loginTitle": MessageLookupByLibrary.simpleMessage("Login To your account"),
+    "loginLink": MessageLookupByLibrary.simpleMessage("Log in"),
+    "loginTitle": MessageLookupByLibrary.simpleMessage(
+      "Log in to your account",
+    ),
     "lowSeverity": MessageLookupByLibrary.simpleMessage("Low"),
     "manageBlockedUsers": MessageLookupByLibrary.simpleMessage(
       "Manage who you have blocked",
@@ -767,6 +785,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noResultsForQueryShort": m11,
     "noSuggestionsYet": MessageLookupByLibrary.simpleMessage(
       "No suggestions yet",
+    ),
+    "noSuggestionsYetBody": MessageLookupByLibrary.simpleMessage(
+      "You can find people from Search any time.",
     ),
     "notFollowingAnyone": MessageLookupByLibrary.simpleMessage(
       "Not following anyone",
@@ -857,6 +878,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pauseRecording": MessageLookupByLibrary.simpleMessage("Pause recording"),
     "peopleSection": MessageLookupByLibrary.simpleMessage("People"),
     "photoMode": MessageLookupByLibrary.simpleMessage("Photo"),
+    "photoUploadFailed": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t upload your photo. Try again.",
+    ),
     "photoWontLoad": MessageLookupByLibrary.simpleMessage(
       "This photo won\'t load",
     ),
@@ -1083,6 +1107,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Messages from people you don\'t follow land here first.",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("Resend code"),
+    "resendCodeFailed": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t send another code. Try again.",
+    ),
     "resendCodeSent": MessageLookupByLibrary.simpleMessage(
       "We\'ve sent another code.",
     ),
@@ -1255,7 +1282,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unlike": MessageLookupByLibrary.simpleMessage("Unlike"),
     "updateBtn": MessageLookupByLibrary.simpleMessage("Update"),
     "userBlocked": m29,
-    "userName": MessageLookupByLibrary.simpleMessage("UserName"),
+    "userName": MessageLookupByLibrary.simpleMessage("Username"),
     "usernameAvailable": MessageLookupByLibrary.simpleMessage(
       "Username is available",
     ),

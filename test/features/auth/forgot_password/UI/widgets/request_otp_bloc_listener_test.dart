@@ -34,24 +34,6 @@ void main() {
     );
   }
 
-  testWidgets('shows a loading dialog while verifying the OTP',
-      (tester) async {
-    when(mockRepo.verifyOtp(any)).thenAnswer((_) async {
-      await Future.delayed(const Duration(milliseconds: 300));
-      return const ApiResult.success('tok');
-    });
-    await pumpListener(tester);
-
-    cubit.otp = '123456';
-    cubit.emitVerifyOtpState();
-    await tester.pump();
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.pumpAndSettle();
-  });
-
   testWidgets('navigates to reset-password on success', (tester) async {
     when(mockRepo.verifyOtp(any))
         .thenAnswer((_) async => const ApiResult.success('tok'));
@@ -61,11 +43,10 @@ void main() {
     await cubit.emitVerifyOtpState();
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('RESET_PASSWORD'), findsOneWidget);
   });
 
-  testWidgets('shows an error dialog on an invalid code', (tester) async {
+  testWidgets('shows the error on an invalid code', (tester) async {
     when(mockRepo.verifyOtp(any)).thenAnswer(
       (_) async => ApiResult.failure(ApiErrorModel(message: 'Invalid OTP')),
     );

@@ -1,82 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:riff/core/helpers/spacing.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/core/widgets/button.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/auth/forgot_password/UI/forgot_password_screen.dart';
 import 'package:riff/features/auth/forgot_password/UI/widgets/email_not_recieved_text.dart';
 import 'package:riff/features/auth/forgot_password/UI/widgets/enter_code_form_field.dart';
 import 'package:riff/features/auth/forgot_password/UI/widgets/request_otp_bloc_listener.dart';
 import 'package:riff/features/auth/forgot_password/logic/cubit/forgot_password_cubit.dart';
+import 'package:riff/features/auth/forgot_password/logic/cubit/forgot_password_state.dart';
 import 'package:riff/generated/l10n.dart';
 
-
-class EnterCodeScreen extends StatelessWidget {
+class EnterCodeScreen extends StatefulWidget {
   final String? email;
 
   const EnterCodeScreen({super.key, this.email});
 
   @override
-  Widget build(BuildContext context) {
-    // If an email was passed via route args, set it on the cubit so other logic can use it
-    final forgotPasswordCubit = context.read<ForgotPasswordCubit>();
-    if (email != null && email!.isNotEmpty) {
-      forgotPasswordCubit.email = email!;
-      // also reflect in controller so UI (if any) is in sync
-      forgotPasswordCubit.mailController.text = email!;
+  State<EnterCodeScreen> createState() => _EnterCodeScreenState();
+}
+
+class _EnterCodeScreenState extends State<EnterCodeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // The email comes from the previous screen, whose cubit is not this one.
+    final cubit = context.read<ForgotPasswordCubit>();
+    if (widget.email?.isNotEmpty ?? false) {
+      cubit.email = widget.email!;
+      cubit.mailController.text = widget.email!;
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final s = S.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight,
-                ),
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24.w),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s.forgotPasswordTitle, style: TextStyles.font28Bold),
-                        verticalSpace(8),
-                        Text(
-                          s.enterCodeSubtitle,
-                          style: TextStyles.font16Medium.copyWith(color: ColorManager.lightGrey),
-                        ),
-                        verticalSpace(32),
-                        EnterCodeFormField(onCodeCompleted: (String p1) { 
-                          context.read<ForgotPasswordCubit>().otp = p1;
-                         },),
-                        verticalSpace(20),
-                        EmailNotRecievedText(),
-                        Spacer(),
-                        AppButton(onPressed: () {
-                          validateAndVerify(context);
-                        }, text: s.continueBtn, isWhite: false),
-                        verticalSpace(30),
-                        const VerifyOTPBlocListener(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
+    final cubit = context.read<ForgotPasswordCubit>();
+    return VerifyOTPBlocListener(
+      child: BlocBuilder<ForgotPasswordCubit, ForgotPasswordState>(
+        builder: (context, state) => RiffFormPage(
+          title: s.enterCodeTitle,
+          action: RiffButton(
+            label: s.continueBtn,
+            loading: state is OtpVerificationLoading,
+            onPressed: cubit.otp.length == EnterCodeFormField.length
+                ? cubit.emitVerifyOtpState
+                : null,
+          ),
+          children: [
+            ResetIntro(s.enterCodeSubtitle),
+            EnterCodeFormField(
+              wrong: state is OtpVerificationFailed,
+              onChanged: (code) => setState(() => cubit.otp = code),
+            ),
+            SizedBox(height: 14.h),
+            const EmailNotRecievedText(),
+          ],
         ),
       ),
     );
-  }
-
-  void validateAndVerify(BuildContext context) {
-   
-    final forgotPasswordCubit = context.read<ForgotPasswordCubit>();
-    if(forgotPasswordCubit.otp.isNotEmpty && forgotPasswordCubit.email.isNotEmpty) {
-      forgotPasswordCubit.emitVerifyOtpState();
-    }
   }
 }

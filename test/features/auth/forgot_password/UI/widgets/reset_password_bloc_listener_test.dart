@@ -43,24 +43,6 @@ void main() {
     );
   }
 
-  testWidgets('shows a loading dialog while resetting the password',
-      (tester) async {
-    when(mockRepo.resetPassword(any)).thenAnswer((_) async {
-      await Future.delayed(const Duration(milliseconds: 300));
-      return const ApiResult.success(null);
-    });
-    await pumpListener(tester);
-
-    cubit.newPasswordController.text = 'NewPass123';
-    cubit.emitResetPasswordState();
-    await tester.pump();
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.pumpAndSettle();
-  });
-
   testWidgets(
       'shows the success dialog and navigates to login when proceeding',
       (tester) async {
@@ -72,7 +54,6 @@ void main() {
     await cubit.emitResetPasswordState();
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text(S.current.successTitle), findsOneWidget);
 
     await tester.tap(find.text(S.current.proceedToLogin));
@@ -80,7 +61,7 @@ void main() {
     expect(find.text('LOGIN'), findsOneWidget);
   });
 
-  testWidgets('shows an error dialog when the reset fails', (tester) async {
+  testWidgets('shows the error when the reset fails', (tester) async {
     when(mockRepo.resetPassword(any)).thenAnswer(
       (_) async => ApiResult.failure(ApiErrorModel(message: 'Token expired')),
     );

@@ -433,6 +433,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "enterCodeSubtitle": MessageLookupByLibrary.simpleMessage(
       "أدخل الرمز المكون من 6 أرقام الذي استلمته على بريدك الإلكتروني.",
     ),
+    "enterCodeTitle": MessageLookupByLibrary.simpleMessage("أدخل الرمز"),
     "enterConfirmPassword": MessageLookupByLibrary.simpleMessage(
       "أعد إدخال كلمة المرور",
     ),
@@ -507,6 +508,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "featureTitleLabel": MessageLookupByLibrary.simpleMessage("عنوان الميزة"),
     "feedTitle": MessageLookupByLibrary.simpleMessage("الخلاصة"),
     "fileLabel": MessageLookupByLibrary.simpleMessage("ملف"),
+    "findYourPeople": MessageLookupByLibrary.simpleMessage("اعثر على مجتمعك"),
     "flaggedComment": MessageLookupByLibrary.simpleMessage("تعليق مُبلَّغ عنه"),
     "flaggedPost": MessageLookupByLibrary.simpleMessage("منشور مُبلَّغ عنه"),
     "flashAuto": MessageLookupByLibrary.simpleMessage("الفلاش تلقائي"),
@@ -546,6 +548,20 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "galleryPhotoItem": MessageLookupByLibrary.simpleMessage("صورة"),
     "galleryVideoItem": m5,
+    "gateBody": MessageLookupByLibrary.simpleMessage(
+      "يحتفظ Riff ببيانات حسابك ومنشوراتك ورسائلك ليعمل التطبيق. نحن لا نبيع بياناتك الشخصية.",
+    ),
+    "gateCloseApp": MessageLookupByLibrary.simpleMessage("إغلاق التطبيق"),
+    "gateDecline": MessageLookupByLibrary.simpleMessage("رفض"),
+    "gateDeclinedBody": MessageLookupByLibrary.simpleMessage(
+      "يجب أن توافق على سياسة الخصوصية لاستخدام Riff.",
+    ),
+    "gateDeclinedTitle": MessageLookupByLibrary.simpleMessage(
+      "لا يمكن المتابعة",
+    ),
+    "gateGoBack": MessageLookupByLibrary.simpleMessage("رجوع"),
+    "gateRead": MessageLookupByLibrary.simpleMessage("اقرأ سياسة الخصوصية"),
+    "gateTitle": MessageLookupByLibrary.simpleMessage("خصوصيتك تهمنا"),
     "genresFilter": MessageLookupByLibrary.simpleMessage("الأنواع"),
     "genresSection": MessageLookupByLibrary.simpleMessage("الأنواع الموسيقية"),
     "genresSettingsLabel": MessageLookupByLibrary.simpleMessage(
@@ -752,6 +768,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noSuggestionsYet": MessageLookupByLibrary.simpleMessage(
       "لا توجد اقتراحات بعد",
     ),
+    "noSuggestionsYetBody": MessageLookupByLibrary.simpleMessage(
+      "يمكنك العثور على أشخاص من البحث في أي وقت.",
+    ),
     "notFollowingAnyone": MessageLookupByLibrary.simpleMessage(
       "لا تتابع أحداً بعد",
     ),
@@ -841,6 +860,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "peopleSection": MessageLookupByLibrary.simpleMessage("أشخاص"),
     "photoMode": MessageLookupByLibrary.simpleMessage("صورة"),
+    "photoUploadFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذر رفع صورتك. حاول مرة أخرى.",
+    ),
     "photoWontLoad": MessageLookupByLibrary.simpleMessage(
       "تعذّر تحميل هذه الصورة",
     ),
@@ -1065,6 +1087,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "تصل هنا أولاً الرسائل من أشخاص لا تتابعهم.",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("إعادة إرسال الرمز"),
+    "resendCodeFailed": MessageLookupByLibrary.simpleMessage(
+      "تعذر إرسال رمز آخر. حاول مرة أخرى.",
+    ),
     "resendCodeSent": MessageLookupByLibrary.simpleMessage(
       "أرسلنا لك رمزًا جديدًا.",
     ),

@@ -79,8 +79,8 @@ void main() {
     await pumpLoginScreen(tester);
 
     await tester.enterText(
-        find.byType(TextFormField).first, 'user@example.com');
-    await tester.enterText(find.byType(TextFormField).last, 'Password123');
+        find.byType(TextField).first, 'user@example.com');
+    await tester.enterText(find.byType(TextField).last, 'Password123');
     await tester.tap(find.text(S.current.loginBtn));
     await tester.pumpAndSettle();
 
@@ -92,7 +92,7 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
   });
 
-  testWidgets('shows an error dialog when the credentials are rejected',
+  testWidgets('shows the error when the credentials are rejected',
       (tester) async {
     when(mockLoginRepo.login(any)).thenAnswer(
       (_) async => ApiResult.failure(
@@ -102,8 +102,8 @@ void main() {
     await pumpLoginScreen(tester);
 
     await tester.enterText(
-        find.byType(TextFormField).first, 'user@example.com');
-    await tester.enterText(find.byType(TextFormField).last, 'wrong-pass');
+        find.byType(TextField).first, 'user@example.com');
+    await tester.enterText(find.byType(TextField).last, 'wrong-pass');
     await tester.tap(find.text(S.current.loginBtn));
     await tester.pumpAndSettle();
 
@@ -114,6 +114,8 @@ void main() {
   testWidgets('navigates to signup when "Join" is tapped', (tester) async {
     await pumpLoginScreen(tester);
 
+    await tester.ensureVisible(find.text(S.current.joinBtn));
+    await tester.pump();
     await tester.tap(find.text(S.current.joinBtn));
     await tester.pumpAndSettle();
 
@@ -124,7 +126,7 @@ void main() {
       (tester) async {
     await pumpLoginScreen(tester);
 
-    await tester.tap(find.text(S.current.resetYourPassword));
+    await tester.tap(find.text(S.current.forgotYourPassword));
     await tester.pumpAndSettle();
 
     expect(find.text('FORGOT'), findsOneWidget);

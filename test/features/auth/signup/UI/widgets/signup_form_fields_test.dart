@@ -38,7 +38,7 @@ void main() {
 
   testWidgets('renders all five fields', (tester) async {
     await pumpForm(tester);
-    expect(find.byType(TextFormField), findsNWidgets(5));
+    expect(find.byType(TextField), findsNWidgets(5));
   });
 
   testWidgets('requires every field when submitted empty', (tester) async {
@@ -56,7 +56,7 @@ void main() {
   testWidgets('rejects a username with disallowed characters', (tester) async {
     await pumpForm(tester);
 
-    final fields = find.byType(TextFormField);
+    final fields = find.byType(TextField);
     await tester.enterText(fields.at(1), 'bad username!');
     expect(cubit.formKey.currentState!.validate(), isFalse);
     await tester.pumpAndSettle();
@@ -66,7 +66,7 @@ void main() {
   testWidgets('rejects a weak password', (tester) async {
     await pumpForm(tester);
 
-    final fields = find.byType(TextFormField);
+    final fields = find.byType(TextField);
     await tester.enterText(fields.at(3), 'weak');
     expect(cubit.formKey.currentState!.validate(), isFalse);
     await tester.pumpAndSettle();
@@ -76,7 +76,7 @@ void main() {
   testWidgets('rejects a confirm password that does not match', (tester) async {
     await pumpForm(tester);
 
-    final fields = find.byType(TextFormField);
+    final fields = find.byType(TextField);
     await tester.enterText(fields.at(3), 'StrongPass1!');
     await tester.enterText(fields.at(4), 'Different1!');
     expect(cubit.formKey.currentState!.validate(), isFalse);
@@ -88,7 +88,7 @@ void main() {
       (tester) async {
     await pumpForm(tester);
 
-    final fields = find.byType(TextFormField);
+    final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Test User');
     await tester.enterText(fields.at(1), 'test_user.1');
     await tester.enterText(fields.at(2), 'user@example.com');

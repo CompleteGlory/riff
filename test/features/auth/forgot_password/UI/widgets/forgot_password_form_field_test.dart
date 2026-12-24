@@ -33,7 +33,7 @@ void main() {
     await pumpField(tester);
 
     expect(
-      find.widgetWithText(TextFormField, S.current.enterYourEmailAddress),
+      find.widgetWithText(TextField, S.current.enterYourEmailAddress),
       findsOneWidget,
     );
   });
@@ -45,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(S.current.pleaseEnterValidEmail), findsOneWidget);
 
-    await tester.enterText(find.byType(TextFormField), 'not-an-email');
+    await tester.enterText(find.byType(TextField), 'not-an-email');
     expect(cubit.formKey.currentState!.validate(), isFalse);
     await tester.pumpAndSettle();
     expect(find.text(S.current.pleaseEnterValidEmail), findsOneWidget);
@@ -54,7 +54,7 @@ void main() {
   testWidgets('accepts a valid email', (tester) async {
     await pumpField(tester);
 
-    await tester.enterText(find.byType(TextFormField), 'user@example.com');
+    await tester.enterText(find.byType(TextField), 'user@example.com');
     expect(cubit.formKey.currentState!.validate(), isTrue);
     await tester.pumpAndSettle();
     expect(find.text(S.current.pleaseEnterValidEmail), findsNothing);

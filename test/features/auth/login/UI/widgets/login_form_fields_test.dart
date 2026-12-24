@@ -36,11 +36,11 @@ void main() {
     final s = S.current;
     expect(find.text(s.emailOrUsername), findsOneWidget);
     expect(find.text(s.passwordLabel), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, s.enterEmailOrUsername),
+    expect(find.widgetWithText(TextField, s.enterEmailOrUsername),
         findsOneWidget);
-    expect(find.widgetWithText(TextFormField, s.enterYourPassword),
+    expect(find.widgetWithText(TextField, s.enterYourPassword),
         findsOneWidget);
-    expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(find.byType(TextField), findsNWidgets(2));
   });
 
   testWidgets('obscures the password field by default and can be revealed',
@@ -50,7 +50,7 @@ void main() {
     final passwordField = tester.widget<TextField>(find.byType(TextField).last);
     expect(passwordField.obscureText, isTrue);
 
-    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.tap(find.byTooltip(S.current.showPassword));
     await tester.pumpAndSettle();
 
     final revealedField =
@@ -78,8 +78,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-        find.byType(TextFormField).first, 'user@example.com');
-    await tester.enterText(find.byType(TextFormField).last, 'Password123');
+        find.byType(TextField).first, 'user@example.com');
+    await tester.enterText(find.byType(TextField).last, 'Password123');
     loginCubit.formKey.currentState!.validate();
     await tester.pumpAndSettle();
 

@@ -8,7 +8,6 @@ import 'package:riff/features/auth/login/data/models/login_response.dart';
 import 'package:riff/features/auth/login/data/models/user.dart';
 import 'package:riff/features/auth/signup/UI/widgets/signup_bloc_listener.dart';
 import 'package:riff/features/auth/signup/logic/cubit/signup_cubit.dart';
-import 'package:riff/generated/l10n.dart';
 
 import '../../../../../helpers/pump_app.dart';
 import '../../logic/cubit/signup_cubit_test.mocks.dart';
@@ -46,28 +45,6 @@ void main() {
     );
   }
 
-  testWidgets('shows a loading dialog while signing up', (tester) async {
-    when(mockSignupRepo.signUp(any)).thenAnswer((_) async {
-      await Future.delayed(const Duration(milliseconds: 300));
-      return const ApiResult.success(null);
-    });
-    // The cubit auto-logs in after a successful signup — stub it too, or the
-    // unstubbed mock call throws inside emitSignupStates() and the loading
-    // state (and its indeterminate spinner) is never replaced, hanging
-    // pumpAndSettle() below.
-    when(mockLoginRepo.login(any))
-        .thenAnswer((_) async => ApiResult.success(LoginResponse(user: user)));
-    await pumpListener(tester);
-
-    cubit.emitSignupStates();
-    await tester.pump();
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.pumpAndSettle();
-  });
-
   testWidgets('navigates straight to onboarding on success', (tester) async {
     when(mockSignupRepo.signUp(any))
         .thenAnswer((_) async => const ApiResult.success(null));
@@ -78,13 +55,12 @@ void main() {
     await cubit.emitSignupStates();
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
     // Phone verification used to sit between signup and onboarding; it was
     // removed, so signup must land the user directly on onboarding.
     expect(find.text('ONBOARDING'), findsOneWidget);
   });
 
-  testWidgets('shows an error dialog when signup is rejected', (tester) async {
+  testWidgets('shows the error when signup is rejected', (tester) async {
     when(mockSignupRepo.signUp(any)).thenAnswer(
       (_) async =>
           ApiResult.failure(ApiErrorModel(message: 'Username already taken')),
@@ -100,8 +76,5 @@ void main() {
     // — leaving an assertion that could never fail.)
     expect(find.text('ONBOARDING'), findsNothing);
 
-    await tester.tap(find.text(S.current.gotItBtn));
-    await tester.pumpAndSettle();
-    expect(find.text('Username already taken'), findsNothing);
   });
 }

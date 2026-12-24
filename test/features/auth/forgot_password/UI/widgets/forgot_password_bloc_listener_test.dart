@@ -34,24 +34,6 @@ void main() {
     );
   }
 
-  testWidgets('shows a loading dialog while requesting the OTP',
-      (tester) async {
-    when(mockRepo.requestOtp(any)).thenAnswer((_) async {
-      await Future.delayed(const Duration(milliseconds: 300));
-      return const ApiResult.success('tok');
-    });
-    await pumpListener(tester);
-
-    cubit.mailController.text = 'user@example.com';
-    cubit.emitForgotPasswordStates();
-    await tester.pump();
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.pumpAndSettle();
-  });
-
   testWidgets('navigates to enter-code on success', (tester) async {
     when(mockRepo.requestOtp(any))
         .thenAnswer((_) async => const ApiResult.success('tok'));
@@ -61,11 +43,10 @@ void main() {
     await cubit.emitForgotPasswordStates();
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('ENTER_CODE'), findsOneWidget);
   });
 
-  testWidgets('shows an error dialog on failure', (tester) async {
+  testWidgets('shows the error on failure', (tester) async {
     when(mockRepo.requestOtp(any)).thenAnswer(
       (_) async => ApiResult.failure(ApiErrorModel(message: 'No such user')),
     );
