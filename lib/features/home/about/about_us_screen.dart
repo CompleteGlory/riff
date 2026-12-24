@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/music_icon.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/generated/l10n.dart';
@@ -57,8 +58,12 @@ class _AboutUsScreenState extends State<AboutUsScreen> {
         children: [
           Container(
             constraints: BoxConstraints(minHeight: 200.h),
-            color: RiffArt.headphones.color,
-            padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 18.h),
+            margin: EdgeInsets.symmetric(horizontal: 10.w),
+            decoration: BoxDecoration(
+              color: RiffArt.headphones.color,
+              borderRadius: BorderRadius.circular(28.r),
+            ),
+            padding: EdgeInsets.all(20.r),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -72,12 +77,7 @@ class _AboutUsScreenState extends State<AboutUsScreen> {
                     ),
                   ),
                 ),
-                Image.asset(
-                  RiffArt.headphones.asset,
-                  width: 130.r,
-                  height: 130.r,
-                  excludeFromSemantics: true,
-                ),
+                MusicIcon(RiffArt.headphones.icon, size: 120.r),
               ],
             ),
           ),

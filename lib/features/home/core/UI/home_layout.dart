@@ -444,7 +444,7 @@ class _BarButton extends StatelessWidget {
     onPressed: onPressed,
     icon: Badge(
       isLabelVisible: unread > 0,
-      backgroundColor: RiffPalette.lime,
+      backgroundColor: RiffPalette.accent,
       textColor: RiffPalette.ink,
       textStyle: RiffText.s12.copyWith(fontSize: 10),
       label: Text(unread > 9 ? '9+' : '$unread'),

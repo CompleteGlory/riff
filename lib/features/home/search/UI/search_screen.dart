@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:riff/core/networks/connectivity_service.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/widgets/offline_banner.dart';
+import 'package:riff/core/widgets/music_icon.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
@@ -166,7 +167,7 @@ class _SearchBodyState extends State<_SearchBody> {
                 child: RefreshIndicator(
                   onRefresh: () async => _reload(),
                   color: RiffPalette.ink,
-                  backgroundColor: RiffPalette.lime,
+                  backgroundColor: RiffPalette.accent,
                   child: _content(state, searching),
                 ),
               ),
@@ -290,7 +291,7 @@ class _Filters extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 8.h),
-              child: Text(label, style: RiffText.s14.copyWith(color: color)),
+              child: Text(label, style: RiffText.s18.copyWith(color: color)),
             ),
           ),
         );
@@ -335,6 +336,7 @@ class _Filters extends StatelessWidget {
                   padding: EdgeInsetsDirectional.only(end: 8.w),
                   child: RiffChip(
                     label: label,
+                    icon: MusicIcons.byName(label),
                     selected: label == active,
                     onTap: () {
                       if (label == active) {
@@ -358,7 +360,10 @@ class _Filters extends StatelessWidget {
 
 // ─── Posts ────────────────────────────────────────────────────────────────────
 
-const _gap = 2.0;
+const _gap = 6.0;
+
+/// Clear of the screen's edges, like every other card.
+const _edge = EdgeInsets.symmetric(horizontal: 10);
 
 const _threeAcross = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 3,
@@ -373,13 +378,16 @@ class _PostGrid extends StatelessWidget {
   final ValueChanged<Post> onOpen;
 
   @override
-  Widget build(BuildContext context) => SliverGrid.builder(
-    gridDelegate: _threeAcross,
-    itemCount: posts.length,
-    itemBuilder: (_, i) => PostTile(
-      key: ValueKey(posts[i].id),
-      post: posts[i],
-      onTap: () => onOpen(posts[i]),
+  Widget build(BuildContext context) => SliverPadding(
+    padding: _edge,
+    sliver: SliverGrid.builder(
+      gridDelegate: _threeAcross,
+      itemCount: posts.length,
+      itemBuilder: (_, i) => PostTile(
+        key: ValueKey(posts[i].id),
+        post: posts[i],
+        onTap: () => onOpen(posts[i]),
+      ),
     ),
   );
 }
@@ -393,50 +401,53 @@ class _Mosaic extends StatelessWidget {
   final ValueChanged<Post> onOpen;
 
   @override
-  Widget build(BuildContext context) => SliverLayoutBuilder(
-    builder: (context, constraints) {
-      final cell = (constraints.crossAxisExtent - 2 * _gap) / 3;
-      return SliverList.builder(
-        itemCount: (posts.length / 3).ceil(),
-        itemBuilder: (_, block) {
-          final group = posts.skip(block * 3).take(3).toList();
-          Widget tile(int i, {double span = 1}) => SizedBox(
-            width: cell * span + (span - 1) * _gap,
-            height: cell * span + (span - 1) * _gap,
-            child: PostTile(
-              key: ValueKey(group[i].id),
-              post: group[i],
-              showAuthor: true,
-              onTap: () => onOpen(group[i]),
-            ),
-          );
-          final Widget row;
-          if (block.isEven && group.length == 3) {
-            final large = tile(0, span: 2);
-            final small = Column(
-              children: [
-                tile(1),
-                const SizedBox(height: _gap),
-                tile(2),
-              ],
+  Widget build(BuildContext context) => SliverPadding(
+    padding: _edge,
+    sliver: SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final cell = (constraints.crossAxisExtent - 2 * _gap) / 3;
+        return SliverList.builder(
+          itemCount: (posts.length / 3).ceil(),
+          itemBuilder: (_, block) {
+            final group = posts.skip(block * 3).take(3).toList();
+            Widget tile(int i, {double span = 1}) => SizedBox(
+              width: cell * span + (span - 1) * _gap,
+              height: cell * span + (span - 1) * _gap,
+              child: PostTile(
+                key: ValueKey(group[i].id),
+                post: group[i],
+                showAuthor: true,
+                onTap: () => onOpen(group[i]),
+              ),
             );
-            row = Row(
-              spacing: _gap,
-              children: block % 4 == 0 ? [large, small] : [small, large],
+            final Widget row;
+            if (block.isEven && group.length == 3) {
+              final large = tile(0, span: 2);
+              final small = Column(
+                children: [
+                  tile(1),
+                  const SizedBox(height: _gap),
+                  tile(2),
+                ],
+              );
+              row = Row(
+                spacing: _gap,
+                children: block % 4 == 0 ? [large, small] : [small, large],
+              );
+            } else {
+              row = Row(
+                spacing: _gap,
+                children: [for (var i = 0; i < group.length; i++) tile(i)],
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: _gap),
+              child: row,
             );
-          } else {
-            row = Row(
-              spacing: _gap,
-              children: [for (var i = 0; i < group.length; i++) tile(i)],
-            );
-          }
-          return Padding(
-            padding: const EdgeInsets.only(bottom: _gap),
-            child: row,
-          );
-        },
-      );
-    },
+          },
+        );
+      },
+    ),
   );
 }
 
@@ -509,11 +520,15 @@ class _GridSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GridView.builder(
-    padding: EdgeInsets.zero,
+    padding: _edge,
     gridDelegate: _threeAcross,
     itemCount: 18,
-    itemBuilder: (context, _) =>
-        ColoredBox(color: RiffPalette.of(context).raised),
+    itemBuilder: (context, _) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: RiffPalette.of(context).surface,
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+    ),
   );
 }
 

@@ -20,7 +20,7 @@ class UnavailablePostCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        color: p.surface,
+        color: p.raised,
         borderRadius: BorderRadius.circular(18.r),
       ),
       child: Row(

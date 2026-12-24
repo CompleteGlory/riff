@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/music_icon.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/auth/widgets/auth_parts.dart';
-import 'package:riff/features/home/profile/UI/widgets/music_tags.dart';
 import 'package:riff/generated/l10n.dart';
 
 /// Picking instruments, or genres, before signing up.
@@ -77,13 +77,14 @@ class _Option extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RiffPalette.of(context);
-    final (asset, color) = musicArt[name]!;
+    final icon = MusicIcons.byName(name)!;
+    final color = icon.color;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
         color: selected ? color : p.surface,
-        borderRadius: BorderRadius.circular(18.r),
+        borderRadius: BorderRadius.circular(24.r),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -103,10 +104,7 @@ class _Option extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                             padding: EdgeInsets.all(selected ? 0 : 11.r),
-                            child: Image.asset(
-                              'assets/images/$asset.png',
-                              excludeFromSemantics: true,
-                            ),
+                            child: MusicIcon(icon),
                           ),
                         ),
                       ),
@@ -115,7 +113,7 @@ class _Option extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           name,
-                          style: RiffText.s14.copyWith(
+                          style: RiffText.s14.strong.copyWith(
                             color: selected ? RiffPalette.ink : p.text,
                           ),
                         ),
@@ -139,7 +137,7 @@ class _Option extends StatelessWidget {
                       child: RiffIcon(
                         RiffIcons.check,
                         size: 14.r,
-                        color: RiffPalette.lime,
+                        color: RiffPalette.accent,
                       ),
                     ),
                   ),

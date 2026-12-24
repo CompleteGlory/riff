@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/utils/media_url.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_record.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_media.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_tile.dart';
@@ -516,7 +517,7 @@ class _ReelItemState extends State<ReelItem> {
                         author?.fullName ?? S.of(context).unknown,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: white,
+                        style: white.strong,
                       ),
                     ),
                   ],
@@ -543,7 +544,7 @@ class _ReelItemState extends State<ReelItem> {
             child: LinkifiedText(
               text: text,
               style: white,
-              linkStyle: white.copyWith(color: RiffPalette.lime),
+              linkStyle: white.copyWith(color: RiffPalette.accent),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -620,10 +621,10 @@ class _ReelItemState extends State<ReelItem> {
                 enabledThumbRadius: _draggingSlider ? 7 : 0,
               ),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
-              activeTrackColor: RiffPalette.lime,
+              activeTrackColor: RiffPalette.accent,
               inactiveTrackColor: const Color(0x40FFFFFF),
               secondaryActiveTrackColor: const Color(0x66FFFFFF),
-              thumbColor: RiffPalette.lime,
+              thumbColor: RiffPalette.accent,
               overlayColor: Colors.transparent,
             ),
             child: Slider(
@@ -685,7 +686,7 @@ class _ReelAction extends StatelessWidget {
                   label!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: RiffText.s12.copyWith(color: Colors.white),
+                  style: RiffText.s12.strong.copyWith(color: Colors.white),
                 ),
               ],
             ],
@@ -762,7 +763,7 @@ class _SourcePill extends StatelessWidget {
   );
 }
 
-/// Behind a reel that is only a link: its picture, or an instrument.
+/// Behind a reel that is only a link: its picture, or a record.
 class _ArtBackdrop extends StatelessWidget {
   const _ArtBackdrop({required this.post});
 
@@ -774,11 +775,14 @@ class _ArtBackdrop extends StatelessWidget {
     if (picture != null) return PostMedia(picture);
     final art = RiffArt.forPerson('${post.id}');
     return ColoredBox(
-      color: art.color,
+      color: Color.lerp(RiffPalette.dark.background, art.color, .35)!,
       child: Center(
         child: FractionallySizedBox(
-          widthFactor: .6,
-          child: Image.asset(art.asset),
+          widthFactor: .9,
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: RiffRecord(art: art, seed: '${post.id}'),
+          ),
         ),
       ),
     );

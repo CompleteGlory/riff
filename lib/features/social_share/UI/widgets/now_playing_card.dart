@@ -227,14 +227,14 @@ class _NowPlayingCardState extends State<NowPlayingCard> {
       leading: art == null
           ? RiffIcon(RiffIcons.note, size: 22.r, color: color)
           : ClipRRect(
-              borderRadius: BorderRadius.circular(6.r),
+              borderRadius: BorderRadius.circular(12.r),
               child: CachedNetworkImage(
                 imageUrl: art,
-                width: 40.r,
-                height: 40.r,
+                width: 46.r,
+                height: 46.r,
                 fit: BoxFit.cover,
                 errorWidget: (_, __, ___) => SizedBox.square(
-                  dimension: 40.r,
+                  dimension: 46.r,
                   child: Center(
                     child: RiffIcon(RiffIcons.note, size: 22.r, color: color),
                   ),
@@ -280,33 +280,38 @@ class _Strip extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: live ? RiffPalette.lime : RiffPalette.of(context).surface,
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(minHeight: 60.h),
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-        child: Row(
-          children: [
-            leading,
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                heightFactor: 1,
-                child: content,
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(10.w, 10.h, 10.w, 0),
+    child: Material(
+      color: live ? RiffPalette.accent : RiffPalette.of(context).surface,
+      borderRadius: BorderRadius.circular(24.r),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: 66.h),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+          child: Row(
+            children: [
+              leading,
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  child: content,
+                ),
               ),
-            ),
-            if (trailing != null) ...[
-              SizedBox(width: 10.w),
-              // Leaves room for the words when the system text is large.
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 150.w),
-                child: trailing,
-              ),
+              if (trailing != null) ...[
+                SizedBox(width: 10.w),
+                // Leaves room for the words when the system text is large.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 150.w),
+                  child: trailing,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     ),
@@ -319,7 +324,7 @@ class _Lines extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  /// Both lines, on the lime strip. Otherwise the usual text colours.
+  /// Both lines, on the accent strip. Otherwise the usual text colours.
   final Color? color;
 
   @override
@@ -333,7 +338,7 @@ class _Lines extends StatelessWidget {
           title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: RiffText.s14.copyWith(color: color ?? p.text),
+          style: RiffText.s14.strong.copyWith(color: color ?? p.text),
         ),
         if (subtitle.isNotEmpty)
           Text(

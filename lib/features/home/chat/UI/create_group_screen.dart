@@ -304,7 +304,7 @@ class _Tick extends StatelessWidget {
     alignment: Alignment.center,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: on ? RiffPalette.lime : null,
+      color: on ? RiffPalette.accent : null,
       border: on
           ? null
           : Border.all(color: RiffPalette.of(context).muted, width: 1.5),

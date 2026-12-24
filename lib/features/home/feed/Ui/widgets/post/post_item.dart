@@ -191,9 +191,12 @@ class _PostItemState extends State<PostItem>
       content: post.content,
     );
 
-    return DecoratedBox(
+    return Container(
+      margin: EdgeInsets.fromLTRB(10.w, 0, 10.w, 10.h),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: p.line)),
+        color: p.surface,
+        borderRadius: BorderRadius.circular(28.r),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -218,7 +221,9 @@ class _PostItemState extends State<PostItem>
                         Expanded(
                           child: Text(
                             widget.label!,
-                            style: RiffText.s13.copyWith(color: p.accentText),
+                            style: RiffText.s13.strong.copyWith(
+                              color: p.accentText,
+                            ),
                           ),
                         ),
                       ],
@@ -226,10 +231,10 @@ class _PostItemState extends State<PostItem>
                   ),
                 Padding(
                   padding: EdgeInsetsDirectional.fromSTEB(
-                    16.w,
-                    12.h,
+                    14.w,
+                    14.h,
                     4.w,
-                    10.h,
+                    12.h,
                   ),
                   child: PostHeader(post: post),
                 ),
@@ -247,8 +252,9 @@ class _PostItemState extends State<PostItem>
                 ),
                 if (post.originalPost != null)
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    padding: EdgeInsets.symmetric(horizontal: 10.w),
                     child: SharedPostCard(
+                      onRaised: true,
                       originalPost: post.originalPost!,
                       onTap: () => _openPost(post.originalPost!),
                     ),
@@ -256,7 +262,7 @@ class _PostItemState extends State<PostItem>
                 // The original was deleted; the share stays, quoting nothing.
                 else if (post.originalPostDeleted == true)
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    padding: EdgeInsets.symmetric(horizontal: 10.w),
                     child: const UnavailablePostCard(),
                   ),
               ],
@@ -266,7 +272,7 @@ class _PostItemState extends State<PostItem>
           if (source != null)
             _SourceLink(platform: source.platform, url: source.url),
           Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 14.h),
+            padding: EdgeInsets.fromLTRB(10.w, 12.h, 16.w, 12.h),
             child: PostActions(
               isLiked: isLiked,
               likeCount: likeCount,
@@ -307,38 +313,43 @@ class _SourceLink extends StatelessWidget {
     final brand = platform;
     return Semantics(
       button: true,
-      child: Material(
-        color: p.surface,
-        child: InkWell(
-          onTap: _open,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 11.h),
-            child: Row(
-              children: [
-                Container(
-                  width: 34.r,
-                  height: 34.r,
-                  decoration: BoxDecoration(
-                    color: p.text,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: RiffIcon(
-                      brand == null ? RiffIcons.link : RiffIcons.play,
-                      size: 17.r,
-                      color: p.background,
+      child: Container(
+        margin: EdgeInsets.fromLTRB(10.w, 10.h, 10.w, 0),
+        child: Material(
+          color: p.raised,
+          borderRadius: BorderRadius.circular(20.r),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _open,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34.r,
+                    height: 34.r,
+                    decoration: BoxDecoration(
+                      color: p.text,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: RiffIcon(
+                        brand == null ? RiffIcons.link : RiffIcons.play,
+                        size: 17.r,
+                        color: p.background,
+                      ),
                     ),
                   ),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: Text(
-                    brand?.openLabel(context) ?? neutralLinkLabel(context),
-                    style: RiffText.s14.copyWith(color: p.text),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Text(
+                      brand?.openLabel(context) ?? neutralLinkLabel(context),
+                      style: RiffText.s14.strong.copyWith(color: p.text),
+                    ),
                   ),
-                ),
-                RiffIcon(RiffIcons.next, size: 18.r, color: p.muted),
-              ],
+                  RiffIcon(RiffIcons.next, size: 18.r, color: p.muted),
+                ],
+              ),
             ),
           ),
         ),

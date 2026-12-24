@@ -197,7 +197,7 @@ class _ProviderButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   loading ? S.of(context).signingIn : label,
-                  style: RiffText.s15.copyWith(color: foreground),
+                  style: RiffText.label.copyWith(color: foreground),
                 ),
               ),
             ],

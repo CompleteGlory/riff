@@ -581,7 +581,7 @@ class _ConvTile extends StatelessWidget {
                           conv.displayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: RiffText.s15.copyWith(color: p.text),
+                          style: RiffText.label.copyWith(color: p.text),
                         ),
                       ),
                       SizedBox(width: 10.w),
@@ -602,9 +602,11 @@ class _ConvTile extends StatelessWidget {
                           preview,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: RiffText.s14.copyWith(
-                            color: hasUnread ? p.text : p.muted,
-                          ),
+                          style:
+                              (hasUnread ? RiffText.s14.strong : RiffText.s14)
+                                  .copyWith(
+                                    color: hasUnread ? p.text : p.muted,
+                                  ),
                         ),
                       ),
                       if (hasUnread) ...[
@@ -650,12 +652,12 @@ class _UnreadBadge extends StatelessWidget {
     padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: RiffPalette.lime,
+      color: RiffPalette.accent,
       borderRadius: BorderRadius.circular(10.r),
     ),
     child: Text(
       count > 99 ? '99+' : '$count',
-      style: RiffText.s12.copyWith(color: RiffPalette.ink),
+      style: RiffText.s12.strong.copyWith(color: RiffPalette.ink),
     ),
   );
 }
@@ -663,7 +665,7 @@ class _UnreadBadge extends StatelessWidget {
 class _ConvAvatar extends StatelessWidget {
   final Conversation conv;
   final double size;
-  const _ConvAvatar({required this.conv, this.size = 54});
+  const _ConvAvatar({required this.conv, this.size = 58});
 
   @override
   Widget build(BuildContext context) => RiffAvatar(

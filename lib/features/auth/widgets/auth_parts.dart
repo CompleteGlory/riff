@@ -51,19 +51,13 @@ class AuthPage extends StatelessWidget {
                         ),
                         SizedBox(height: 26.h),
                       ],
-                      Text(
-                        title,
-                        style: RiffText.s24.copyWith(
-                          color: p.text,
-                          fontSize: 34,
-                        ),
-                      ),
+                      Text(title, style: RiffText.s34.copyWith(color: p.text)),
                       SizedBox(height: 8.h),
                       Text(
                         subtitle,
                         style: RiffText.s15.copyWith(color: p.muted),
                       ),
-                      SizedBox(height: 26.h),
+                      SizedBox(height: 28.h),
                       ...children,
                       SizedBox(height: 20.h),
                     ],
@@ -127,7 +121,7 @@ class AuthLink extends StatelessWidget {
           style: TextButton.styleFrom(
             foregroundColor: p.accentText,
             disabledForegroundColor: p.muted,
-            textStyle: RiffText.s14,
+            textStyle: RiffText.s14.strong,
             padding: EdgeInsets.symmetric(horizontal: 6.w),
           ),
           child: Text(link),
@@ -187,7 +181,7 @@ class PolicyCheckbox extends StatelessWidget {
           child: Checkbox(
             value: value,
             onChanged: (value) => onChanged(value ?? false),
-            activeColor: RiffPalette.lime,
+            activeColor: RiffPalette.accent,
             checkColor: RiffPalette.ink,
             side: BorderSide(color: p.muted, width: 1.5),
             shape: RoundedRectangleBorder(
@@ -262,10 +256,10 @@ class SetupStep extends StatelessWidget {
                     if (i > 1) SizedBox(width: 6.w),
                     Expanded(
                       child: Container(
-                        height: 4,
+                        height: 6,
                         decoration: BoxDecoration(
                           color: i <= step ? p.accentText : p.raised,
-                          borderRadius: BorderRadius.circular(2),
+                          borderRadius: BorderRadius.circular(3),
                         ),
                       ),
                     ),
@@ -288,7 +282,7 @@ class SetupStep extends StatelessWidget {
                       onPressed: onSkip,
                       style: TextButton.styleFrom(
                         foregroundColor: p.text,
-                        textStyle: RiffText.s14,
+                        textStyle: RiffText.s14.strong,
                       ),
                       child: Text(s.skipBtn),
                     )
@@ -308,9 +302,9 @@ class SetupStep extends StatelessWidget {
                         children: [
                           Text(
                             title,
-                            style: RiffText.s24.copyWith(
+                            style: RiffText.s34.copyWith(
                               color: p.text,
-                              fontSize: 30,
+                              fontSize: 32,
                             ),
                           ),
                           SizedBox(height: 6.h),

@@ -291,8 +291,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                                 // Tints the message a reply's quote just jumped to, so
                                 // it's findable among bubbles that otherwise look alike.
                                 color: _highlightedMessageId == msg.id
-                                    ? RiffPalette.lime.withValues(alpha: 0.14)
-                                    : RiffPalette.lime.withValues(alpha: 0),
+                                    ? RiffPalette.accent.withValues(alpha: 0.14)
+                                    : RiffPalette.accent.withValues(alpha: 0),
                               ),
                               child: MessageBubble(
                                 message: msg,
@@ -416,7 +416,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     try {
       await request;
     } catch (_) {
-      if (mounted) showRiffSnack(context, S.of(context).checkConnectionTryAgain);
+      if (mounted) {
+        showRiffSnack(context, S.of(context).checkConnectionTryAgain);
+      }
       return false;
     }
     return mounted;
@@ -626,7 +628,7 @@ class _ReactionPickerRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: emoji == selected
-                        ? RiffPalette.lime
+                        ? RiffPalette.accent
                         : RiffPalette.of(context).raised,
                   ),
                   child: Text(
@@ -718,7 +720,7 @@ class _Header extends StatelessWidget {
                 conv.displayName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: RiffText.s15.copyWith(
+                style: RiffText.label.copyWith(
                   color: RiffPalette.of(context).text,
                 ),
               ),
@@ -752,10 +754,12 @@ class _DayLabel extends StatelessWidget {
       _ => MaterialLocalizations.of(context).formatMediumDate(day),
     };
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 10.h),
+      padding: EdgeInsets.symmetric(vertical: 12.h),
       child: Text(
         label,
-        style: RiffText.s12.copyWith(color: RiffPalette.of(context).muted),
+        style: RiffText.s13.strong.copyWith(
+          color: RiffPalette.of(context).muted,
+        ),
       ),
     );
   }
@@ -890,7 +894,7 @@ class _RequestInfoTile extends StatelessWidget {
             seed: conv.otherUser?.id ?? conv.id,
             imageUrl: conv.displayImageUrl,
             isGroup: conv.isGroup,
-            size: 96,
+            size: 128,
           ),
           SizedBox(height: 16.h),
           Text(
@@ -938,10 +942,7 @@ class _RequestActionBarState extends State<_RequestActionBar> {
     final p = RiffPalette.of(context);
     final isIdle = _answering == null;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.background,
-        border: Border(top: BorderSide(color: p.line)),
-      ),
+      decoration: BoxDecoration(color: p.background),
       child: SafeArea(
         top: false,
         child: Padding(

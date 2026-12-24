@@ -209,7 +209,7 @@ class _TurnedOff extends StatelessWidget {
       padding: EdgeInsets.all(16.r),
       child: Material(
         color: p.surface,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(24.r),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: openAppSettings,
@@ -225,7 +225,7 @@ class _TurnedOff extends StatelessWidget {
                     children: [
                       Text(
                         s.notificationsOffTitle,
-                        style: RiffText.s15.copyWith(color: p.text),
+                        style: RiffText.label.copyWith(color: p.text),
                       ),
                       Text(
                         s.notificationsOffBody,
@@ -361,15 +361,20 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RiffPalette.of(context);
-    return Material(
-      key: notification.isRead ? null : const ValueKey('unread'),
-      color: notification.isRead ? p.background : p.surface,
-      child: InkWell(
-        onTap: () => _open(context),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-          child: Row(
-            children: _isSystem ? _fromRiff(context) : _fromPerson(context),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+      child: Material(
+        key: notification.isRead ? null : const ValueKey('unread'),
+        color: notification.isRead ? p.background : p.surface,
+        borderRadius: BorderRadius.circular(22.r),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _open(context),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 11.h),
+            child: Row(
+              children: _isSystem ? _fromRiff(context) : _fromPerson(context),
+            ),
           ),
         ),
       ),
@@ -382,7 +387,7 @@ class _Row extends StatelessWidget {
     final (icon, color, title, body) = switch (notification.type) {
       'complete_profile' => (
         RiffIcons.note,
-        RiffPalette.lime,
+        RiffPalette.accent,
         s.completeYourProfile,
         s.addGenresInstruments,
       ),
@@ -408,8 +413,8 @@ class _Row extends StatelessWidget {
     final muted = RiffText.s13.copyWith(color: p.muted);
     return [
       Container(
-        width: 44.r,
-        height: 44.r,
+        width: 48.r,
+        height: 48.r,
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         child: Center(
           child: RiffIcon(icon, size: 22.r, color: RiffPalette.ink),
@@ -420,7 +425,7 @@ class _Row extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: RiffText.s14.copyWith(color: p.text)),
+            Text(title, style: RiffText.s14.strong.copyWith(color: p.text)),
             if (body.isNotEmpty) Text(body, style: muted),
             Text(timeAgoFrom(notification.createdAt), style: muted),
           ],
@@ -447,7 +452,7 @@ class _Row extends StatelessWidget {
         child: RiffAvatar(
           seed: sender.id,
           imageUrl: sender.profileImageUrl,
-          size: 44,
+          size: 48,
         ),
       ),
       SizedBox(width: 12.w),
@@ -458,11 +463,11 @@ class _Row extends StatelessWidget {
             Text.rich(
               TextSpan(
                 text: name,
-                style: TextStyle(color: p.text),
+                style: RiffText.s14.strong.copyWith(color: p.text),
                 children: [
                   TextSpan(
                     text: ' ${_message(S.of(context))}',
-                    style: TextStyle(color: p.muted),
+                    style: RiffText.s14.copyWith(color: p.muted),
                   ),
                 ],
               ),

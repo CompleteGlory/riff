@@ -488,14 +488,16 @@ class _RiffCameraScreenState extends State<RiffCameraScreen>
                 children: [
                   RiffIcon(
                     RiffIcons.flash,
-                    color: _flash == FlashMode.off ? p.muted : RiffPalette.lime,
+                    color: _flash == FlashMode.off
+                        ? p.muted
+                        : RiffPalette.accent,
                   ),
                   // Three states and one icon: colour alone would not say
                   // which of them is on.
                   if (_flash == FlashMode.auto)
                     Text(
                       'A',
-                      style: RiffText.s13.copyWith(color: RiffPalette.lime),
+                      style: RiffText.s13.copyWith(color: RiffPalette.accent),
                     ),
                 ],
               ),

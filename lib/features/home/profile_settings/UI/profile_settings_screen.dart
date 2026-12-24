@@ -220,14 +220,14 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               key: _preferencesKey,
             ),
             MusicPicker(
-              options: [for (final genre in genres) genre.name],
+              options: genres,
               selected: state.genres,
               onToggle: cubit.toggleGenre,
             ),
             SizedBox(height: 22.h),
             _PickerTitle(s.instrumentsLabel, s.instrumentsSubtitle),
             MusicPicker(
-              options: [for (final instrument in instruments) instrument.name],
+              options: instruments,
               selected: state.instruments,
               onToggle: cubit.toggleInstrument,
             ),

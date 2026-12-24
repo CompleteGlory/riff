@@ -305,7 +305,7 @@ class _ReelsBodyState extends State<_ReelsBody> {
           backgroundColor: Colors.black,
           body: RefreshIndicator(
             onRefresh: _refresh,
-            color: RiffPalette.lime,
+            color: RiffPalette.accent,
             backgroundColor: RiffPalette.dark.raised,
             child: PageView.builder(
               controller: _pageController,

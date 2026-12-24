@@ -66,52 +66,57 @@ class PostTile extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: media == null
-            ? _WithoutMedia(post: post, corner: corner)
-            : Stack(
-                fit: StackFit.expand,
-                children: [
-                  PostMedia(media),
-                  // Photos can be any colour, so text over them brings its own
-                  // background.
-                  if (corner.isNotEmpty)
-                    const Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.center,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0x00000000), Color(0x99000000)],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16.r),
+          child: media == null
+              ? _WithoutMedia(post: post, corner: corner)
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    PostMedia(media),
+                    // Photos can be any colour, so text over them brings its own
+                    // background.
+                    if (corner.isNotEmpty)
+                      const Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.center,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0x00000000), Color(0x99000000)],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  if (corner.isNotEmpty)
-                    PositionedDirectional(
-                      start: 10.w,
-                      end: 8.w,
-                      bottom: 8.h,
-                      child: Text(
-                        corner,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: RiffText.s13.copyWith(color: Colors.white),
+                    if (corner.isNotEmpty)
+                      PositionedDirectional(
+                        start: 10.w,
+                        end: 8.w,
+                        bottom: 8.h,
+                        child: Text(
+                          corner,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: RiffText.s13.strong.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                    ),
-                  if (isVideo)
-                    PositionedDirectional(
-                      end: 8.w,
-                      top: 8.h,
-                      child: const _Mark(RiffIcons.play),
-                    ),
-                  if (isShare)
-                    PositionedDirectional(
-                      start: 8.w,
-                      top: 8.h,
-                      child: const _Mark(RiffIcons.repeat),
-                    ),
-                ],
-              ),
+                    if (isVideo)
+                      PositionedDirectional(
+                        end: 8.w,
+                        top: 8.h,
+                        child: const _Mark(RiffIcons.play),
+                      ),
+                    if (isShare)
+                      PositionedDirectional(
+                        start: 8.w,
+                        top: 8.h,
+                        child: const _Mark(RiffIcons.repeat),
+                      ),
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -150,7 +155,7 @@ class _WithoutMedia extends StatelessWidget {
       text,
       maxLines: 4,
       overflow: TextOverflow.ellipsis,
-      style: RiffText.s14.copyWith(color: p.text),
+      style: RiffText.s14.strong.copyWith(color: p.text),
     );
 
     final Widget child;

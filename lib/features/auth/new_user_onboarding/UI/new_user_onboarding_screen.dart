@@ -143,7 +143,7 @@ class _NewUserOnboardingScreenState extends State<NewUserOnboardingScreen> {
                           width: 44.r,
                           height: 44.r,
                           decoration: BoxDecoration(
-                            color: RiffPalette.lime,
+                            color: RiffPalette.accent,
                             shape: BoxShape.circle,
                             border: Border.all(color: p.background, width: 3),
                           ),

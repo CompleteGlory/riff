@@ -238,8 +238,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: RefreshIndicator(
             onRefresh: _refresh,
             color: RiffPalette.ink,
-            backgroundColor: RiffPalette.lime,
-            edgeOffset: 226.h,
+            backgroundColor: RiffPalette.accent,
+            edgeOffset: 300.h,
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [

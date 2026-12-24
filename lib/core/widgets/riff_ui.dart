@@ -3,23 +3,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/utils/media_url.dart';
+import 'package:riff/core/widgets/music_icon.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_record.dart';
 import 'package:riff/generated/l10n.dart';
 
 /// Building blocks of the redesign, shared by every screen that has moved to it.
 
-/// A pill that filters or picks: lime when it is on.
+/// A pill that filters or picks: inverted when it is on.
 class RiffChip extends StatelessWidget {
   const RiffChip({
     super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.icon,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// The drawing beside a genre or instrument.
+  final MusicIcons? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +34,40 @@ class RiffChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? RiffPalette.lime : p.surface,
+        color: selected ? p.text : p.surface,
         borderRadius: BorderRadius.circular(20.r),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20.r),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 9.h),
-            child: Text(
-              label,
-              style: RiffText.s14.copyWith(
-                color: selected ? RiffPalette.ink : p.text,
-              ),
+            padding: icon == null
+                ? EdgeInsets.symmetric(horizontal: 15.w, vertical: 9.h)
+                : EdgeInsetsDirectional.fromSTEB(5.w, 5.h, 14.w, 5.h),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon case final icon?) ...[
+                  Container(
+                    width: 28.r,
+                    height: 28.r,
+                    padding: EdgeInsets.all(4.r),
+                    decoration: BoxDecoration(
+                      color: icon.color,
+                      shape: BoxShape.circle,
+                    ),
+                    child: MusicIcon(icon),
+                  ),
+                  SizedBox(width: 8.w),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    style: RiffText.s14.strong.copyWith(
+                      color: selected ? p.background : p.text,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -48,7 +76,7 @@ class RiffChip extends StatelessWidget {
   }
 }
 
-/// A person or group: their photo, or an instrument when they have none.
+/// A person or group: their photo, or their record when they have none.
 class RiffAvatar extends StatelessWidget {
   const RiffAvatar({
     super.key,
@@ -60,7 +88,7 @@ class RiffAvatar extends StatelessWidget {
     this.isOnline = false,
   });
 
-  /// Picks the stand-in instrument. Use the id, which never changes.
+  /// Picks the stand-in record. Use the id, which never changes.
   final String seed;
   final String? imageUrl;
 
@@ -73,17 +101,10 @@ class RiffAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = MediaUrl.resolve(imageUrl);
-    final art = isGroup ? RiffArt.jazz : RiffArt.forPerson(seed);
-    final standIn = ColoredBox(
-      color: art.color,
-      child: Center(
-        child: Image.asset(
-          art.asset,
-          width: size.r * .62,
-          height: size.r * .62,
-        ),
-      ),
-    );
+    final standIn = isGroup
+        // A crate rather than one record: two, overlapping.
+        ? _GroupRecords(seed: seed)
+        : RiffRecord.of(seed);
     final picture = ClipOval(
       child: SizedBox.square(
         dimension: size.r,
@@ -113,7 +134,7 @@ class RiffAvatar extends StatelessWidget {
               width: dot,
               height: dot,
               decoration: BoxDecoration(
-                color: RiffPalette.lime,
+                color: RiffPalette.accent,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: RiffPalette.of(context).background,
@@ -126,6 +147,37 @@ class RiffAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GroupRecords extends StatelessWidget {
+  const _GroupRecords({required this.seed});
+
+  final String seed;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: RiffPalette.of(context).raised,
+    child: Stack(
+      children: [
+        Align(
+          alignment: const AlignmentDirectional(.75, -.55),
+          child: FractionallySizedBox(
+            widthFactor: .58,
+            heightFactor: .58,
+            child: RiffRecord.of('$seed-b'),
+          ),
+        ),
+        Align(
+          alignment: const AlignmentDirectional(-.75, .55),
+          child: FractionallySizedBox(
+            widthFactor: .62,
+            heightFactor: .62,
+            child: RiffRecord.of(seed),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class RiffSpinner extends StatelessWidget {
@@ -175,11 +227,11 @@ class RiffButton extends StatelessWidget {
     final (background, foreground) = !enabled
         ? (p.raised, p.muted)
         : switch (kind) {
-            RiffButtonKind.primary => (RiffPalette.lime, RiffPalette.ink),
+            RiffButtonKind.primary => (RiffPalette.accent, RiffPalette.ink),
             RiffButtonKind.quiet => (p.raised, p.text),
             RiffButtonKind.danger => (RiffPalette.danger, RiffPalette.ink),
           };
-    final height = small ? 36.r : 50.r;
+    final height = small ? 38.r : 54.r;
 
     return Semantics(
       button: true,
@@ -204,9 +256,8 @@ class RiffButton extends StatelessWidget {
                   : Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: (small ? RiffText.s14 : RiffText.s15).copyWith(
-                        color: foreground,
-                      ),
+                      style: (small ? RiffText.labelSmall : RiffText.label)
+                          .copyWith(color: foreground),
                     ),
             ),
           ),
@@ -231,7 +282,7 @@ class RiffRoundButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  /// Lime: the one main action. Otherwise it matches the field.
+  /// The accent: the one main action. Otherwise it matches the field.
   final bool filled;
   final Color? color;
 
@@ -245,7 +296,7 @@ class RiffRoundButton extends StatelessWidget {
         enabled: onPressed != null,
         label: label,
         child: Material(
-          color: filled ? RiffPalette.lime : p.surface,
+          color: filled ? RiffPalette.accent : p.raised,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -267,7 +318,8 @@ class RiffRoundButton extends StatelessWidget {
   }
 }
 
-/// The app bar: 52 high, a hairline under it, an 18-point title.
+/// The app bar: the title starts beside a round back button, with no line
+/// under it.
 class RiffAppBar extends StatelessWidget implements PreferredSizeWidget {
   const RiffAppBar({
     super.key,
@@ -275,14 +327,14 @@ class RiffAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.titleWidget,
     this.actions = const [],
     this.large = false,
-    this.height = 56,
+    this.height = 60,
   }) : assert(title != null || titleWidget != null);
 
   final String? title;
   final Widget? titleWidget;
   final List<Widget> actions;
 
-  /// A tab's own title: 24 points and no hairline.
+  /// A tab's own title, in the larger heading.
   final bool large;
   final double height;
 
@@ -298,13 +350,19 @@ class RiffAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: p.background,
       foregroundColor: p.text,
       automaticallyImplyLeading: false,
-      leadingWidth: 52,
-      titleSpacing: canPop ? 0 : 16,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      leadingWidth: 64,
+      titleSpacing: canPop ? 4 : 16,
       leading: canPop
-          ? IconButton(
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              onPressed: () => Navigator.maybePop(context),
-              icon: RiffIcon(RiffIcons.back, color: p.text),
+          ? Center(
+              child: IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => Navigator.maybePop(context),
+                style: IconButton.styleFrom(backgroundColor: p.surface),
+                icon: RiffIcon(RiffIcons.back, size: 22, color: p.text),
+              ),
             )
           : null,
       title:
@@ -316,7 +374,6 @@ class RiffAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
       actions: [...actions, const SizedBox(width: 8)],
-      shape: large ? null : Border(bottom: BorderSide(color: p.line)),
     );
   }
 }
@@ -338,7 +395,7 @@ class RiffSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RiffPalette.of(context);
     OutlineInputBorder border([Color? color]) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(23.r),
+      borderRadius: BorderRadius.circular(18.r),
       borderSide: color == null
           ? BorderSide.none
           : BorderSide(color: color, width: 1.5),
@@ -369,9 +426,7 @@ class RiffSearchField extends StatelessWidget {
           builder: (context, value, _) => value.text.isEmpty
               ? const SizedBox.shrink()
               : IconButton(
-                  tooltip: MaterialLocalizations.of(
-                    context,
-                  ).clearButtonTooltip,
+                  tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
                   onPressed: () {
                     controller.clear();
                     onChanged?.call('');
@@ -459,7 +514,7 @@ class _RiffFieldState extends State<RiffField> {
     final latin = w.latin || w.password;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     OutlineInputBorder border([Color? color]) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14.r),
+      borderRadius: BorderRadius.circular(16.r),
       borderSide: color == null
           ? BorderSide.none
           : BorderSide(color: color, width: 1.5),
@@ -490,7 +545,10 @@ class _RiffFieldState extends State<RiffField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ExcludeSemantics(
-          child: Text(w.label, style: RiffText.s14.copyWith(color: p.text)),
+          child: Text(
+            w.label,
+            style: RiffText.s14.strong.copyWith(color: p.text),
+          ),
         ),
         SizedBox(height: 8.h),
         Semantics(
@@ -528,11 +586,13 @@ class _RiffFieldState extends State<RiffField> {
               suffixIconConstraints: const BoxConstraints(),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
-                vertical: 14.5.h,
+                vertical: 16.h,
               ),
               border: border(),
               disabledBorder: border(),
-              enabledBorder: border(w.error == null ? null : RiffPalette.danger),
+              enabledBorder: border(
+                w.error == null ? null : RiffPalette.danger,
+              ),
               focusedBorder: border(
                 w.error == null ? p.accentText : RiffPalette.danger,
               ),
@@ -645,16 +705,27 @@ class RiffTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 11.h),
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 9.h),
             child: Row(
               children: [
-                RiffIcon(icon, size: 23.r, color: color),
-                SizedBox(width: 15.w),
+                Container(
+                  width: 44.r,
+                  height: 44.r,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: destructive
+                        ? RiffPalette.danger.withValues(alpha: .16)
+                        : p.raised,
+                    shape: BoxShape.circle,
+                  ),
+                  child: RiffIcon(icon, size: 21.r, color: color),
+                ),
+                SizedBox(width: 14.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: RiffText.s15.copyWith(color: color)),
+                      Text(title, style: RiffText.label.copyWith(color: color)),
                       if (subtitle != null)
                         Text(
                           subtitle!,
@@ -693,7 +764,7 @@ class RiffSwitch extends StatelessWidget {
       value: value,
       onChanged: onChanged,
       activeThumbColor: RiffPalette.ink,
-      activeTrackColor: RiffPalette.lime,
+      activeTrackColor: RiffPalette.accent,
       inactiveThumbColor: p.muted,
       inactiveTrackColor: p.raised,
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -714,7 +785,10 @@ class RiffSectionLabel extends StatelessWidget {
       header: true,
       child: Text(
         text,
-        style: RiffText.s13.copyWith(color: RiffPalette.of(context).muted),
+        style: RiffText.s18.copyWith(
+          fontSize: 17,
+          color: RiffPalette.of(context).text,
+        ),
       ),
     ),
   );
@@ -748,7 +822,7 @@ class RiffPersonRow extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
         child: Row(
           children: [
-            RiffAvatar(seed: seed, imageUrl: imageUrl, size: 48),
+            RiffAvatar(seed: seed, imageUrl: imageUrl, size: 50),
             SizedBox(width: 13.w),
             Expanded(
               child: Column(
@@ -758,7 +832,7 @@ class RiffPersonRow extends StatelessWidget {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: RiffText.s15.copyWith(color: p.text),
+                    style: RiffText.label.copyWith(color: p.text),
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty)
                     Text(
@@ -810,15 +884,12 @@ class RiffEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ExcludeSemantics(
-              child: Container(
-                width: 148.r,
-                height: 148.r,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: art.color,
-                  shape: BoxShape.circle,
+              child: SizedBox.square(
+                dimension: 176.r,
+                child: RiffRecord(
+                  art: art,
+                  child: MusicIcon(art.icon, size: 48),
                 ),
-                child: Image.asset(art.asset, width: 92.r, height: 92.r),
               ),
             ),
             SizedBox(height: 26.h),
@@ -903,7 +974,10 @@ class RiffSheetOption extends StatelessWidget {
               RiffIcon(icon, size: 23.r, color: color),
               SizedBox(width: 16.w),
               Expanded(
-                child: Text(label, style: RiffText.s15.copyWith(color: color)),
+                child: Text(
+                  label,
+                  style: RiffText.label.copyWith(color: color),
+                ),
               ),
             ],
           ),
@@ -1014,7 +1088,7 @@ Future<T?> showRiffSheet<T>(
     backgroundColor: p.surface,
     barrierColor: RiffPalette.scrim,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(30.r)),
     ),
     clipBehavior: Clip.antiAlias,
     builder: (context) => Padding(
@@ -1064,7 +1138,7 @@ Future<bool> showRiffConfirm(
     builder: (context) => Dialog(
       backgroundColor: p.surface,
       insetPadding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 24.h),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.r)),
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(22.w, 24.h, 22.w, 18.h),
         child: Column(
@@ -1121,7 +1195,7 @@ void showRiffSnack(
         margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
         padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 13.h),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14.r),
+          borderRadius: BorderRadius.circular(18.r),
         ),
         content: Row(
           children: [
@@ -1130,7 +1204,7 @@ void showRiffSnack(
             Expanded(
               child: Text(
                 message,
-                style: RiffText.s14.copyWith(color: p.background),
+                style: RiffText.s14.strong.copyWith(color: p.background),
               ),
             ),
           ],

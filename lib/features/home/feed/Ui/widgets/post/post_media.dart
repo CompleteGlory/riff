@@ -78,7 +78,7 @@ class _PostMediaState extends State<PostMedia> {
         height: double.infinity,
         placeholder: (_, __) => ColoredBox(color: p.raised),
         errorWidget: (_, __, ___) => ColoredBox(
-          color: p.surface,
+          color: p.raised,
           child: Center(
             child: RiffIcon(RiffIcons.image, size: 26.r, color: p.muted),
           ),

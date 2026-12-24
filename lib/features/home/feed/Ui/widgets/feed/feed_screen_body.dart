@@ -207,7 +207,7 @@ class _FeedScreenBodyState extends State<FeedScreenBody> {
               final list = ListView.builder(
                 controller: _controller,
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(bottom: bottom),
+                padding: EdgeInsets.only(top: 6.h, bottom: bottom),
                 itemCount: mixed.length + extra,
                 itemBuilder: (context, index) {
                   if (index < mixed.length) {
@@ -302,28 +302,44 @@ class FeedSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => ListView.builder(
     physics: const NeverScrollableScrollPhysics(),
     itemCount: 2,
-    itemBuilder: (_, _) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
-          child: const RiffPersonSkeleton(),
-        ),
-        AspectRatio(
-          aspectRatio: 1.1,
-          child: ColoredBox(color: RiffPalette.of(context).surface),
-        ),
-        Padding(
-          padding: EdgeInsets.all(16.r),
-          child: const Row(
-            children: [
-              RiffSkeleton(width: 48, height: 18),
-              SizedBox(width: 18),
-              RiffSkeleton(width: 48, height: 18),
-            ],
+    padding: EdgeInsets.only(top: 6.h),
+    itemBuilder: (context, _) => Container(
+      margin: EdgeInsets.fromLTRB(10.w, 0, 10.w, 10.h),
+      decoration: BoxDecoration(
+        color: RiffPalette.of(context).surface,
+        borderRadius: BorderRadius.circular(28.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
+            child: const RiffPersonSkeleton(),
           ),
-        ),
-      ],
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.w),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: RiffPalette.of(context).raised,
+                  borderRadius: BorderRadius.circular(22.r),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(16.r),
+            child: const Row(
+              children: [
+                RiffSkeleton(width: 48, height: 18),
+                SizedBox(width: 18),
+                RiffSkeleton(width: 48, height: 18),
+              ],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

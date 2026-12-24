@@ -7,6 +7,7 @@ import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/utils/media_url.dart';
 import 'package:riff/core/widgets/app_error_widget.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_record.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/feed/Ui/post_detail_screen.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_tile.dart';
@@ -33,13 +34,13 @@ class StageButton extends StatelessWidget {
     child: Tooltip(
       message: label,
       child: Material(
-        color: RiffPalette.ink,
+        color: const Color(0xB3130D12),
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
           child: SizedBox.square(
-            dimension: 40,
+            dimension: 44,
             child: Center(
               child: RiffIcon(icon, size: 22, color: RiffPalette.dark.text),
             ),
@@ -50,8 +51,8 @@ class StageButton extends StatelessWidget {
   );
 }
 
-/// The name in large type over the person's photo, or over their instrument
-/// when they have none. Shrinks to a plain bar as the page scrolls.
+/// The name in large type over the person's photo, or over their record when
+/// they have none. Shrinks to a plain bar as the page scrolls.
 class ProfileStage extends StatelessWidget {
   const ProfileStage({
     super.key,
@@ -97,14 +98,13 @@ class ProfileStage extends StatelessWidget {
       toolbarHeight: 56,
       leadingWidth: 64,
       leading: leading,
-      expandedHeight: 226.h,
+      expandedHeight: 300.h,
       flexibleSpace: LayoutBuilder(
         builder: (context, constraints) {
           final collapsed = constraints.maxHeight < top + 56 + 24;
-          // Dark status icons on the artwork's colours, light ones on photos.
-          final lightIcons = collapsed
-              ? Theme.of(context).brightness == Brightness.dark
-              : url != null;
+          // The stage is dark in both themes; the bar it shrinks to is not.
+          final lightIcons =
+              !collapsed || Theme.of(context).brightness == Brightness.dark;
           return AnnotatedRegion(
             value: lightIcons
                 ? SystemUiOverlayStyle.light
@@ -137,21 +137,33 @@ class ProfileStage extends StatelessWidget {
 
   Widget _picture(BuildContext context, String? url, double top) {
     final art = RiffArt.forPerson(seed);
-    final ink = url == null ? RiffPalette.ink : Colors.white;
+    const ink = Colors.white;
+    // The room takes on the colour of the record that is playing in it.
+    final glow = Color.lerp(RiffPalette.dark.background, art.color, .42)!;
     final words = name.trim().split(RegExp(r'\s+'));
     final stage = Stack(
       fit: StackFit.expand,
       children: [
-        ColoredBox(color: art.color),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topEnd.resolve(
+                Directionality.of(context),
+              ),
+              end: AlignmentDirectional.bottomStart.resolve(
+                Directionality.of(context),
+              ),
+              colors: [glow, RiffPalette.dark.background],
+            ),
+          ),
+        ),
         if (url == null)
           PositionedDirectional(
-            end: -14.w,
-            top: top + 8,
-            child: Image.asset(
-              art.asset,
-              width: 200.r,
-              height: 200.r,
-              excludeFromSemantics: true,
+            end: -96.w,
+            top: top - 30.h,
+            child: SizedBox.square(
+              dimension: 300.r,
+              child: RiffRecord.of(seed),
             ),
           )
         else ...[
@@ -163,17 +175,17 @@ class ProfileStage extends StatelessWidget {
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment(0, -.2),
+                begin: Alignment(0, -.3),
                 end: Alignment.bottomCenter,
-                colors: [Color(0x00000000), Color(0xB3000000)],
+                colors: [Color(0x00130D12), Color(0xE6130D12)],
               ),
             ),
           ),
         ],
         PositionedDirectional(
           start: 16.w,
-          end: url == null ? 130.w : 16.w,
-          bottom: 16.h,
+          end: 16.w,
+          bottom: 20.h,
           // The stage has a fixed height, so its type stops growing before it
           // would run out of room. The rest of the page scales in full.
           child: MediaQuery.withClampedTextScaling(
@@ -183,15 +195,16 @@ class ProfileStage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  // First and last name on their own lines, clear of the art.
+                  // First and last name on their own lines.
                   words.length == 2 ? words.join('\n') : name,
                   semanticsLabel: name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: RiffText.s24.copyWith(
+                  style: RiffText.s34.copyWith(
                     color: ink,
                     fontSize: _nameSize(name),
-                    height: 1,
+                    height: 1.02,
+                    letterSpacing: -.8,
                   ),
                 ),
                 SizedBox(height: 8.h),
@@ -203,7 +216,9 @@ class ProfileStage extends StatelessWidget {
                         textDirection: TextDirection.ltr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: RiffText.s14.copyWith(color: ink),
+                        style: RiffText.s15.copyWith(
+                          color: ink.withValues(alpha: .8),
+                        ),
                       ),
                     ),
                     if (isPrivate) ...[
@@ -265,7 +280,7 @@ class ProfileStage extends StatelessWidget {
                 color: RiffPalette.ink,
                 shape: BoxShape.circle,
               ),
-              child: const RiffSpinner(size: 30, color: RiffPalette.lime),
+              child: const RiffSpinner(size: 30, color: RiffPalette.accent),
             ),
           ),
       ],
@@ -317,11 +332,11 @@ class ProfileCounts extends StatelessWidget {
           child: Text.rich(
             TextSpan(
               text: NumberFormat.decimalPattern('en').format(n),
-              style: RiffText.s15.copyWith(color: p.text),
+              style: RiffText.s18.copyWith(color: p.text),
               children: [
                 TextSpan(
                   text: '  $label',
-                  style: RiffText.s14.copyWith(color: p.muted),
+                  style: RiffText.s13.copyWith(color: p.muted),
                 ),
               ],
             ),
@@ -330,7 +345,7 @@ class ProfileCounts extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(8.w, 10.h, 8.w, 4.h),
+      padding: EdgeInsets.fromLTRB(8.w, 12.h, 8.w, 4.h),
       child: Wrap(
         spacing: 4.w,
         children: [
@@ -388,19 +403,22 @@ class ProfilePosts extends StatelessWidget {
         ),
       );
     }
-    return SliverGrid.builder(
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 2,
-        mainAxisSpacing: 2,
-      ),
-      itemCount: posts.length,
-      itemBuilder: (context, i) => PostTile(
-        key: ValueKey(posts[i].id),
-        post: posts[i],
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => PostDetailScreen(post: posts[i])),
+    return SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: 10.w),
+      sliver: SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 8.w,
+          mainAxisSpacing: 8.w,
+        ),
+        itemCount: posts.length,
+        itemBuilder: (context, i) => PostTile(
+          key: ValueKey(posts[i].id),
+          post: posts[i],
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => PostDetailScreen(post: posts[i])),
+          ),
         ),
       ),
     );
@@ -426,17 +444,19 @@ class ProfileNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RiffPalette.of(context);
     return Container(
+      margin: EdgeInsets.symmetric(horizontal: 10.w),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: p.line)),
+        color: p.surface,
+        borderRadius: BorderRadius.circular(28.r),
       ),
-      padding: EdgeInsets.symmetric(horizontal: 44.w, vertical: 40.h),
+      padding: EdgeInsets.symmetric(horizontal: 34.w, vertical: 36.h),
       child: Column(
         children: [
           Container(
             width: 72.r,
             height: 72.r,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: p.surface, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: p.raised, shape: BoxShape.circle),
             child: RiffIcon(icon, size: 32.r, color: p.text),
           ),
           SizedBox(height: 16.h),
@@ -474,7 +494,7 @@ class ProfileSkeleton extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         children: [
           Container(
-            height: 226.h + MediaQuery.paddingOf(context).top,
+            height: 300.h + MediaQuery.paddingOf(context).top,
             color: p.surface,
             padding: EdgeInsets.all(16.r),
             alignment: AlignmentDirectional.bottomStart,
@@ -502,7 +522,7 @@ class ProfileSkeleton extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 18.h),
-                const RiffSkeleton(width: 343, height: 46, radius: 23),
+                const RiffSkeleton(width: 343, height: 54, radius: 27),
               ],
             ),
           ),
@@ -527,15 +547,20 @@ class _GridBlocks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GridView.count(
-    crossAxisCount: 3,
-    mainAxisSpacing: 2,
-    crossAxisSpacing: 2,
+    crossAxisCount: 2,
+    mainAxisSpacing: 8.w,
+    crossAxisSpacing: 8.w,
     shrinkWrap: true,
-    padding: EdgeInsets.zero,
+    padding: EdgeInsets.symmetric(horizontal: 10.w),
     physics: const NeverScrollableScrollPhysics(),
     children: [
-      for (var i = 0; i < 9; i++)
-        ColoredBox(color: RiffPalette.of(context).raised),
+      for (var i = 0; i < 6; i++)
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: RiffPalette.of(context).surface,
+            borderRadius: BorderRadius.circular(16.r),
+          ),
+        ),
     ],
   );
 }

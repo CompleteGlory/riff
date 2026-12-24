@@ -239,7 +239,7 @@ class MessageBubble extends StatelessWidget {
         return _Bubble(
           colors: colors,
           quote: quote,
-          radius: 24,
+          radius: 26,
           padding: EdgeInsets.fromLTRB(9.w, 0, 4.w, 0),
           child: _AudioBubble(
             url: message.mediaUrl ?? '',
@@ -308,12 +308,12 @@ class _BubbleColors {
     final p = RiffPalette.of(context);
     if (isMe && !failed) {
       return const _BubbleColors(
-        background: RiffPalette.lime,
+        background: RiffPalette.accent,
         foreground: RiffPalette.ink,
         muted: RiffPalette.ink,
-        track: Color(0x401A1A1A),
+        track: Color(0x401C1119),
         badge: RiffPalette.ink,
-        onBadge: RiffPalette.lime,
+        onBadge: RiffPalette.accent,
       );
     }
     return _BubbleColors(
@@ -321,7 +321,7 @@ class _BubbleColors {
       foreground: p.text,
       muted: p.muted,
       track: p.line,
-      badge: RiffPalette.lime,
+      badge: RiffPalette.accent,
       onBadge: RiffPalette.ink,
       border: failed ? RiffPalette.danger : null,
     );
@@ -346,7 +346,7 @@ class _Bubble extends StatelessWidget {
     required this.padding,
     required this.child,
     this.quote,
-    this.radius = 20,
+    this.radius = 22,
   });
 
   final _BubbleColors colors;
@@ -396,7 +396,7 @@ class _Bubble extends StatelessWidget {
 }
 
 /// Who sent it, above the first message of their run in a group. Each person
-/// keeps their instrument's colour; on a light background those colours are too
+/// keeps their record's colour; on a light background those colours are too
 /// pale to read, so names go quiet instead.
 class _SenderName extends StatelessWidget {
   const _SenderName({required this.sender});
@@ -412,7 +412,7 @@ class _SenderName extends StatelessWidget {
         sender.username ?? sender.fullName ?? '',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: RiffText.s12.copyWith(
+        style: RiffText.s12.strong.copyWith(
           color: isDark
               ? RiffArt.forPerson(sender.id).color
               : RiffPalette.light.muted,
@@ -464,8 +464,8 @@ class _QuoteBlock extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 7.h),
         decoration: BoxDecoration(
-          color: isMe ? const Color(0x1A1A1A1A) : p.raised,
-          borderRadius: BorderRadius.circular(12.r),
+          color: isMe ? const Color(0x1F1C1119) : p.raised,
+          borderRadius: BorderRadius.circular(14.r),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,7 +476,7 @@ class _QuoteBlock extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: RiffText.s13.copyWith(
+                style: RiffText.s13.strong.copyWith(
                   color: isMe ? RiffPalette.ink : p.accentText,
                 ),
               ),
@@ -790,14 +790,14 @@ class _ImageBubble extends StatelessWidget {
     key: MessageBubble.imageTapKey,
     onTap: onTap,
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(15.r),
+      borderRadius: BorderRadius.circular(18.r),
       child: isPending
           ? Stack(
               alignment: Alignment.center,
               children: [
                 _picture(context),
                 const _MediaBadge(
-                  child: RiffSpinner(size: 24, color: RiffPalette.lime),
+                  child: RiffSpinner(size: 24, color: RiffPalette.accent),
                 ),
               ],
             )
@@ -877,7 +877,7 @@ class _MediaBadge extends StatelessWidget {
     height: 48.r,
     alignment: Alignment.center,
     decoration: const BoxDecoration(
-      color: Color(0xFF0D0D0D),
+      color: Color(0xFF130D12),
       shape: BoxShape.circle,
     ),
     child: child,
@@ -898,14 +898,14 @@ class _VideoBubble extends StatelessWidget {
       height: 150.h,
       decoration: BoxDecoration(
         color: p.raised,
-        borderRadius: BorderRadius.circular(15.r),
+        borderRadius: BorderRadius.circular(18.r),
       ),
       child: Stack(
         alignment: Alignment.center,
         children: [
           _MediaBadge(
             child: isPending
-                ? const RiffSpinner(size: 24, color: RiffPalette.lime)
+                ? const RiffSpinner(size: 24, color: RiffPalette.accent)
                 : RiffIcon(
                     RiffIcons.play,
                     size: 24.r,
@@ -1053,10 +1053,7 @@ class _AudioBubbleState extends State<_AudioBubble> {
     if (widget.url.isNotEmpty) {
       await _player.play(UrlSource(widget.url), position: from);
     } else if (widget.localPath != null && widget.localPath!.isNotEmpty) {
-      await _player.play(
-        DeviceFileSource(widget.localPath!),
-        position: from,
-      );
+      await _player.play(DeviceFileSource(widget.localPath!), position: from);
     } else {
       return;
     }
@@ -1330,7 +1327,7 @@ class _SpeedButton extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 _label,
-                style: RiffText.s13.copyWith(
+                style: RiffText.s13.strong.copyWith(
                   color: isFaster ? colors.onBadge : colors.foreground,
                 ),
               ),

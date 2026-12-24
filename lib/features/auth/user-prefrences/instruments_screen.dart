@@ -17,7 +17,7 @@ class InstrumentsScreen extends StatelessWidget {
       step: 1,
       title: s.whatDoYouPlay,
       subtitle: s.selectInstruments,
-      options: [for (final instrument in instruments) instrument.name],
+      options: instruments,
       onDone: (picked) => Navigator.push(
         context,
         MaterialPageRoute(

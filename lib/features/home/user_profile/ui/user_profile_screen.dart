@@ -177,11 +177,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     if (mounted) action?.call();
   }
 
-  void _report() => showReportSheet(
-    context,
-    target: ReportTarget.account,
-    id: widget.userId,
-  );
+  void _report() =>
+      showReportSheet(context, target: ReportTarget.account, id: widget.userId);
 
   Future<void> _block(String username) async {
     final s = S.of(context);
@@ -281,8 +278,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     return RefreshIndicator(
       onRefresh: () => _cubit.loadProfile(widget.userId),
       color: RiffPalette.ink,
-      backgroundColor: RiffPalette.lime,
-      edgeOffset: 226.h,
+      backgroundColor: RiffPalette.accent,
+      edgeOffset: 300.h,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [

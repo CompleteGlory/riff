@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:riff/core/widgets/music_icon.dart';
 
 /// The redesign's colours, by role rather than by shade.
 ///
@@ -6,9 +7,10 @@ import 'package:flutter/material.dart';
 /// being a `ThemeExtension`, so a widget pumped under a bare `MaterialApp` in a
 /// test still gets the right colours.
 ///
-/// [lime] is for the main action and for anything playing or live, nothing
-/// else. For lime-coloured *text and icons* use [accentText]: lime on the light
-/// background is about 1.3:1, which is not readable.
+/// The room is dark plum and the light in it is the glow of an amp: [accent] is
+/// for the main action and for anything playing or live, nothing else. For
+/// accent-coloured *text and icons* use [accentText], which stays readable on
+/// the light background too.
 class RiffPalette {
   const RiffPalette._({
     required this.background,
@@ -33,39 +35,39 @@ class RiffPalette {
   final Color text;
   final Color muted;
 
-  /// Riff's lime wherever it has to be read rather than filled.
+  /// The accent wherever it has to be read rather than filled.
   final Color accentText;
 
   /// Error text and icons. Fills use [danger].
   final Color error;
 
-  static const lime = Color(0xFFC6FF00);
+  static const accent = Color(0xFFFF7033);
 
-  /// Text and icons on [lime], [danger] and the genre colours.
-  static const ink = Color(0xFF1A1A1A);
-  static const danger = Color(0xFFFF4D4D);
-  static const scrim = Color(0xB30D0D0D);
+  /// Text and icons on [accent], [danger] and the genre colours.
+  static const ink = Color(0xFF1C1119);
+  static const danger = Color(0xFFFF5470);
+  static const scrim = Color(0xB30C060B);
 
   static const dark = RiffPalette._(
-    background: Color(0xFF0D0D0D),
-    surface: Color(0xFF1A1A1A),
-    raised: Color(0xFF252525),
-    line: Color(0xFF2E2E2E),
-    text: Color(0xFFF6F4F0),
-    muted: Color(0xFFA3A19C),
-    accentText: lime,
-    error: Color(0xFFFF6B6B),
+    background: Color(0xFF130D12),
+    surface: Color(0xFF1F171E),
+    raised: Color(0xFF2E232C),
+    line: Color(0xFF382B36),
+    text: Color(0xFFF8F2F6),
+    muted: Color(0xFFB5A5B0),
+    accentText: Color(0xFFFF8A57),
+    error: Color(0xFFFF7A90),
   );
 
   static const light = RiffPalette._(
-    background: Color(0xFFF6F4F0),
+    background: Color(0xFFF1EDF1),
     surface: Color(0xFFFFFFFF),
-    raised: Color(0xFFEBE8E1),
-    line: Color(0xFFDEDAD1),
-    text: Color(0xFF1A1A1A),
-    muted: Color(0xFF66635C),
-    accentText: Color(0xFF5B7300),
-    error: Color(0xFFC42121),
+    raised: Color(0xFFE8E0E7),
+    line: Color(0xFFDCD2DA),
+    text: Color(0xFF1F141C),
+    muted: Color(0xFF6B5B66),
+    accentText: Color(0xFFB23C05),
+    error: Color(0xFFBF1B3C),
   );
 
   static RiffPalette of(BuildContext context) =>
@@ -75,49 +77,71 @@ class RiffPalette {
       brightness == Brightness.dark ? dark : light;
 }
 
-/// The redesign's type scale. One weight: hierarchy comes from size and colour,
-/// and Medium is the only weight the app bundles, so anything heavier would be
-/// a synthesised bold.
+/// The type scale. Headings (18 and up) are Bricolage; everything read or
+/// tapped is Manrope, in Medium for text and SemiBold ([strong]) for
+/// anything else that has to stand out at the same size. Names and buttons are
+/// Bricolage too ([label]).
 abstract final class RiffText {
-  static const s12 = _Riff(12, 16);
-  static const s13 = _Riff(13, 18);
-  static const s14 = _Riff(14, 18);
-  static const s15 = _Riff(15, 21);
-  static const s18 = _Riff(18, 24);
-  static const s24 = _Riff(24, 28, letterSpacing: -.4);
+  static const s12 = _Text(12, 16);
+  static const s13 = _Text(13, 18);
+  static const s14 = _Text(14, 20);
+  static const s15 = _Text(15, 22);
+  static const label = _Heading(16, 20);
+  static const labelSmall = _Heading(14, 18);
+  static const s18 = _Heading(19, 24);
+  static const s24 = _Heading(26, 30);
+  static const s34 = _Heading(36, 38);
 }
 
-class _Riff extends TextStyle {
-  const _Riff(double size, double line, {super.letterSpacing})
+extension RiffStrong on TextStyle {
+  TextStyle get strong => copyWith(fontWeight: FontWeight.w600);
+}
+
+class _Text extends TextStyle {
+  const _Text(double size, double line)
     : super(
-        fontFamily: 'GeneralSans',
+        fontFamily: 'Manrope',
+        fontFamilyFallback: const ['Cairo'],
         fontWeight: FontWeight.w500,
         fontSize: size,
         height: line / size,
+        // Otherwise the theme's own, which is looser, shows through.
+        letterSpacing: -.1,
       );
 }
 
-/// An instrument on its genre's colour: the redesign's stand-in wherever there
-/// is no photo.
+class _Heading extends TextStyle {
+  const _Heading(double size, double line)
+    : super(
+        fontFamily: 'Bricolage',
+        fontFamilyFallback: const ['Cairo'],
+        fontWeight: FontWeight.w700,
+        fontSize: size,
+        height: line / size,
+        letterSpacing: -.3,
+      );
+}
+
+/// An instrument and its colour. The colour presses the record that stands in
+/// for a missing photo (see `RiffRecord`).
 enum RiffArt {
-  saxophone('saxophone', Color(0xFF26A69A)),
-  guitar('electric-guitar', Color(0xFFFF6B6B)),
-  violin('violin', Color(0xFF42A5F5)),
-  drum('drum', Color(0xFFFFCA28)),
-  piano('piano', Color(0xFF66BB6A)),
-  microphone('microphone', Color(0xFFEC407A)),
-  headphones('headphones', Color(0xFF9E7BE0)),
-  jazz('jazz', Color(0xFF66BB6A)),
-  techno('techno', Color(0xFFFF6B6B)),
-  choir('choir', Color(0xFF42A5F5)),
-  hang('hang', Color(0xFF26A69A));
+  saxophone(MusicIcons.saxophone),
+  guitar(MusicIcons.guitar),
+  violin(MusicIcons.violin),
+  drum(MusicIcons.drums),
+  piano(MusicIcons.piano),
+  microphone(MusicIcons.singer),
+  headphones(MusicIcons.listener),
+  jazz(MusicIcons.jazz),
+  techno(MusicIcons.electronic),
+  choir(MusicIcons.gospel),
+  hang(MusicIcons.hang);
 
-  const RiffArt(this._file, this.color);
+  const RiffArt(this.icon);
 
-  final String _file;
-  final Color color;
+  final MusicIcons icon;
 
-  String get asset => 'assets/images/$_file.png';
+  Color get color => icon.color;
 
   static const _people = [
     saxophone,
@@ -129,7 +153,7 @@ enum RiffArt {
     headphones,
   ];
 
-  /// The same person always gets the same instrument, on every device.
+  /// The same person always gets the same record, on every device.
   /// `String.hashCode` is not guaranteed to be stable between runs.
   static RiffArt forPerson(String seed) {
     var hash = 0;

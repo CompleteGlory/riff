@@ -37,7 +37,7 @@ class SharedPostCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: onRaised ? p.raised : p.surface,
-          borderRadius: BorderRadius.circular(18.r),
+          borderRadius: BorderRadius.circular(20.r),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,7 +62,7 @@ class SharedPostCard extends StatelessWidget {
                               S.of(context).unknown,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: style,
+                          style: style.strong,
                         ),
                         Text(
                           timeAgo(originalPost.createdAt),

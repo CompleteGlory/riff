@@ -70,7 +70,7 @@ class GroupPhoto extends StatelessWidget {
                     color: RiffPalette.scrim,
                     shape: BoxShape.circle,
                   ),
-                  child: const RiffSpinner(size: 30, color: RiffPalette.lime),
+                  child: const RiffSpinner(size: 30, color: RiffPalette.accent),
                 )
               else if (onTap != null)
                 PositionedDirectional(
@@ -81,7 +81,7 @@ class GroupPhoto extends StatelessWidget {
                     height: 36.r,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: RiffPalette.lime,
+                      color: RiffPalette.accent,
                       shape: BoxShape.circle,
                       border: Border.all(color: p.background, width: 3),
                     ),

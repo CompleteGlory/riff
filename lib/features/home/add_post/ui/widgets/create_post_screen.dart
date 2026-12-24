@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/social/social_platform.dart';
 import 'package:riff/core/social/social_platform_labels.dart';
 import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/music_icon.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/features/home/add_post/data/models/create_post_request_model.dart';
 import 'package:riff/features/home/add_post/logic/cubit/create_post_cubit.dart';
@@ -171,7 +172,7 @@ class _SharedFrom extends StatelessWidget {
             height: 64.r,
             color: RiffArt.guitar.color,
             padding: EdgeInsets.all(10.r),
-            child: Image.asset(RiffArt.guitar.asset),
+            child: MusicIcon(RiffArt.guitar.icon),
           ),
           SizedBox(width: 14.w),
           Expanded(

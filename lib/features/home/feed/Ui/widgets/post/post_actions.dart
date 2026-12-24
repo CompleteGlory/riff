@@ -41,32 +41,43 @@ class PostActions extends StatelessWidget {
     final s = S.of(context);
     return Row(
       children: [
-        _ActionButton(
-          icon: isLiked ? RiffIcons.heartFilled : RiffIcons.heart,
-          iconColor: isLiked ? RiffPalette.danger : p.text,
-          name: isLiked ? s.unlike : s.likeBtn,
-          count: likeCount,
-          onTap: onLikeTap,
-          onCountTap: likeCount > 0 ? onLikeCountTap : null,
-          countName: s.seeLikes,
+        Expanded(
+          // Shrinks rather than overflows when the system text is large.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(
+              children: [
+                _ActionButton(
+                  icon: isLiked ? RiffIcons.heartFilled : RiffIcons.heart,
+                  iconColor: isLiked ? RiffPalette.danger : p.text,
+                  name: isLiked ? s.unlike : s.likeBtn,
+                  count: likeCount,
+                  onTap: onLikeTap,
+                  onCountTap: likeCount > 0 ? onLikeCountTap : null,
+                  countName: s.seeLikes,
+                ),
+                SizedBox(width: 8.w),
+                _ActionButton(
+                  icon: RiffIcons.chat,
+                  iconColor: p.text,
+                  name: s.commentsLabel,
+                  count: commentCount,
+                  onTap: onCommentTap,
+                ),
+                SizedBox(width: 8.w),
+                _ActionButton(
+                  icon: RiffIcons.share,
+                  iconColor: p.text,
+                  name: s.shareBtn,
+                  count: shareCount,
+                  onTap: onShareTap,
+                ),
+              ],
+            ),
+          ),
         ),
-        SizedBox(width: 18.w),
-        _ActionButton(
-          icon: RiffIcons.chat,
-          iconColor: p.text,
-          name: s.commentsLabel,
-          count: commentCount,
-          onTap: onCommentTap,
-        ),
-        SizedBox(width: 18.w),
-        _ActionButton(
-          icon: RiffIcons.share,
-          iconColor: p.text,
-          name: s.shareBtn,
-          count: shareCount,
-          onTap: onShareTap,
-        ),
-        const Spacer(),
+        SizedBox(width: 8.w),
         Semantics(
           label: s.viewsLabel,
           child: Row(
@@ -151,7 +162,21 @@ class _ActionButtonState extends State<_ActionButton>
   void _onTapCancel() => _controller.reverse();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: RiffPalette.of(context).raised,
+      borderRadius: BorderRadius.circular(20.r),
+    ),
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: 30.h),
+        child: _content(),
+      ),
+    ),
+  );
+
+  Widget _content() {
     final onCountTap = widget.onCountTap;
 
     final icon = Semantics(
@@ -180,7 +205,7 @@ class _ActionButtonState extends State<_ActionButton>
                 child: RiffIcon(
                   widget.icon,
                   key: ValueKey(widget.icon),
-                  size: 24.r,
+                  size: 21.r,
                   color: widget.iconColor,
                 ),
               ),
@@ -208,7 +233,7 @@ class _ActionButtonState extends State<_ActionButton>
             child: Padding(
               // Padding rather than a SizedBox gap, so the count has a target big
               // enough to hit without stealing area from the icon.
-              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4.h),
+              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 5.h),
               child: _count(),
             ),
           ),
@@ -232,7 +257,7 @@ class _ActionButtonState extends State<_ActionButton>
     child: Text(
       compactCount(widget.count),
       key: ValueKey(compactCount(widget.count)),
-      style: RiffText.s14.copyWith(color: RiffPalette.of(context).text),
+      style: RiffText.s13.strong.copyWith(color: RiffPalette.of(context).text),
     ),
   );
 }

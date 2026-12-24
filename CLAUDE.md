@@ -102,13 +102,21 @@ lib/core/
   utils/media_url.dart           # MediaUrl.resolve() — always use this for image URLs
 ```
 
-### The redesign (in progress on `feature/ui-redesign`)
+### The redesign (on `feature/ui-redesign-v2`)
 
-Every screen is done. Boards for all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
-rather than `ColorManager` / `TextStyles`:
+Every screen is done, straight in code. The boards in `docs/design/riff-redesign/`
+show the earlier black and lime version and are out of date. The look is a dim
+plum room with one orange accent, and vinyl records wherever a picture is
+missing. Use these rather than `ColorManager` / `TextStyles`:
 
 - `lib/core/themes/riff_palette.dart`: colours for both themes
   (`RiffPalette.of(context)`), text sizes (`RiffText`), artwork (`RiffArt`).
+  Headings, buttons and names are Bricolage Grotesque, the rest is Manrope, and
+  Arabic falls back to Cairo. All three fonts are free (OFL) and bundled.
+- `lib/core/widgets/music_icon.dart`: `MusicIcons`, one drawing per instrument
+  and genre. `MusicIcons.byName` finds it; a new name needs a new drawing.
+- `lib/core/widgets/riff_record.dart`: `RiffRecord`, the record used for missing
+  photos, empty states and the profile header.
 - `lib/core/widgets/riff_icon.dart`: the icon set (`RiffIcon(RiffIcons.send)`).
 - `lib/core/widgets/riff_ui.dart`: app bar, buttons, fields, rows, empty states,
   chips, sheets, dialogs, snackbars, forms (`RiffFormPage`, `RiffField`) and
@@ -118,8 +126,7 @@ rather than `ColorManager` / `TextStyles`:
 - `lib/features/home/feed/Ui/widgets/`: `PostMedia` (photo or video frame),
   `showComments`, `showShareSheet`, `showReportSheet` (post, comment, account).
 - `lib/features/home/follow/UI/widgets/follow_pill.dart`: `FollowPill`.
-- `lib/features/home/profile/UI/widgets/`: the parts both profile screens share,
-  and `musicArt`, the one map of genre and instrument artwork.
+- `lib/features/home/profile/UI/widgets/`: the parts both profile screens share.
 - `lib/features/home/add_post/ui/widgets/post_form.dart`: `PostForm`, the page behind both new post and
   edit post. `test/helpers/fake_device_media.dart` stands in for the photo library, camera and permissions.
 - `AppErrorWidget`, `OfflineEmptyState` and `OfflineCachedNotice` already have
@@ -594,7 +601,7 @@ Things worth keeping when editing it:
   the library loads — a control that shifts under a thumb is how a tap lands
   on the wrong thing.
 - Chrome is dark in both themes because it sits over a preview whose colours
-  are unknowable; selected chips put black on the lime accent (white fails).
+  are unknowable; selected chips put near-black on the orange accent (white fails).
 
 **Permissions.** Android needs `CAMERA` plus `READ_MEDIA_IMAGES` and
 `READ_MEDIA_VIDEO`; API 33 ignores `READ_EXTERNAL_STORAGE`, which is kept with
@@ -773,6 +780,7 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Duplicate-conversation collapsing | `test/features/home/chat/logic/cubit/conversation_dedupe_test.dart` | [conversation_dedupe_test.md](test/features/home/chat/logic/cubit/conversation_dedupe_test.md) |
 | Chats list dedupe wiring | `test/features/home/chat/logic/cubit/chats_list_cubit_test.dart` | [chats_list_cubit_test.md](test/features/home/chat/logic/cubit/chats_list_cubit_test.md) |
 | Notification rows, taps, follow answers, mark-all-read | `test/features/home/notifications/UI/notifications_screen_test.dart` | [notifications_screen_test.md](test/features/home/notifications/UI/notifications_screen_test.md) |
+| Instrument and genre drawings, the record | `test/core/widgets/music_icon_test.dart` | [music_icon_test.md](test/core/widgets/music_icon_test.md) |
 | Requests: refresh skipped for sign-in endpoints | `test/core/networks/dio_factory_test.dart` | [dio_factory_test.md](test/core/networks/dio_factory_test.md) |
 | One start page, status bar icons | `test/core/widgets/riff_material_app_test.dart` | [riff_material_app_test.md](test/core/widgets/riff_material_app_test.md) |
 | iOS permission macros match what the app asks for | `test/ios_permissions_test.dart` | [ios_permissions_test.md](test/ios_permissions_test.md) |

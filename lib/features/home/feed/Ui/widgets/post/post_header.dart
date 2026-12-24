@@ -57,7 +57,7 @@ class PostHeader extends StatelessWidget {
                 RiffAvatar(
                   seed: post.author?.id ?? '',
                   imageUrl: post.author?.profileImageUrl,
-                  size: 42,
+                  size: 44,
                 ),
                 SizedBox(width: 11.w),
                 Expanded(
@@ -68,9 +68,8 @@ class PostHeader extends StatelessWidget {
                         post.author?.fullName ?? s.unknown,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: RiffText.s15.copyWith(color: p.text),
+                        style: RiffText.label.copyWith(color: p.text),
                       ),
-                      SizedBox(height: 2.h),
                       Text(
                         [
                           if (isShare) s.sharedAPost,

@@ -13,7 +13,7 @@ import 'package:riff/features/home/feed/Ui/widgets/post/post_media.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/generated/l10n.dart';
 
-/// What a post says, and its photos and videos from edge to edge.
+/// What a post says, with its photos and videos inset under it.
 class PostContent extends StatelessWidget {
   const PostContent({
     super.key,
@@ -46,17 +46,20 @@ class PostContent extends StatelessWidget {
       children: [
         if (text.isNotEmpty)
           Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+            padding: EdgeInsets.fromLTRB(16.w, large ? 6.h : 0, 16.w, 12.h),
             child: CopyablePostText(text: text, large: large),
           ),
         if (media.isNotEmpty)
           Stack(
             alignment: Alignment.center,
             children: [
-              _Gallery(
-                media: media,
-                onDoubleTap: onDoubleTap,
-                onVideoTap: onVideoTap,
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.w),
+                child: _Gallery(
+                  media: media,
+                  onDoubleTap: onDoubleTap,
+                  onVideoTap: onVideoTap,
+                ),
               ),
               if (heart != null)
                 IgnorePointer(
@@ -125,15 +128,18 @@ class _GalleryState extends State<_Gallery> {
   Widget build(BuildContext context) {
     final p = RiffPalette.of(context);
     final media = widget.media;
-    final frame = AspectRatio(
-      aspectRatio: 1.1,
-      child: media.length == 1
-          ? _item(media.first)
-          : PageView.builder(
-              itemCount: media.length,
-              onPageChanged: (i) => setState(() => _index = i),
-              itemBuilder: (_, i) => _item(media[i]),
-            ),
+    final frame = ClipRRect(
+      borderRadius: BorderRadius.circular(22.r),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: media.length == 1
+            ? _item(media.first)
+            : PageView.builder(
+                itemCount: media.length,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (_, i) => _item(media[i]),
+              ),
+      ),
     );
     if (media.length == 1) return frame;
     return Column(

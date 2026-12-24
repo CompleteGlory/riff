@@ -27,6 +27,12 @@ platform :android do
 
         New look
 
+        - The whole app has a new look: warm orange on a dark plum
+          background, a matching light mode, new lettering, and vinyl
+          records where a photo is missing.
+        - Every instrument and genre has a new picture, and you will see
+          them on the search filters too.
+        - The tab bar now floats, and posts are rounded cards.
         - Chats, message requests, new group and group info are redesigned,
           in light and dark.
         - Search is redesigned, with a new wall of posts to discover, and

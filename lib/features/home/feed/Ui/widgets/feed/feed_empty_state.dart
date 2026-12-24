@@ -116,28 +116,34 @@ class _FeedEmptyStateState extends State<FeedEmptyState> {
           ),
         if (posts.isNotEmpty) ...[
           SliverToBoxAdapter(child: RiffSectionLabel(s.popularPosts)),
-          SliverGrid.count(
-            crossAxisCount: 3,
-            mainAxisSpacing: 2,
-            crossAxisSpacing: 2,
-            children: [
-              for (final post in posts.take(6))
-                Semantics(
-                  button: true,
-                  label: post.content,
-                  child: GestureDetector(
-                    onTap: () => _open(PostByIdScreen(postId: post.id)),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        PostMedia(post.media!.first),
-                        if (isVideoUrl(post.media!.first))
-                          const PlayMark(size: 36),
-                      ],
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 10.w),
+            sliver: SliverGrid.count(
+              crossAxisCount: 3,
+              mainAxisSpacing: 6.r,
+              crossAxisSpacing: 6.r,
+              children: [
+                for (final post in posts.take(6))
+                  Semantics(
+                    button: true,
+                    label: post.content,
+                    child: GestureDetector(
+                      onTap: () => _open(PostByIdScreen(postId: post.id)),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16.r),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            PostMedia(post.media!.first),
+                            if (isVideoUrl(post.media!.first))
+                              const PlayMark(size: 36),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
         SliverToBoxAdapter(

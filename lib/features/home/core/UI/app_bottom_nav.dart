@@ -5,7 +5,7 @@ import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
 import 'package:riff/generated/l10n.dart';
 
-/// The five tabs. The middle one starts a post, so it is the lime action.
+/// The five tabs. The middle one starts a post, so it is the accent action.
 class AppBottomNav extends StatelessWidget {
   final HomeCubit cubit;
   const AppBottomNav({super.key, required this.cubit});
@@ -28,14 +28,27 @@ class AppBottomNav extends StatelessWidget {
     );
 
     return DecoratedBox(
+      // The page fades out under the bar instead of being cut off by it.
       decoration: BoxDecoration(
-        color: p.background,
-        border: Border(top: BorderSide(color: p.line)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [p.background.withValues(alpha: 0), p.background],
+          stops: const [0, .75],
+        ),
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 60.h,
+        minimum: EdgeInsets.only(bottom: 12.h),
+        child: Container(
+          height: 64.h,
+          margin: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
+          padding: EdgeInsets.all(7.r),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(32.h),
+            border: Border.all(color: p.line),
+          ),
           child: Row(
             children: [
               tab(0, RiffIcons.home, s.tabHome),
@@ -47,18 +60,20 @@ class AppBottomNav extends StatelessWidget {
                   child: InkResponse(
                     onTap: () => cubit.changeScreen(2),
                     child: Center(
-                      child: Container(
-                        width: 48.w,
-                        height: 40.h,
-                        decoration: BoxDecoration(
-                          color: RiffPalette.lime,
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        alignment: Alignment.center,
-                        child: RiffIcon(
-                          RiffIcons.plus,
-                          size: 24.r,
-                          color: RiffPalette.ink,
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            color: RiffPalette.accent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: RiffIcon(
+                              RiffIcons.plus,
+                              size: 24.r,
+                              color: RiffPalette.ink,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -95,31 +110,30 @@ class _Tab extends StatelessWidget {
     button: true,
     selected: active,
     label: label,
-    child: InkResponse(
+    child: GestureDetector(
       onTap: onTap,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Center(
-            child: RiffIcon(
-              icon,
-              size: 25.r,
-              color: active ? palette.text : palette.muted,
-            ),
+      behavior: HitTestBehavior.opaque,
+      child: Center(
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: Curves.easeOutQuart,
+          width: active ? 58.w : 44.w,
+          height: double.infinity,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active
+                ? palette.raised
+                : palette.raised.withValues(alpha: 0),
+            borderRadius: BorderRadius.circular(26.h),
           ),
-          if (active)
-            Align(
-              alignment: const Alignment(0, .8),
-              child: Container(
-                width: 16.w,
-                height: 3.h,
-                decoration: BoxDecoration(
-                  color: palette.accentText,
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
-            ),
-        ],
+          child: RiffIcon(
+            icon,
+            size: 24.r,
+            color: active ? palette.accentText : palette.muted,
+          ),
+        ),
       ),
     ),
   );

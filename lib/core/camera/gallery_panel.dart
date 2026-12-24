@@ -328,7 +328,7 @@ class _GalleryThumbState extends State<GalleryThumb> {
                       decoration: BoxDecoration(
                         color: index == null
                             ? const Color(0x59000000)
-                            : RiffPalette.lime,
+                            : RiffPalette.accent,
                         shape: BoxShape.circle,
                         border: index == null
                             ? Border.all(color: Colors.white, width: 1.5)

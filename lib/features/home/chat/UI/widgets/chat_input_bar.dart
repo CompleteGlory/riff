@@ -439,10 +439,7 @@ class _ComposerFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RiffPalette.of(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.background,
-        border: Border(top: BorderSide(color: p.line)),
-      ),
+      decoration: BoxDecoration(color: p.background),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -499,7 +496,7 @@ class _ComposerBanner extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: RiffText.s13.copyWith(color: p.accentText),
+                  style: RiffText.s13.strong.copyWith(color: p.accentText),
                 ),
                 Text(
                   body,

@@ -145,11 +145,8 @@ class _PostFormState extends State<PostForm> {
         child: Column(
           children: [
             Container(
-              height: 57,
+              height: 60,
               padding: EdgeInsetsDirectional.only(start: 8.w, end: 16.w),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: p.line)),
-              ),
               child: NavigationToolbar(
                 leading: Center(
                   widthFactor: 1,
@@ -250,7 +247,7 @@ class _PostFormState extends State<PostForm> {
                 onPicked: _pick,
                 leading: StripTile(
                   label: s.openCameraLabel,
-                  color: RiffPalette.lime,
+                  color: RiffPalette.accent,
                   onTap: () => unawaited(_openCamera()),
                   child: RiffIcon(
                     RiffIcons.camera,
@@ -290,7 +287,7 @@ class _MediaCell extends StatelessWidget {
     final file = item is File ? item as File : null;
     final isVideo = isVideoUrl(file?.path ?? item as String);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16.r),
+      borderRadius: BorderRadius.circular(18.r),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -359,11 +356,11 @@ class _AddMore extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(18.r),
         child: Container(
           padding: EdgeInsets.all(6.r),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16.r),
+            borderRadius: BorderRadius.circular(18.r),
             border: Border.all(color: p.line),
           ),
           child: Column(
