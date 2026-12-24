@@ -36,6 +36,11 @@ Future<void> initSentryAndRun({
       // https://docs.sentry.io/platforms/dart/guides/flutter/data-management/data-collected/
       options.sendDefaultPii = true;
 
+      // The SDK records every print() as a breadcrumb by default and uploads
+      // them with the next crash, so anything printed by mistake leaves the
+      // phone. Response bodies holding tokens were being printed.
+      options.enablePrintBreadcrumbs = false;
+
       // Share of transactions kept for performance tracing. 1.0 in development
       // so every run is visible; sampled down in production so a busy day
       // doesn't burn the quota by lunchtime.

@@ -23,7 +23,9 @@ class SharedPrefHelper {
   /// Saves a [value] with a [key] in the SharedPreferences.
   static setData(String key, value) async {
     SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
-    debugPrint("SharedPrefHelper : setData with key : $key and value : $value");
+    // Never the value: this is how the access and refresh tokens are stored, and
+    // debugPrint still prints in a release build.
+    debugPrint('SharedPrefHelper : setData with key : $key');
     switch (value.runtimeType) {
       case String:
         await sharedPreferences.setString(key, value);

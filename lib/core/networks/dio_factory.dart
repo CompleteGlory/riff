@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
 import 'package:riff/core/networks/api_constants.dart';
 import 'package:riff/core/networks/connectivity_service.dart';
+import 'package:riff/core/networks/safe_http_logger.dart';
 import 'package:riff/core/services/session_manager.dart';
 
 class DioFactory {
@@ -76,13 +76,9 @@ class DioFactory {
   }
 
   static void addDioInterceptor() {
-    dio?.interceptors.add(
-      PrettyDioLogger(
-        requestBody: true,
-        requestHeader: true,
-        responseHeader: true,
-      ),
-    );
+    // Null outside a debug build: a release must not log requests at all.
+    final logger = SafeHttpLogger.create();
+    if (logger != null) dio?.interceptors.add(logger);
 
     dio?.interceptors.add(
       InterceptorsWrapper(

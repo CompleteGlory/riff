@@ -64,7 +64,7 @@ class GoogleSignInAuthService implements GoogleAuthService {
       final auth = await account.authentication;
       final idToken = auth.idToken;
       if (idToken == null || idToken.isEmpty) {
-        debugPrint('Google Sign-In: signed in as ${account.email} but no ID '
+        debugPrint('Google Sign-In: signed in but no ID '
             'token was returned — check the server client id configuration.');
         return const GoogleSignInResult(GoogleSignInStatus.noIdToken);
       }
