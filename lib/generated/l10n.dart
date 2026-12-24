@@ -4955,6 +4955,86 @@ class S {
   String get fileLabel {
     return Intl.message('File', name: 'fileLabel', desc: '', args: []);
   }
+
+  /// `Riff had a problem loading this. Try again.`
+  String get serverProblemTryAgain {
+    return Intl.message(
+      'Riff had a problem loading this. Try again.',
+      name: 'serverProblemTryAgain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing saved here`
+  String get offlineNothingSavedTitle {
+    return Intl.message(
+      'Nothing saved here',
+      name: 'offlineNothingSavedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try again once you reconnect.`
+  String get offlineTryAgain {
+    return Intl.message(
+      'Try again once you reconnect.',
+      name: 'offlineTryAgain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `just now`
+  String get savedJustNow {
+    return Intl.message('just now', name: 'savedJustNow', desc: '', args: []);
+  }
+
+  /// `{count} min ago`
+  String savedMinutesAgo(int count) {
+    return Intl.message(
+      '$count min ago',
+      name: 'savedMinutesAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} h ago`
+  String savedHoursAgo(int count) {
+    return Intl.message(
+      '$count h ago',
+      name: 'savedHoursAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} d ago`
+  String savedDaysAgo(int count) {
+    return Intl.message(
+      '$count d ago',
+      name: 'savedDaysAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Home`
+  String get tabHome {
+    return Intl.message('Home', name: 'tabHome', desc: '', args: []);
+  }
+
+  /// `New post`
+  String get tabPost {
+    return Intl.message('New post', name: 'tabPost', desc: '', args: []);
+  }
+
+  /// `Profile`
+  String get tabProfile {
+    return Intl.message('Profile', name: 'tabProfile', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

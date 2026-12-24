@@ -65,11 +65,17 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m20(seconds) => "يمكنك طلب رمز جديد خلال ${seconds} ثانية";
 
-  static String m21(platform) => "مشاركة من ${platform}";
+  static String m21(count) => "قبل ${count} ي";
 
-  static String m22(reason) => "فشل تسجيل الدخول: ${reason}";
+  static String m22(count) => "قبل ${count} س";
 
-  static String m23(platform) => "مشاهدة على ${platform}";
+  static String m23(count) => "قبل ${count} د";
+
+  static String m24(platform) => "مشاركة من ${platform}";
+
+  static String m25(reason) => "فشل تسجيل الدخول: ${reason}";
+
+  static String m26(platform) => "مشاهدة على ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -212,7 +218,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "لا توجد محادثات بعد",
     ),
     "checkConnectionTryAgain": MessageLookupByLibrary.simpleMessage(
-      "تحقّق من اتصالك ثم حاول مرة أخرى.",
+      "تحقق من الاتصال وحاول مرة أخرى.",
     ),
     "checkYourConnection": MessageLookupByLibrary.simpleMessage(
       "تحقق من الاتصال، ثم اسحب للأسفل للتحديث.",
@@ -717,8 +723,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "offlineNothingSaved": MessageLookupByLibrary.simpleMessage(
       "أنت غير متصل ولا يوجد محتوى محفوظ لهذه الشاشة بعد.",
     ),
+    "offlineNothingSavedTitle": MessageLookupByLibrary.simpleMessage(
+      "لا شيء محفوظ هنا",
+    ),
     "offlineRetryWhenBack": MessageLookupByLibrary.simpleMessage(
       "سيعمل هذا مرة أخرى بمجرد عودة الاتصال.",
+    ),
+    "offlineTryAgain": MessageLookupByLibrary.simpleMessage(
+      "حاول مرة أخرى عند عودة الاتصال.",
     ),
     "onlyApprovedFollowers": MessageLookupByLibrary.simpleMessage(
       "فقط المتابعون المعتمدون يمكنهم رؤية منشوراتك",
@@ -1008,6 +1020,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "saveChangesBtn": MessageLookupByLibrary.simpleMessage("حفظ التغييرات"),
     "saveEditBtn": MessageLookupByLibrary.simpleMessage("حفظ"),
     "saveProfileBtn": MessageLookupByLibrary.simpleMessage("حفظ التغييرات"),
+    "savedDaysAgo": m21,
+    "savedHoursAgo": m22,
+    "savedJustNow": MessageLookupByLibrary.simpleMessage("الآن"),
+    "savedMinutesAgo": m23,
     "savingBtn": MessageLookupByLibrary.simpleMessage("جارٍ الحفظ…"),
     "searchConversationsHint": MessageLookupByLibrary.simpleMessage(
       "ابحث عن أشخاص ومحادثات…",
@@ -1039,6 +1055,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "sendingVideo": MessageLookupByLibrary.simpleMessage("جارٍ إرسال الفيديو…"),
     "sendingVoice": MessageLookupByLibrary.simpleMessage("جارٍ إرسال الصوت…"),
     "serverError": MessageLookupByLibrary.simpleMessage("خطأ في الخادم"),
+    "serverProblemTryAgain": MessageLookupByLibrary.simpleMessage(
+      "واجه Riff مشكلة في التحميل. حاول مرة أخرى.",
+    ),
     "settingsDrawer": MessageLookupByLibrary.simpleMessage("إعدادات التطبيق"),
     "settingsTitle": MessageLookupByLibrary.simpleMessage("الإعدادات"),
     "severityLabel": MessageLookupByLibrary.simpleMessage("الخطورة"),
@@ -1054,11 +1073,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "شارك صوتك. ابحث عن مجتمعك.",
     ),
     "sharedPost": MessageLookupByLibrary.simpleMessage("منشور مشترك"),
-    "sharingFromPlatform": m21,
+    "sharingFromPlatform": m24,
     "shortSummaryOfBug": MessageLookupByLibrary.simpleMessage(
       "ملخص قصير للخطأ",
     ),
-    "signInFailedWithReason": m22,
+    "signInFailedWithReason": m25,
     "signingIn": MessageLookupByLibrary.simpleMessage("جارٍ تسجيل الدخول…"),
     "skipBtn": MessageLookupByLibrary.simpleMessage("تخطى"),
     "skipForNow": MessageLookupByLibrary.simpleMessage("تخطى في الوقت الحالي"),
@@ -1101,6 +1120,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "submitRequestBtn": MessageLookupByLibrary.simpleMessage("إرسال الطلب"),
     "successTitle": MessageLookupByLibrary.simpleMessage("تم بنجاح!"),
     "switchCamera": MessageLookupByLibrary.simpleMessage("تبديل الكاميرا"),
+    "tabHome": MessageLookupByLibrary.simpleMessage("الرئيسية"),
+    "tabPost": MessageLookupByLibrary.simpleMessage("منشور جديد"),
+    "tabProfile": MessageLookupByLibrary.simpleMessage("الملف الشخصي"),
     "takeAPhoto": MessageLookupByLibrary.simpleMessage("التقاط صورة"),
     "takePhoto": MessageLookupByLibrary.simpleMessage("التقاط صورة"),
     "takePhotoOrVideo": MessageLookupByLibrary.simpleMessage(
@@ -1157,7 +1179,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("إيقاف مؤقت"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("تشغيل"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("سرعة التشغيل"),
-    "watchOnPlatform": m23,
+    "watchOnPlatform": m26,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage("ماذا تستمع؟"),
     "whatDoYouPlay": MessageLookupByLibrary.simpleMessage("ماذا تعزف؟"),
     "whatHappened": MessageLookupByLibrary.simpleMessage("ماذا حدث؟"),

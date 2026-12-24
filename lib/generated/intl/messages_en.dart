@@ -64,11 +64,17 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m20(seconds) => "You can ask for another code in ${seconds}s";
 
-  static String m21(platform) => "Sharing from ${platform}";
+  static String m21(count) => "${count} d ago";
 
-  static String m22(reason) => "Sign-in failed: ${reason}";
+  static String m22(count) => "${count} h ago";
 
-  static String m23(platform) => "Watch on ${platform}";
+  static String m23(count) => "${count} min ago";
+
+  static String m24(platform) => "Sharing from ${platform}";
+
+  static String m25(reason) => "Sign-in failed: ${reason}";
+
+  static String m26(platform) => "Watch on ${platform}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -736,8 +742,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "offlineNothingSaved": MessageLookupByLibrary.simpleMessage(
       "You\'re offline and nothing was saved for this screen yet.",
     ),
+    "offlineNothingSavedTitle": MessageLookupByLibrary.simpleMessage(
+      "Nothing saved here",
+    ),
     "offlineRetryWhenBack": MessageLookupByLibrary.simpleMessage(
       "This will work again once you\'re back online.",
+    ),
+    "offlineTryAgain": MessageLookupByLibrary.simpleMessage(
+      "Try again once you reconnect.",
     ),
     "onlyApprovedFollowers": MessageLookupByLibrary.simpleMessage(
       "Only approved followers can see your posts",
@@ -1027,6 +1039,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "saveChangesBtn": MessageLookupByLibrary.simpleMessage("Save Changes"),
     "saveEditBtn": MessageLookupByLibrary.simpleMessage("Save"),
     "saveProfileBtn": MessageLookupByLibrary.simpleMessage("Save Changes"),
+    "savedDaysAgo": m21,
+    "savedHoursAgo": m22,
+    "savedJustNow": MessageLookupByLibrary.simpleMessage("just now"),
+    "savedMinutesAgo": m23,
     "savingBtn": MessageLookupByLibrary.simpleMessage("Saving…"),
     "searchConversationsHint": MessageLookupByLibrary.simpleMessage(
       "Search people and conversations…",
@@ -1054,6 +1070,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "sendingVideo": MessageLookupByLibrary.simpleMessage("Sending video…"),
     "sendingVoice": MessageLookupByLibrary.simpleMessage("Sending voice…"),
     "serverError": MessageLookupByLibrary.simpleMessage("Server Error"),
+    "serverProblemTryAgain": MessageLookupByLibrary.simpleMessage(
+      "Riff had a problem loading this. Try again.",
+    ),
     "settingsDrawer": MessageLookupByLibrary.simpleMessage("App Settings"),
     "settingsTitle": MessageLookupByLibrary.simpleMessage("Settings"),
     "severityLabel": MessageLookupByLibrary.simpleMessage("Severity"),
@@ -1069,11 +1088,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Share your sound. Find your people.",
     ),
     "sharedPost": MessageLookupByLibrary.simpleMessage("Shared post"),
-    "sharingFromPlatform": m21,
+    "sharingFromPlatform": m24,
     "shortSummaryOfBug": MessageLookupByLibrary.simpleMessage(
       "Short summary of the bug",
     ),
-    "signInFailedWithReason": m22,
+    "signInFailedWithReason": m25,
     "signingIn": MessageLookupByLibrary.simpleMessage("Signing in…"),
     "skipBtn": MessageLookupByLibrary.simpleMessage("Skip"),
     "skipForNow": MessageLookupByLibrary.simpleMessage("Skip for now"),
@@ -1116,6 +1135,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "submitRequestBtn": MessageLookupByLibrary.simpleMessage("Submit Request"),
     "successTitle": MessageLookupByLibrary.simpleMessage("Success!"),
     "switchCamera": MessageLookupByLibrary.simpleMessage("Switch camera"),
+    "tabHome": MessageLookupByLibrary.simpleMessage("Home"),
+    "tabPost": MessageLookupByLibrary.simpleMessage("New post"),
+    "tabProfile": MessageLookupByLibrary.simpleMessage("Profile"),
     "takeAPhoto": MessageLookupByLibrary.simpleMessage("Take a Photo"),
     "takePhoto": MessageLookupByLibrary.simpleMessage("Take photo"),
     "takePhotoOrVideo": MessageLookupByLibrary.simpleMessage(
@@ -1172,7 +1194,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "voicePause": MessageLookupByLibrary.simpleMessage("Pause"),
     "voicePlay": MessageLookupByLibrary.simpleMessage("Play"),
     "voiceSpeed": MessageLookupByLibrary.simpleMessage("Playback speed"),
-    "watchOnPlatform": m23,
+    "watchOnPlatform": m26,
     "whatDoYouListenTo": MessageLookupByLibrary.simpleMessage(
       "What do you listen to?",
     ),

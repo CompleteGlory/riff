@@ -731,5 +731,39 @@
   "statusRead": "Read",
   "@statusRead": {},
   "fileLabel": "File",
-  "@fileLabel": {}
+  "@fileLabel": {},
+  "checkConnectionTryAgain": "Check your connection and try again.",
+  "@checkConnectionTryAgain": {},
+  "serverProblemTryAgain": "Riff had a problem loading this. Try again.",
+  "@serverProblemTryAgain": {},
+  "offlineNothingSavedTitle": "Nothing saved here",
+  "@offlineNothingSavedTitle": {},
+  "offlineTryAgain": "Try again once you reconnect.",
+  "@offlineTryAgain": {},
+  "savedJustNow": "just now",
+  "@savedJustNow": {},
+  "savedMinutesAgo": "{count} min ago",
+  "@savedMinutesAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "savedHoursAgo": "{count} h ago",
+  "@savedHoursAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "savedDaysAgo": "{count} d ago",
+  "@savedDaysAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tabHome": "Home",
+  "@tabHome": {},
+  "tabPost": "New post",
+  "@tabPost": {},
+  "tabProfile": "Profile",
+  "@tabProfile": {}
 }

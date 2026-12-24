@@ -7,6 +7,46 @@ import 'package:riff/core/widgets/riff_icon.dart';
 
 /// Building blocks of the redesign, shared by every screen that has moved to it.
 
+/// A pill that filters or picks: lime when it is on.
+class RiffChip extends StatelessWidget {
+  const RiffChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? RiffPalette.lime : p.surface,
+        borderRadius: BorderRadius.circular(20.r),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20.r),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 9.h),
+            child: Text(
+              label,
+              style: RiffText.s14.copyWith(
+                color: selected ? RiffPalette.ink : p.text,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A person or group: their photo, or an instrument when they have none.
 class RiffAvatar extends StatelessWidget {
   const RiffAvatar({
@@ -497,6 +537,10 @@ class RiffPersonRow extends StatelessWidget {
                   if (subtitle != null && subtitle!.isNotEmpty)
                     Text(
                       subtitle!,
+                      // In Arabic the @ would otherwise land after the name.
+                      textDirection: subtitle!.startsWith('@')
+                          ? TextDirection.ltr
+                          : null,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: RiffText.s13.copyWith(color: p.muted),

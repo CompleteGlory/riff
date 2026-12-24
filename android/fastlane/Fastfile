@@ -25,10 +25,14 @@ platform :android do
 
         Date: 2026-12-24 (build 10029)
 
-        New look (chats and groups first)
+        New look (chats, groups and search so far)
 
         - Chats, message requests, new group and group info are redesigned,
-          in light and dark. The other screens still have the old look.
+          in light and dark.
+        - Search is redesigned, with a new wall of posts to discover, and
+          the tab bar at the bottom is new. The other screens still have
+          the old look.
+        - Try again on a failed search now repeats your search.
         - Messages from one person are grouped together, with a label for
           each day.
         - Bars move with your voice while you record a voice message.

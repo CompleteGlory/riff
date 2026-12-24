@@ -669,5 +669,39 @@
   "statusRead": "قُرئت",
   "@statusRead": {},
   "fileLabel": "ملف",
-  "@fileLabel": {}
+  "@fileLabel": {},
+  "checkConnectionTryAgain": "تحقق من الاتصال وحاول مرة أخرى.",
+  "@checkConnectionTryAgain": {},
+  "serverProblemTryAgain": "واجه Riff مشكلة في التحميل. حاول مرة أخرى.",
+  "@serverProblemTryAgain": {},
+  "offlineNothingSavedTitle": "لا شيء محفوظ هنا",
+  "@offlineNothingSavedTitle": {},
+  "offlineTryAgain": "حاول مرة أخرى عند عودة الاتصال.",
+  "@offlineTryAgain": {},
+  "savedJustNow": "الآن",
+  "@savedJustNow": {},
+  "savedMinutesAgo": "قبل {count} د",
+  "@savedMinutesAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "savedHoursAgo": "قبل {count} س",
+  "@savedHoursAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "savedDaysAgo": "قبل {count} ي",
+  "@savedDaysAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tabHome": "الرئيسية",
+  "@tabHome": {},
+  "tabPost": "منشور جديد",
+  "@tabPost": {},
+  "tabProfile": "الملف الشخصي",
+  "@tabProfile": {}
 }

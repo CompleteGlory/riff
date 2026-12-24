@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/networks/connectivity_service.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/generated/l10n.dart';
 
 /// App-wide connection status bar.
@@ -117,32 +118,38 @@ class _StatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final background = offline ? const Color(0xFF252525) : const Color(0xFF2E7D32);
+    final p = RiffPalette.of(context);
 
     return Material(
-      color: background,
-      child: Container(
-        width: double.infinity,
-        color: background,
-        padding: EdgeInsets.fromLTRB(16.w, topInset + 7.h, 16.w, 7.h),
+      color: p.raised,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16.w, topInset + 10.h, 16.w, 10.h),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              offline ? Icons.wifi_off_rounded : Icons.wifi_rounded,
-              size: 14.r,
-              color: Colors.white,
+            RiffIcon(
+              offline ? RiffIcons.cloudOff : RiffIcons.check,
+              size: 20.r,
+              color: offline ? p.text : p.accentText,
             ),
-            SizedBox(width: 8.w),
+            SizedBox(width: 10.w),
             Flexible(
               child: Text(
-                offline
-                    ? '${s.offlineBannerTitle} · ${s.offlineBannerSubtitle}'
-                    : s.offlineBackOnline,
+                offline ? s.offlineBannerTitle : s.offlineBackOnline,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyles.font12Medium.copyWith(color: Colors.white),
+                style: RiffText.s14.copyWith(color: p.text),
               ),
             ),
+            if (offline) ...[
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  s.offlineBannerSubtitle,
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: RiffText.s13.copyWith(color: p.muted),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -164,42 +171,35 @@ class OfflineCachedNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = RiffPalette.of(context);
     final label = savedAt == null
         ? s.offlineCachedNotice
-        : s.offlineCachedNoticeWithTime(_relative(savedAt!));
+        : s.offlineCachedNoticeWithTime(_relative(s, savedAt!));
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-      color: isDark
-          ? Colors.white.withValues(alpha: 0.06)
-          : Colors.black.withValues(alpha: 0.04),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 9.h),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.line)),
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.history_rounded,
-              size: 14.r, color: ColorManager.normalGrey),
+          RiffIcon(RiffIcons.info, size: 16.r, color: p.muted),
           SizedBox(width: 8.w),
-          Flexible(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyles.font12regular
-                  .copyWith(color: ColorManager.normalGrey),
-            ),
+          Expanded(
+            child: Text(label, style: RiffText.s13.copyWith(color: p.muted)),
           ),
         ],
       ),
     );
   }
 
-  static String _relative(DateTime when) {
+  static String _relative(S s, DateTime when) {
     final diff = DateTime.now().difference(when);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return s.savedJustNow;
+    if (diff.inMinutes < 60) return s.savedMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return s.savedHoursAgo(diff.inHours);
+    return s.savedDaysAgo(diff.inDays);
   }
 }
 
@@ -212,35 +212,12 @@ class OfflineEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 40.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.wifi_off_rounded,
-                size: 44.r, color: ColorManager.normalGrey),
-            SizedBox(height: 16.h),
-            Text(s.offlineBannerTitle,
-                style: TextStyles.font18Semibold, textAlign: TextAlign.center),
-            SizedBox(height: 8.h),
-            Text(
-              s.offlineNothingSaved,
-              textAlign: TextAlign.center,
-              style: TextStyles.font14Medium
-                  .copyWith(color: ColorManager.normalGrey, height: 1.5),
-            ),
-            if (onRetry != null) ...[
-              SizedBox(height: 24.h),
-              TextButton.icon(
-                onPressed: onRetry,
-                icon: Icon(Icons.refresh_rounded, size: 18.r),
-                label: Text(s.retryBtn),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return RiffEmptyState(
+      art: RiffArt.headphones,
+      title: s.offlineNothingSavedTitle,
+      body: s.offlineNothingSaved,
+      actionLabel: onRetry == null ? null : s.retryBtn,
+      onAction: onRetry,
     );
   }
 }

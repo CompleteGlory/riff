@@ -99,7 +99,8 @@ lib/core/
 
 ### The redesign (in progress on `feature/ui-redesign`)
 
-Chat and groups are done; every other area still has the old look. Boards for
+Chat, groups, search and the tab bar are done; every other area still has the
+old look. Boards for
 all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
 rather than `ColorManager` / `TextStyles`:
 
@@ -107,7 +108,11 @@ rather than `ColorManager` / `TextStyles`:
   (`RiffPalette.of(context)`), text sizes (`RiffText`), artwork (`RiffArt`).
 - `lib/core/widgets/riff_icon.dart`: the icon set (`RiffIcon(RiffIcons.send)`).
 - `lib/core/widgets/riff_ui.dart`: app bar, buttons, fields, rows, empty states,
-  sheets, dialogs and snackbars.
+  chips, sheets, dialogs and snackbars.
+- `lib/features/home/feed/Ui/widgets/post/post_tile.dart`: `PostTile`, a post in
+  any grid.
+- `AppErrorWidget`, `OfflineEmptyState` and `OfflineCachedNotice` already have
+  the new look. Test a screen with `test/helpers/pump_screen.dart`.
 
 ### Key patterns
 
@@ -725,6 +730,7 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Chat image → fullscreen | `test/features/home/chat/UI/widgets/message_bubble_test.dart` | [message_bubble_test.md](test/features/home/chat/UI/widgets/message_bubble_test.md) |
 | Reaction chips + "edited" marker | `test/features/home/chat/UI/widgets/message_reactions_test.dart` | [message_reactions_test.md](test/features/home/chat/UI/widgets/message_reactions_test.md) |
 | Chat and group screens, every state, theme, language | `test/features/home/chat/UI/chat_screens_test.dart` | [chat_screens_test.md](test/features/home/chat/UI/chat_screens_test.md) |
+| Search and explore, every state | `test/features/home/search/UI/search_screen_test.dart` | [search_screen_test.md](test/features/home/search/UI/search_screen_test.md) |
 | Chat list re-sort after a delete | `test/features/home/chat/logic/conversation_ordering_test.dart` | [conversation_ordering_test.md](test/features/home/chat/logic/conversation_ordering_test.md) |
 | Chat user search (debounce, stale results) | `test/features/home/chat/logic/cubit/user_search_cubit_test.dart` | [user_search_cubit_test.md](test/features/home/chat/logic/cubit/user_search_cubit_test.md) |
 | Camera capture result + mode | `test/core/camera/camera_capture_test.dart` | [camera_capture_test.md](test/core/camera/camera_capture_test.md) |

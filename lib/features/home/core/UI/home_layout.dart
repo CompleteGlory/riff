@@ -364,11 +364,13 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
       child: BlocBuilder<HomeCubit, HomeState>(
           builder: (context, state) {
             final cubit = context.read<HomeCubit>();
-            final isProfile = cubit.currentIndex == 3;
+            // Search has its own field at the top, and reels fill the screen.
+            final hasOwnTop =
+                cubit.currentIndex == 1 || cubit.currentIndex == 3;
 
             return Scaffold(
               extendBody: true,
-              appBar: isProfile
+              appBar: hasOwnTop
                   ? null
                   : AppBar(
                       title: Text(_navTitle(context, cubit.currentIndex)),

@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riff/core/networks/connectivity_service.dart';
 import 'package:riff/core/widgets/offline_banner.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
 
 import '../../helpers/pump_app.dart';
 
 /// See offline_banner_test.md for what this covers and why.
 void main() {
+  Finder icon(RiffIcons icon) => find.byWidgetPredicate(
+        (w) => w is RiffIcon && w.icon == icon,
+      );
+
   setUp(ConnectivityService.resetInstanceForTest);
   tearDown(ConnectivityService.resetInstanceForTest);
 
@@ -42,8 +47,8 @@ void main() {
     await pumpBanner(tester);
 
     expect(find.text('app content'), findsOneWidget);
-    expect(find.byIcon(Icons.wifi_off_rounded), findsNothing);
-    expect(find.byIcon(Icons.wifi_rounded), findsNothing);
+    expect(icon(RiffIcons.cloudOff), findsNothing);
+    expect(icon(RiffIcons.check), findsNothing);
   });
 
   testWidgets('appears when the connection drops', (tester) async {
@@ -51,7 +56,7 @@ void main() {
 
     await goOffline(tester);
 
-    expect(find.byIcon(Icons.wifi_off_rounded), findsOneWidget);
+    expect(icon(RiffIcons.cloudOff), findsOneWidget);
     // The app is still there underneath — the bar displaces it, it does not
     // replace it.
     expect(find.text('app content'), findsOneWidget);
@@ -65,12 +70,12 @@ void main() {
     await goOffline(tester);
 
     await goOnline(tester);
-    expect(find.byIcon(Icons.wifi_rounded), findsOneWidget);
+    expect(icon(RiffIcons.check), findsOneWidget);
 
     await tester.pump(OfflineBanner.recoveryNoticeDuration);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byIcon(Icons.wifi_rounded), findsNothing);
-    expect(find.byIcon(Icons.wifi_off_rounded), findsNothing);
+    expect(icon(RiffIcons.check), findsNothing);
+    expect(icon(RiffIcons.cloudOff), findsNothing);
   });
 
   testWidgets('the offline bar never covers the screen it sits above',
@@ -78,7 +83,7 @@ void main() {
     await pumpBanner(tester);
     await goOffline(tester);
 
-    final bar = tester.getRect(find.byIcon(Icons.wifi_off_rounded));
+    final bar = tester.getRect(icon(RiffIcons.cloudOff));
     final content = tester.getRect(find.text('app content'));
     expect(bar.bottom, lessThanOrEqualTo(content.top),
         reason: 'the bar pushes content down rather than overlapping it');
