@@ -23,77 +23,21 @@ platform :android do
       release_notes: <<~RELEASE_NOTES
         Version 1.0.21
 
-        Date: 2026-10-20
+        Date: 2026-12-24 (build 10027)
 
         Added in this build
 
-        - Posts you shared before this update get the YouTube button
-          too. It reads the link out of the post itself, so old posts are
-          handled without you having to repost anything.
-        - YouTube links now work like Instagram, TikTok and Spotify ones.
-          Share a video or a Short into Riff and the post carries a
-          YouTube button that opens it; the same button appears when you
-          open that post full-screen.
-        - Links in a post, a chat message or a reel caption are pressable.
-          Before, a link anyone pasted was dead text — the only way to
-          follow it was to copy the whole message and leave the app.
-
-        - A camera inside Riff, and it is the picker too. Tap the media
-          button when adding to a post or sending a message and the camera
-          opens straight away, with your most recent photos already along
-          the bottom. Take a new one or tap an old one — no menu first.
-        - "All" opens your whole library without leaving the camera. For a
-          post you can pick several at once.
-        - Recording stops itself at the limit, with a ring that fills as you
-          approach it, so a clip too long to send cannot be recorded.
-        - Chat can take photos and video at all now. It could only pick
-          something you had already saved.
+        - Voice messages play at 1.5x and 2x. Tap the speed button on a
+          voice note to switch. The next note you play keeps that speed.
 
         Fixed in this build
 
-        - Scrolling through "All" in the camera now keeps going back through
-          your whole library. It used to stop after your most recent 60
-          photos and videos, so anything older could not be picked.
-
-        - Several crashes fixed. Opening the comments on a reel or a post
-          and then swiping away, the unfollow sheet in notifications, and
-          leaving a profile or the suggested-people list while it was
-          still loading could all close the app. They no longer do.
-        - Your own profile loads again. It was showing an error instead of
-          your posts.
-        - Searching for someone to start a chat with no longer closes the
-          app as soon as you type.
-
-        - Platform buttons show the right logo again. They were loading
-          them from a service that has since shut down, so every one of
-          them had quietly fallen back to a blank placeholder.
-
-        - The feed and reels no longer reload every time you switch tabs.
-          Leaving a tab and coming back threw the posts away and fetched
-          them again, losing your place. They stay put now.
-        - Opening a reel from a post no longer asks you to follow someone
-          you already follow. That was fixed in the Reels tab last build
-          but not on this path.
-        - The "You're offline" bar no longer appears when you open the app on
-          a working connection. One slow request was enough to trigger it;
-          the app now checks before believing it.
-        - Reels no longer ask you to follow someone you already follow. The
-          button appeared on every reel because the app was never told who
-          you follow; now it is. A request still awaiting approval shows
-          "Requested" instead.
-        - Forgot your password now works. The app said a code was on its way
-          but no email was ever sent. Codes are emailed for real.
-        - "Resend code" resends, instead of taking you back a screen.
-        - Tapping "Forgot password" while signed in no longer signs you out.
-          The reset code was being stored where your login is kept, which
-          replaced your session with a code that expires in ten minutes.
-
-        Previously
-
-        - Posting a video works, and a clip too large to upload is refused
-          straight away with a reason instead of failing at the end.
-        - Videos that would not play on some Android phones now play.
-        - Sign in with Apple, and Delete your account in Account settings.
+        - Long videos upload. Riff now makes a video smaller on your phone
+          before sending it, so clips that used to be refused for being too
+          large go through. You can pick videos up to 3 minutes long.
+          Please try a long one, in a post and in a chat.
+        - The camera's "All" grid keeps loading older photos as you scroll.
+        - Riff no longer writes sign-in details to the phone's system log.
 
       RELEASE_NOTES
     )

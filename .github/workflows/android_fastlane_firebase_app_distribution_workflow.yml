@@ -8,7 +8,9 @@ on:
 
 jobs:
   distribute_to_firebase:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which has no build of Ruby 3.2.2,
+    # and every run failed at "Setup Ruby" before reaching the app.
+    runs-on: ubuntu-24.04
     env:
       # `secrets` is not available in a step's `if`, so decide here and test the
       # env var below. Evaluates to the string 'true' / 'false'.
@@ -27,6 +29,9 @@ jobs:
       uses: subosito/flutter-action@v2
       with:
         channel: stable
+        # Pinned to the version releases are tested with, so a new stable
+        # cannot change a build on its own.
+        flutter-version: '3.44.6'
 
     - name: Setup Ruby
       uses: ruby/setup-ruby@v1
