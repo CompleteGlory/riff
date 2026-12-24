@@ -23,7 +23,7 @@ platform :android do
       release_notes: <<~RELEASE_NOTES
         Version 1.0.22
 
-        Date: 2026-12-24 (build 10028)
+        Date: 2026-12-24 (build 10029)
 
         Added in this build
 
@@ -32,6 +32,9 @@ platform :android do
 
         Fixed in this build
 
+        - Other people's profiles show the song they are really playing on
+          Spotify, instead of "Unknown Track" by "Unknown Artist". When
+          Spotify names no song, such as during an ad, the card is hidden.
         - Long videos upload. Riff now makes a video smaller on your phone
           before sending it, so clips that used to be refused for being too
           large go through. You can pick videos up to 3 minutes long.
