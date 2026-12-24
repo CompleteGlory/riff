@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:riff/core/utils/media_limits.dart';
+
 /// What the in-app camera hands back to whoever opened it.
 ///
 /// A plain value object rather than a bare `File` because every caller needs
@@ -8,10 +10,22 @@ import 'dart:io';
 /// before uploading. Sniffing the file extension at each call site is how that
 /// knowledge gets duplicated and then drifts.
 class CameraCapture {
-  const CameraCapture({required this.file, required this.isVideo});
+  const CameraCapture({
+    required this.file,
+    required this.isVideo,
+    this.duration,
+  });
 
   final File file;
   final bool isVideo;
+
+  /// Length of a video chosen from the gallery. Null for anything recorded
+  /// here, where the camera has already enforced its own cap.
+  final Duration? duration;
+
+  /// True for a gallery clip too long to upload even once compressed.
+  bool get isTooLong =>
+      isVideo && (duration ?? Duration.zero) > kMaxGalleryVideoDuration;
 
   /// The MIME type to send with an upload.
   ///

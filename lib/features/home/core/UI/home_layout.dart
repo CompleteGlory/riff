@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:riff/core/networks/api_error_handler.dart';
 import 'package:riff/features/home/add_post/ui/widgets/create_post_wrapper.dart';
 import 'package:riff/generated/l10n.dart';
 import 'package:flutter/services.dart';
@@ -350,7 +351,9 @@ class _HomeLayoutState extends State<HomeLayout> with WidgetsBindingObserver {
             getIt<CreatePostCubit>().reset();
           },
           failure: (err) {
-            final msg = err.errors?[0].message ?? S.of(ctx).failedToCreatePost;
+            final msg = err.isTooLarge
+                ? S.of(ctx).videoTooLarge
+                : err.errors?[0].message ?? S.of(ctx).failedToCreatePost;
             ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(msg)));
             getIt<CreatePostCubit>().reset();
           },

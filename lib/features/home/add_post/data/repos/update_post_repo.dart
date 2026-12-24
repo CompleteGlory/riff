@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:riff/core/media/video_compressor.dart';
 import 'package:riff/core/networks/api_constants.dart';
 import 'package:riff/core/networks/api_error_handler.dart';
 import 'package:riff/core/networks/api_result.dart';
@@ -13,7 +14,10 @@ import 'package:riff/features/home/feed/data/models/post.dart';
 class UpdatePostRepo {
   final ApiService _apiService;
 
-  UpdatePostRepo(this._apiService);
+  final VideoCompressor _videoCompressor;
+
+  UpdatePostRepo(this._apiService, {VideoCompressor? videoCompressor})
+      : _videoCompressor = videoCompressor ?? VideoCompressor();
 
   Future<ApiResult<Post>> updatePost({
     required String postId,
@@ -21,6 +25,7 @@ class UpdatePostRepo {
     required List<String> keepMedia,
     List<File>? newFiles,
   }) async {
+    PreparedUpload? prepared;
     try {
       final dio = DioFactory.dio!;
 
@@ -30,8 +35,9 @@ class UpdatePostRepo {
       };
 
       if (newFiles != null && newFiles.isNotEmpty) {
+        prepared = await _videoCompressor.prepare(newFiles);
         final parts = await Future.wait(
-          newFiles.map(
+          prepared.files.map(
             (f) => MultipartFile.fromFile(
               f.path,
               filename: f.path.split('/').last,
@@ -53,6 +59,8 @@ class UpdatePostRepo {
       return ApiResult.success(post);
     } catch (e) {
       return ApiResult.failure(ApiErrorHandler.handle(e));
+    } finally {
+      await prepared?.dispose();
     }
   }
 }

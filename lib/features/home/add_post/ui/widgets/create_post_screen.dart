@@ -133,7 +133,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     final accepted = <File>[];
     for (final shot in shots) {
-      if (shot.isVideo && await shot.file.length() > kMaxVideoUploadBytes) {
+      if (shot.isTooLong) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(S.of(context).videoTooLarge)),

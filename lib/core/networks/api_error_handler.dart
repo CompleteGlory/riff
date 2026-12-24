@@ -1,5 +1,6 @@
 // ignore_for_file: non_constant_identifier_names, constant_identifier_names
 import 'package:dio/dio.dart';
+import 'package:riff/core/media/video_compressor.dart';
 import 'package:riff/core/networks/connectivity_service.dart';
 import 'api_error_model.dart';
 
@@ -13,10 +14,16 @@ import 'api_error_model.dart';
 /// screens used to do and which broke outright in Arabic.
 const int kOfflineStatusCode = -1;
 
+/// HTTP 413, also used when the app itself finds a video too large to send.
+const int kPayloadTooLargeStatusCode = 413;
+
 extension ApiErrorModelX on ApiErrorModel {
   /// True when this failure was a transport failure rather than a server
   /// response.
   bool get isOffline => statusCode == kOfflineStatusCode;
+
+  /// True when a file was over the upload limit, here or on the server.
+  bool get isTooLarge => statusCode == kPayloadTooLargeStatusCode;
 }
 
 class ApiErrorHandler {
@@ -43,6 +50,11 @@ class ApiErrorHandler {
         case DioExceptionType.badCertificate:
           return ApiErrorModel(message: "Bad certificate");
       }
+    } else if (error is VideoTooLargeException) {
+      return ApiErrorModel(
+        statusCode: kPayloadTooLargeStatusCode,
+        message: 'Video too large',
+      );
     } else if (ConnectivityService.isNetworkFailure(error)) {
       return _offline("Connection to server failed");
     } else {

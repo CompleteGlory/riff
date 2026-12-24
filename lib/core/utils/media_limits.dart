@@ -34,18 +34,27 @@ const double kMaxImageDimension = 1600;
 /// JPEG quality for picked photos, 0–100.
 const int kImageQuality = 85;
 
-/// Largest video the app will attempt to upload, in bytes.
+/// Longest video that may be chosen from the gallery.
 ///
-/// This is the guard that actually binds. `image_picker`'s `maxDuration`
-/// applies **only to camera capture**: on Android
-/// `launchPickVideoFromGalleryIntent` builds a bare pick intent and never sets
-/// `EXTRA_DURATION_LIMIT`, and on iOS `videoMaximumDuration` is set on
-/// `UIImagePickerController` — the camera path — while the gallery goes through
-/// `PHPicker`, which ignores it and hands back the untouched original. So a
-/// clip chosen from the gallery arrives at whatever size it already was, and
-/// the duration cap says nothing about it.
+/// Separate from the recording caps above, which stop the in-app camera. A clip
+/// already on the phone is compressed to [kUploadVideoBitrateMbps] before it is
+/// sent, so its *length* decides the upload size, not the file it started as:
+/// three minutes comes to about 60 MB, inside [kMaxVideoUploadBytes] with room
+/// for encoders that overshoot their target.
+const Duration kMaxGalleryVideoDuration = Duration(minutes: 3);
+
+/// Bitrate a large video is compressed to on the device before uploading.
+/// Matches `MAX_VIDEO_BITRATE` in the API, which would re-encode to it anyway.
+const double kUploadVideoBitrateMbps = 2.5;
+
+/// Videos at or below this size are sent as they are; the wait to compress
+/// them would cost more than it saves.
+const int kCompressVideoAboveBytes = 20 * 1024 * 1024;
+
+/// Largest video the app will upload, in bytes, **after** compression.
 ///
-/// Matches `MAX_POST_FILE_BYTES` in the API, so the app refuses the same file
-/// the server would, in the moment the user picks it rather than after a long
-/// upload.
+/// Matches `MAX_POST_FILE_BYTES` in the API, so the app never spends minutes
+/// sending a file the server is going to refuse. This used to be checked
+/// against the original file at the moment it was picked, which turned away
+/// almost every long clip a phone records.
 const int kMaxVideoUploadBytes = 80 * 1024 * 1024;

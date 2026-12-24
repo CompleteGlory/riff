@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:riff/core/networks/api_error_handler.dart';
 import 'package:riff/core/di/dependency_injection.dart';
 import 'package:riff/core/themes/colors/color_manager.dart';
 import 'package:riff/core/themes/text_styles/text_styles.dart';
@@ -63,7 +64,9 @@ class UpdatePostListener extends StatelessWidget {
             Navigator.pop(context); 
 
             // 2. Show an error message
-            final errorMessage = error.errors?[0].message ?? S.of(context).failedToUpdatePost;
+            final errorMessage = error.isTooLarge
+                ? S.of(context).videoTooLarge
+                : error.errors?[0].message ?? S.of(context).failedToUpdatePost;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(backgroundColor: ColorManager.primaryBlack,content: Text(errorMessage,style: TextStyles.font12Medium.copyWith(color: ColorManager.lighterGrey),)),
             );

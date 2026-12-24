@@ -76,6 +76,13 @@ post_install do |installer|
     ]
 
     target.build_configurations.each do |config|
+      # Xcode 27 refuses to build any pod targeting below iOS 15 ("the range of
+      # supported deployment target versions is 15.0 to ..."), and most plugins
+      # still declare 9.0-13.0. Raised to the app's own minimum, never lowered.
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+
       existing = config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || ['$(inherited)']
       existing = [existing] if existing.is_a?(String)
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = existing + permission_macros

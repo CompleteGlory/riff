@@ -78,7 +78,7 @@ class _UpdatePostScreenState extends State<UpdatePostScreen> {
 
     final accepted = <File>[];
     for (final shot in shots) {
-      if (shot.isVideo && await shot.file.length() > kMaxVideoUploadBytes) {
+      if (shot.isTooLong) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(S.of(context).videoTooLarge)),

@@ -81,6 +81,7 @@ class DeviceGallery {
     return CameraCapture(
       file: file,
       isVideo: asset.type == AssetType.video,
+      duration: asset.type == AssetType.video ? asset.videoDuration : null,
     );
   }
 }

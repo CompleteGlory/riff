@@ -1,11 +1,17 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:riff/core/media/video_compressor.dart';
 import 'package:riff/core/networks/api_constants.dart';
 import '../models/chat_models.dart';
 import 'package:riff/core/networks/dio_factory.dart';
 
 class ChatRepo {
   final Dio _dio;
-  ChatRepo(this._dio);
+  final VideoCompressor _videoCompressor;
+
+  ChatRepo(this._dio, {VideoCompressor? videoCompressor})
+      : _videoCompressor = videoCompressor ?? VideoCompressor();
 
   Future<Conversation> getConversationById(String id) async {
     final res = await _dio.get(ApiConstants.chatConversation(id));
@@ -80,21 +86,31 @@ class ChatRepo {
     String? clientId,
     String? replyToId,
   }) async {
-    final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(filePath,
-          filename: fileName, contentType: DioMediaType.parse(mimeType)),
-      if (duration != null) 'duration': duration.toString(),
-      // Echoed back on the saved message so the optimistic bubble can be
-      // replaced rather than duplicated — see ChatCubit.sendMedia.
-      if (clientId != null) 'client_id': clientId,
-      if (replyToId != null) 'reply_to_id': replyToId,
-    });
-    final res = await _dio.post(
-      ApiConstants.chatUpload(conversationId),
-      data: formData,
-      options: DioFactory.uploadOptions,
-    );
-    return ChatMessage.fromJson(res.data as Map<String, dynamic>);
+    final prepared = await _videoCompressor.prepare([File(filePath)]);
+    try {
+      final file = prepared.files.single;
+      // A compressed copy is always MP4, whatever the original was.
+      final compressed = file.path != filePath;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(file.path,
+            filename: compressed ? file.path.split('/').last : fileName,
+            contentType:
+                DioMediaType.parse(compressed ? 'video/mp4' : mimeType)),
+        if (duration != null) 'duration': duration.toString(),
+        // Echoed back on the saved message so the optimistic bubble can be
+        // replaced rather than duplicated — see ChatCubit.sendMedia.
+        if (clientId != null) 'client_id': clientId,
+        if (replyToId != null) 'reply_to_id': replyToId,
+      });
+      final res = await _dio.post(
+        ApiConstants.chatUpload(conversationId),
+        data: formData,
+        options: DioFactory.uploadOptions,
+      );
+      return ChatMessage.fromJson(res.data as Map<String, dynamic>);
+    } finally {
+      await prepared.dispose();
+    }
   }
 
   Future<void> acceptRequest(String conversationId) async {
