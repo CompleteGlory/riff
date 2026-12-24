@@ -29,7 +29,14 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 #
 # iOS is unaffected: ios/ci_scripts/ci_post_clone.sh passes an explicit
 # --build-number from Xcode Cloud's CI_BUILD_NUMBER, which overrides this.
-version: 1.0.21+10027
+#
+# The version NAME does matter on iOS. Once a version is released on the App
+# Store, Apple accepts no more builds of it, TestFlight included, and Xcode
+# Cloud fails with only "Preparing build for App Store Connect failed". So
+# raise the name as soon as the current one goes live. 1.0.21 went live on
+# 2026-09-06. Builds of it had already used codes past 10022, so 1.0.22 carries
+# on from there instead of following the convention above.
+version: 1.0.22+10028
 
 environment:
   sdk: ^3.12.0

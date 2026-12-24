@@ -21,9 +21,9 @@ platform :android do
       testers: "fadyalaa441@gmail.com, fadyalaa2112@gmail.com, zakymagd@gmail.com, magddevf@gmail.com, Danielgeorge369@gmail.com, marten.atef.eng@gmail.com" ,
       upload_timeout: 600,
       release_notes: <<~RELEASE_NOTES
-        Version 1.0.21
+        Version 1.0.22
 
-        Date: 2026-12-24 (build 10027)
+        Date: 2026-12-24 (build 10028)
 
         Added in this build
 
