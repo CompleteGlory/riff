@@ -25,6 +25,14 @@ platform :android do
 
         Date: 2026-12-24 (build 10028)
 
+        New look (chats and groups first)
+
+        - Chats, message requests, new group and group info are redesigned,
+          in light and dark. The other screens still have the old look.
+        - Messages from one person are grouped together, with a label for
+          each day.
+        - Bars move with your voice while you record a voice message.
+
         Added in this build
 
         - Voice messages play at 1.5x and 2x. Tap the speed button on a

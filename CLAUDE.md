@@ -97,6 +97,18 @@ lib/core/
   utils/media_url.dart           # MediaUrl.resolve() — always use this for image URLs
 ```
 
+### The redesign (in progress on `feature/ui-redesign`)
+
+Chat and groups are done; every other area still has the old look. Boards for
+all of it are in `docs/design/riff-redesign/`. On a redesigned screen, use these
+rather than `ColorManager` / `TextStyles`:
+
+- `lib/core/themes/riff_palette.dart`: colours for both themes
+  (`RiffPalette.of(context)`), text sizes (`RiffText`), artwork (`RiffArt`).
+- `lib/core/widgets/riff_icon.dart`: the icon set (`RiffIcon(RiffIcons.send)`).
+- `lib/core/widgets/riff_ui.dart`: app bar, buttons, fields, rows, empty states,
+  sheets, dialogs and snackbars.
+
 ### Key patterns
 
 **State management:** Flutter BLoC Cubit pattern everywhere. Each feature has `XxxCubit extends Cubit<XxxState>`.
@@ -712,6 +724,7 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Reels kept showing a stale like count | `reels_screen._onReelsUpdated` | It accepted a delivery only when the list **length** changed, discarding corrections to reels already on screen. Harmless until reels were cached offline — then the cached list painted first, the live one arrived the same length, and the fresh counts were dropped. Merge rules extracted to the pure `mergeReels` |
 | Chat image → fullscreen | `test/features/home/chat/UI/widgets/message_bubble_test.dart` | [message_bubble_test.md](test/features/home/chat/UI/widgets/message_bubble_test.md) |
 | Reaction chips + "edited" marker | `test/features/home/chat/UI/widgets/message_reactions_test.dart` | [message_reactions_test.md](test/features/home/chat/UI/widgets/message_reactions_test.md) |
+| Chat and group screens, every state, theme, language | `test/features/home/chat/UI/chat_screens_test.dart` | [chat_screens_test.md](test/features/home/chat/UI/chat_screens_test.md) |
 | Chat list re-sort after a delete | `test/features/home/chat/logic/conversation_ordering_test.dart` | [conversation_ordering_test.md](test/features/home/chat/logic/conversation_ordering_test.md) |
 | Chat user search (debounce, stale results) | `test/features/home/chat/logic/cubit/user_search_cubit_test.dart` | [user_search_cubit_test.md](test/features/home/chat/logic/cubit/user_search_cubit_test.md) |
 | Camera capture result + mode | `test/core/camera/camera_capture_test.dart` | [camera_capture_test.md](test/core/camera/camera_capture_test.md) |

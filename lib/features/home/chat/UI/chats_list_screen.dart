@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 import 'package:riff/core/di/dependency_injection.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
+import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/features/home/chat/data/models/chat_models.dart';
 import 'package:riff/features/home/chat/logic/cubit/chats_list_cubit.dart';
 import 'package:riff/features/home/chat/logic/cubit/user_search_cubit.dart';
@@ -16,8 +16,9 @@ import 'package:riff/features/home/chat/data/repos/chat_repo.dart';
 import 'package:riff/features/home/chat/data/services/chat_socket_service.dart';
 import 'package:riff/features/home/search/data/models/search_user.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
-import 'package:riff/core/widgets/app_error_widget.dart';
 import 'package:riff/core/widgets/offline_banner.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/generated/l10n.dart';
 
@@ -50,7 +51,9 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   }
 
   Future<void> _loadMyId() async {
-    final id = await SharedPrefHelper.getString(SharedPrefKeys.userId) as String? ?? '';
+    final id =
+        await SharedPrefHelper.getString(SharedPrefKeys.userId) as String? ??
+        '';
     if (mounted) setState(() => _myId = id);
   }
 
@@ -73,65 +76,85 @@ class _ChatsListScreenState extends State<ChatsListScreen>
 
   void _showConvOptions(BuildContext ctx, Conversation conv) {
     final s = S.of(ctx);
-    showModalBottomSheet(
-      context: ctx,
-      builder: (_) => SafeArea(
-        child: Wrap(children: [
-          ListTile(
-            leading:
-                const Icon(Icons.delete_outline_rounded, color: ColorManager.red),
-            title: Text(s.deleteForEveryoneBtn,
-                style: const TextStyle(color: ColorManager.red)),
-            onTap: () {
-              Navigator.pop(ctx);
-              _confirmDeleteConv(ctx, conv);
-            },
+    final username = conv.otherUser?.username;
+    showRiffSheet<void>(
+      ctx,
+      children: (sheet) => [
+        Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 14.h),
+          child: Row(
+            children: [
+              _ConvAvatar(conv: conv, size: 48),
+              SizedBox(width: 13.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      conv.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: RiffText.s15.copyWith(
+                        color: RiffPalette.of(sheet).text,
+                      ),
+                    ),
+                    if (username != null && username != conv.displayName)
+                      Text(
+                        '@$username',
+                        style: RiffText.s13.copyWith(
+                          color: RiffPalette.of(sheet).muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.close_rounded),
-            title: Text(s.cancelBtn),
-            onTap: () => Navigator.pop(ctx),
-          ),
-        ]),
-      ),
+        ),
+        RiffSheetOption(
+          icon: RiffIcons.trash,
+          label: s.deleteForEveryoneBtn,
+          destructive: true,
+          onTap: () {
+            Navigator.pop(sheet);
+            _confirmDeleteConv(ctx, conv);
+          },
+        ),
+        RiffSheetOption(
+          icon: RiffIcons.close,
+          label: s.cancelBtn,
+          onTap: () => Navigator.pop(sheet),
+        ),
+      ],
     );
   }
 
-  void _confirmDeleteConv(BuildContext ctx, Conversation conv) {
+  Future<void> _confirmDeleteConv(BuildContext ctx, Conversation conv) async {
     final s = S.of(ctx);
-    showDialog(
-      context: ctx,
-      builder: (_) => AlertDialog(
-        title: Text(s.deleteConversationTitle),
-        content: Text(s.deleteConversationContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(s.cancelBtn),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                // One call: the cubit deletes and updates its own list, so
-                // the row cannot disappear without the server agreeing.
-                final deleted = await ctx
-                    .read<ChatsListCubit>()
-                    .deleteConversation(conv.id);
-                if (!deleted) throw Exception('delete failed');
-              } catch (_) {
-                if (mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text(s.couldNotDeleteConversation)),
-                  );
-                }
-              }
-            },
-            child: Text(s.deleteBtn, style: const TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
+    final cubit = ctx.read<ChatsListCubit>();
+    final confirmed = await showRiffConfirm(
+      ctx,
+      title: s.deleteConversationTitle,
+      body: s.deleteConversationContent,
+      cancelLabel: s.cancelBtn,
+      confirmLabel: s.deleteBtn,
     );
+    if (!confirmed) return;
+
+    // One call: the cubit deletes and updates its own list, so the row cannot
+    // disappear without the server agreeing.
+    var deleted = false;
+    try {
+      deleted = await cubit.deleteConversation(conv.id);
+    } catch (_) {
+      // Reported below, the same as a refusal.
+    }
+    if (!mounted) return;
+    if (deleted) {
+      showRiffSnack(context, s.conversationDeleted, icon: RiffIcons.check);
+    } else {
+      showRiffSnack(context, s.couldNotDeleteConversation);
+    }
   }
 
   @override
@@ -153,7 +176,8 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           providers: [
             BlocProvider.value(value: context.read<ChatsListCubit>()),
             BlocProvider(
-              create: (_) => ChatCubit(getIt<ChatRepo>(), getIt<ChatSocketService>()),
+              create: (_) =>
+                  ChatCubit(getIt<ChatRepo>(), getIt<ChatSocketService>()),
             ),
           ],
           child: ChatDetailScreen(conversation: conv),
@@ -179,7 +203,8 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           providers: [
             BlocProvider.value(value: context.read<ChatsListCubit>()),
             BlocProvider(
-              create: (_) => ChatCubit(getIt<ChatRepo>(), getIt<ChatSocketService>()),
+              create: (_) =>
+                  ChatCubit(getIt<ChatRepo>(), getIt<ChatSocketService>()),
             ),
           ],
           child: ChatDetailScreen(conversation: req),
@@ -196,27 +221,26 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   Future<void> _startChat(SearchUser user) async {
     // The re-entrancy guard moved to the cubit with the operation: it protects
     // that cubit's list from two taps prepending the same thread twice.
-    final conv = await context.read<ChatsListCubit>()
-        .startDirectConversation(user.id);
+    final conv = await context.read<ChatsListCubit>().startDirectConversation(
+      user.id,
+    );
     if (!mounted) return;
     if (conv != null) {
       _openChat(conv);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(S.of(context).couldNotStartConversation)),
-      );
+      showRiffSnack(context, S.of(context).couldNotStartConversation);
     }
   }
 
-
   List<Conversation> _filterConvs(List<Conversation> list) {
     if (_query.isEmpty) return list;
-    return list.where((c) => c.displayName.toLowerCase().contains(_query)).toList();
+    return list
+        .where((c) => c.displayName.toLowerCase().contains(_query))
+        .toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     // Owned by this screen, not the app: the search field's debounce and
     // results are this screen's, and a factory hands out a fresh one so two
     // search fields never clear each other.
@@ -230,17 +254,22 @@ class _ChatsListScreenState extends State<ChatsListScreen>
       // because the only such lookup sits behind `if (_query.isNotEmpty)`.
       // `create_group_screen` has always had this Builder, which is why the
       // identical code there never failed.
-      child: Builder(builder: (context) => _buildBody(context, isDark)),
+      child: Builder(builder: (context) => _buildBody(context)),
     );
   }
 
-  Widget _buildBody(BuildContext context, bool isDark) {
+  Widget _buildBody(BuildContext context) {
+    final s = S.of(context);
+    final p = RiffPalette.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(S.of(context).chatMessagesTitle),
+      backgroundColor: p.background,
+      appBar: RiffAppBar(
+        large: true,
+        title: s.chatMessagesTitle,
         actions: [
           IconButton(
-            icon: const Icon(Icons.group_add_outlined),
+            tooltip: s.newGroupTitle,
+            icon: const RiffIcon(RiffIcons.group),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -252,115 +281,116 @@ class _ChatsListScreenState extends State<ChatsListScreen>
             ),
           ),
         ],
-        bottom: _query.isEmpty
-            ? TabBar(
-                controller: _tabs,
-                tabs: [Tab(text: S.of(context).chatTabChats), Tab(text: S.of(context).chatTabRequests)],
-                labelColor: ColorManager.accent,
-                unselectedLabelColor: ColorManager.normalGrey,
-                indicatorColor: ColorManager.accent,
-              )
-            : null,
       ),
-      body: Column(children: [
-        // Search bar
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
-          child: TextField(
-            controller: _searchCtrl,
-            decoration: InputDecoration(
-              hintText: S.of(context).searchConversationsHint,
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _query.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => _searchCtrl.clear(),
-                    )
-                  : null,
-              filled: true,
-              fillColor: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14.r),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: EdgeInsets.symmetric(vertical: 10.h),
+      body: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
+            child: RiffSearchField(
+              controller: _searchCtrl,
+              hint: s.searchConversationsHint,
             ),
           ),
-        ),
+          if (_query.isEmpty)
+            TabBar(
+              controller: _tabs,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              tabs: [
+                Tab(text: s.chatTabChats),
+                Tab(text: s.chatTabRequests),
+              ],
+              labelStyle: RiffText.s15,
+              unselectedLabelStyle: RiffText.s15,
+              labelColor: p.text,
+              unselectedLabelColor: p.muted,
+              labelPadding: EdgeInsets.symmetric(horizontal: 12.w),
+              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              indicatorColor: p.accentText,
+              indicatorWeight: 3,
+              dividerColor: p.line,
+            ),
 
-        // Loading indicator for user search
-        BlocBuilder<UserSearchCubit, UserSearchState>(
-          builder: (_, search) => search.isSearching
-              ? const LinearProgressIndicator(minHeight: 2)
-              : const SizedBox.shrink(),
-        ),
+          // Loading indicator for user search
+          BlocBuilder<UserSearchCubit, UserSearchState>(
+            builder: (_, search) => search.isSearching
+                ? LinearProgressIndicator(
+                    minHeight: 2,
+                    color: p.accentText,
+                    backgroundColor: p.line,
+                  )
+                : const SizedBox.shrink(),
+          ),
 
-        // Says which list is a snapshot; the global banner says why.
-        BlocBuilder<ChatsListCubit, ChatsListState>(
-          builder: (ctx, _) {
-            final cubit = ctx.read<ChatsListCubit>();
-            if (!cubit.isShowingCached) return const SizedBox.shrink();
-            return OfflineCachedNotice(savedAt: cubit.cacheSavedAt);
-          },
-        ),
-
-        Expanded(
-          child: BlocBuilder<ChatsListCubit, ChatsListState>(
-            builder: (ctx, state) {
-              // Build the set of user IDs already in conversations
-              if (state is ChatsListLoaded) {
-                _existingUserIds = state.conversations
-                    .where((c) => c.type == 'direct' && c.otherUser != null)
-                    .map((c) => c.otherUser!.id)
-                    .toSet();
-              }
-
-              if (_query.isNotEmpty) {
-                return _SearchResults(
-                  query: _query,
-                  state: state,
-                  userResults: context.watch<UserSearchCubit>().state.results,
-                  existingUserIds: _existingUserIds,
-                  onConvTap: _openChat,
-                  onUserTap: _startChat,
-                  filterConvs: _filterConvs,
-                  myId: _myId,
-                );
-              }
-
-              // Normal tabs view
-              if (state is ChatsListLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (state is ChatsListError) {
-                return AppErrorWidget(
-                  message: state.message,
-                  onRetry: () => ctx.read<ChatsListCubit>().load(),
-                );
-              }
-              if (state is ChatsListLoaded) {
-                return TabBarView(
-                  controller: _tabs,
-                  children: [
-                    _ConversationList(
-                      conversations: state.conversations,
-                      onTap: _openChat,
-                      onLongPress: (conv) => _showConvOptions(context, conv),
-                      emptyLabel: S.of(context).noConversationsYet,
-                      myId: _myId,
-                    ),
-                    _RequestList(
-                      requests: state.requests,
-                      onTap: _openRequest,
-                    ),
-                  ],
-                );
-              }
-              return const SizedBox();
+          // Says which list is a snapshot; the global banner says why.
+          BlocBuilder<ChatsListCubit, ChatsListState>(
+            builder: (ctx, _) {
+              final cubit = ctx.read<ChatsListCubit>();
+              if (!cubit.isShowingCached) return const SizedBox.shrink();
+              return OfflineCachedNotice(savedAt: cubit.cacheSavedAt);
             },
           ),
-        ),
-      ]),
+
+          Expanded(
+            child: BlocBuilder<ChatsListCubit, ChatsListState>(
+              builder: (ctx, state) {
+                // Build the set of user IDs already in conversations
+                if (state is ChatsListLoaded) {
+                  _existingUserIds = state.conversations
+                      .where((c) => c.type == 'direct' && c.otherUser != null)
+                      .map((c) => c.otherUser!.id)
+                      .toSet();
+                }
+
+                if (_query.isNotEmpty) {
+                  return _SearchResults(
+                    query: _query,
+                    state: state,
+                    userResults: context.watch<UserSearchCubit>().state.results,
+                    existingUserIds: _existingUserIds,
+                    onConvTap: _openChat,
+                    onUserTap: _startChat,
+                    filterConvs: _filterConvs,
+                    myId: _myId,
+                  );
+                }
+
+                // Normal tabs view
+                if (state is ChatsListLoading) {
+                  return const _LoadingRows();
+                }
+                if (state is ChatsListError) {
+                  return RiffEmptyState(
+                    art: RiffArt.techno,
+                    title: s.somethingWentWrong,
+                    body: s.checkConnectionTryAgain,
+                    actionLabel: s.retryBtn,
+                    onAction: () => ctx.read<ChatsListCubit>().load(),
+                  );
+                }
+                if (state is ChatsListLoaded) {
+                  return TabBarView(
+                    controller: _tabs,
+                    children: [
+                      _ConversationList(
+                        conversations: state.conversations,
+                        onTap: _openChat,
+                        onLongPress: (conv) => _showConvOptions(context, conv),
+                        myId: _myId,
+                      ),
+                      _RequestList(
+                        requests: state.requests,
+                        onTap: _openRequest,
+                      ),
+                    ],
+                  );
+                }
+                return const SizedBox();
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -373,7 +403,7 @@ class _SearchResults extends StatelessWidget {
   final List<SearchUser> userResults;
   final Set<String> existingUserIds;
   final ValueChanged<Conversation> onConvTap;
-  final ValueChanged<SearchUser> onUserTap;
+  final Future<void> Function(SearchUser) onUserTap;
   final List<Conversation> Function(List<Conversation>) filterConvs;
   final String myId;
 
@@ -395,16 +425,15 @@ class _SearchResults extends StatelessWidget {
         : <Conversation>[];
 
     // Users not already in a conversation
-    final newUsers = userResults.where((u) => !existingUserIds.contains(u.id)).toList();
+    final newUsers = userResults
+        .where((u) => !existingUserIds.contains(u.id))
+        .toList();
 
     if (matchingConvs.isEmpty && newUsers.isEmpty && state is ChatsListLoaded) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.search_off_rounded, size: 48.r, color: ColorManager.lightGrey),
-          SizedBox(height: 12.h),
-          Text(S.of(context).noResultsForQuery(query),
-              style: TextStyles.font16Medium.copyWith(color: ColorManager.normalGrey)),
-        ]),
+      return RiffEmptyState(
+        art: RiffArt.hang,
+        title: S.of(context).noResultsForQuery(query),
+        body: S.of(context).searchTryAnotherName,
       );
     }
 
@@ -412,13 +441,15 @@ class _SearchResults extends StatelessWidget {
       children: [
         // Matching existing conversations
         if (matchingConvs.isNotEmpty) ...[
-          _SectionHeader(title: S.of(context).conversationsSectionLabel),
-          ...matchingConvs.map((c) => _ConvTile(conv: c, onTap: onConvTap, myId: myId)),
+          RiffSectionLabel(S.of(context).conversationsSectionLabel),
+          ...matchingConvs.map(
+            (c) => _ConvTile(conv: c, onTap: onConvTap, myId: myId),
+          ),
         ],
 
         // Users to start a new chat with
         if (newUsers.isNotEmpty) ...[
-          _SectionHeader(title: S.of(context).peopleSection),
+          RiffSectionLabel(S.of(context).peopleSection),
           ...newUsers.map((u) => _UserTile(user: u, onTap: onUserTap)),
         ],
       ],
@@ -426,30 +457,10 @@ class _SearchResults extends StatelessWidget {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
-      child: Text(
-        title.toUpperCase(),
-        style: TextStyles.font12semiBold.copyWith(
-          color: isDark ? ColorManager.normalGrey : ColorManager.darkGrey,
-          letterSpacing: 0.8,
-        ),
-      ),
-    );
-  }
-}
-
 /// Tile for a user who doesn't have an existing conversation — shows a "Message" button.
 class _UserTile extends StatefulWidget {
   final SearchUser user;
-  final ValueChanged<SearchUser> onTap;
+  final Future<void> Function(SearchUser) onTap;
   const _UserTile({required this.user, required this.onTap});
 
   @override
@@ -461,49 +472,24 @@ class _UserTileState extends State<_UserTile> {
 
   @override
   Widget build(BuildContext context) {
-    final img = widget.user.profileImageUrl;
-    final label = widget.user.username.isNotEmpty
-        ? widget.user.username[0].toUpperCase()
-        : '?';
-
-    return ListTile(
-      leading: CircleAvatar(
-        radius: 22.r,
-        backgroundColor: ColorManager.lightBlack,
-        backgroundImage: img != null ? NetworkImage(img) : null,
-        child: img == null
-            ? Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))
-            : null,
+    final user = widget.user;
+    final hasName = user.fullName.isNotEmpty;
+    return RiffPersonRow(
+      seed: user.id,
+      imageUrl: user.profileImageUrl,
+      name: hasName ? user.fullName : '@${user.username}',
+      subtitle: hasName ? '@${user.username}' : null,
+      trailing: RiffButton(
+        label: S.of(context).messageBtn,
+        kind: RiffButtonKind.quiet,
+        small: true,
+        loading: _loading,
+        onPressed: () async {
+          setState(() => _loading = true);
+          await widget.onTap(user);
+          if (mounted) setState(() => _loading = false);
+        },
       ),
-      title: Text('@${widget.user.username}', style: TextStyles.font15semiBold),
-      subtitle: widget.user.fullName.isNotEmpty
-          ? Text(widget.user.fullName,
-              style: TextStyles.font12regular.copyWith(color: ColorManager.normalGrey))
-          : null,
-      trailing: _loading
-          ? SizedBox(
-              width: 20.w,
-              height: 20.h,
-              child: CircularProgressIndicator(strokeWidth: 2.w),
-            )
-          : GestureDetector(
-              onTap: () async {
-                setState(() => _loading = true);
-                widget.onTap(widget.user);
-                if (mounted) setState(() => _loading = false);
-              },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 7.h),
-                decoration: BoxDecoration(
-                  color: ColorManager.accent,
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Text(
-                  S.of(context).messageBtn,
-                  style: TextStyles.font12semiBold.copyWith(color: ColorManager.black),
-                ),
-              ),
-            ),
     );
   }
 }
@@ -513,13 +499,11 @@ class _ConversationList extends StatelessWidget {
   final List<Conversation> conversations;
   final ValueChanged<Conversation> onTap;
   final void Function(Conversation)? onLongPress;
-  final String emptyLabel;
   final String myId;
 
   const _ConversationList({
     required this.conversations,
     required this.onTap,
-    required this.emptyLabel,
     required this.myId,
     this.onLongPress,
   });
@@ -527,25 +511,26 @@ class _ConversationList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (conversations.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32.w),
-          child: Text(emptyLabel,
-              textAlign: TextAlign.center,
-              style: TextStyles.font16Medium.copyWith(color: ColorManager.normalGrey)),
-        ),
+      return RiffEmptyState(
+        art: RiffArt.microphone,
+        title: S.of(context).chatsEmptyTitle,
+        body: S.of(context).chatsEmptyBody,
       );
     }
     return RefreshIndicator(
       onRefresh: () => context.read<ChatsListCubit>().refresh(),
-      child: ListView.separated(
+      color: RiffPalette.of(context).accentText,
+      backgroundColor: RiffPalette.of(context).raised,
+      child: ListView.builder(
+        padding: EdgeInsets.symmetric(vertical: 6.h),
         itemCount: conversations.length,
-        separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
         itemBuilder: (_, i) => _ConvTile(
           conv: conversations[i],
           onTap: onTap,
           myId: myId,
-          onLongPress: onLongPress != null ? () => onLongPress!(conversations[i]) : null,
+          onLongPress: onLongPress != null
+              ? () => onLongPress!(conversations[i])
+              : null,
         ),
       ),
     );
@@ -566,125 +551,164 @@ class _ConvTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final s = S.of(context);
+    final p = RiffPalette.of(context);
     final rawPreview = conv.latestMessage?.preview ?? '';
     final isMine = myId.isNotEmpty && conv.latestMessage?.sender?.id == myId;
-    final preview = rawPreview.isNotEmpty && isMine ? 'You: $rawPreview' : rawPreview;
+    final preview = rawPreview.isNotEmpty && isMine
+        ? s.chatPreviewYou(rawPreview)
+        : rawPreview;
     final time = conv.latestMessage?.createdAt ?? conv.lastMessageAt;
     final hasUnread = conv.unreadCount > 0;
 
-    return ListTile(
+    return InkWell(
       onTap: () => onTap(conv),
       onLongPress: onLongPress,
-      leading: _ConvAvatar(conv: conv),
-      title: Text(
-        conv.displayName,
-        style: TextStyles.font15semiBold.copyWith(
-            fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500),
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: preview.isNotEmpty
-          ? Text(
-              preview,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyles.font12regular.copyWith(
-                color: hasUnread
-                    ? (isDark ? ColorManager.white : ColorManager.black)
-                    : ColorManager.normalGrey,
-                fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
-              ),
-            )
-          : null,
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (time != null)
-            Text(
-              _shortTime(time),
-              style: TextStyles.font12regular.copyWith(
-                fontSize: 11,
-                color: hasUnread
-                    ? ColorManager.accent
-                    : (isDark ? ColorManager.normalGrey : ColorManager.darkGrey),
-              ),
-            ),
-          if (hasUnread) ...[
-            SizedBox(height: 4.h),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-              constraints: BoxConstraints(minWidth: 20.r),
-              decoration: BoxDecoration(
-                color: ColorManager.accent,
-                borderRadius: BorderRadius.circular(10.r),
-              ),
-              child: Text(
-                conv.unreadCount > 99 ? '99+' : '${conv.unreadCount}',
-                style: TextStyles.font12semiBold
-                    .copyWith(color: ColorManager.black, fontSize: 10),
-                textAlign: TextAlign.center,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 11.h),
+        child: Row(
+          children: [
+            _ConvAvatar(conv: conv),
+            SizedBox(width: 13.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          conv.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: RiffText.s15.copyWith(color: p.text),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      if (time != null)
+                        Text(
+                          _shortTime(context, time),
+                          style: RiffText.s12.copyWith(
+                            color: hasUnread ? p.accentText : p.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 2.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          preview,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: RiffText.s14.copyWith(
+                            color: hasUnread ? p.text : p.muted,
+                          ),
+                        ),
+                      ),
+                      if (hasUnread) ...[
+                        SizedBox(width: 10.w),
+                        _UnreadBadge(count: conv.unreadCount),
+                      ],
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
 
-  String _shortTime(DateTime dt) {
+  String _shortTime(BuildContext context, DateTime dt) {
     final now = DateTime.now();
-    if (now.difference(dt).inDays == 0) {
-      return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-    } else if (now.difference(dt).inDays < 7) {
-      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      return days[dt.weekday - 1];
-    } else {
-      return '${dt.day}/${dt.month}';
+    final daysAgo = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime.utc(dt.year, dt.month, dt.day)).inDays;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    if (daysAgo <= 0) {
+      return '${dt.hour.toString().padLeft(2, '0')}:'
+          '${dt.minute.toString().padLeft(2, '0')}';
     }
+    if (daysAgo == 1) return S.of(context).chatDayYesterday;
+    if (daysAgo < 7) return DateFormat.E(locale).format(dt);
+    return '${dt.day}/${dt.month}';
   }
+}
+
+class _UnreadBadge extends StatelessWidget {
+  final int count;
+  const _UnreadBadge({required this.count});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: BoxConstraints(minWidth: 20.r, minHeight: 20.r),
+    padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: RiffPalette.lime,
+      borderRadius: BorderRadius.circular(10.r),
+    ),
+    child: Text(
+      count > 99 ? '99+' : '$count',
+      style: RiffText.s12.copyWith(color: RiffPalette.ink),
+    ),
+  );
 }
 
 class _ConvAvatar extends StatelessWidget {
   final Conversation conv;
-  const _ConvAvatar({required this.conv});
+  final double size;
+  const _ConvAvatar({required this.conv, this.size = 54});
 
   @override
-  Widget build(BuildContext context) {
-    final url = conv.displayImageUrl;
-    final label =
-        conv.displayName.isNotEmpty ? conv.displayName[0].toUpperCase() : '?';
-    final isOnline = !conv.isGroup && (conv.otherUser?.isOnline ?? false);
+  Widget build(BuildContext context) => RiffAvatar(
+    seed: conv.otherUser?.id ?? conv.id,
+    imageUrl: conv.displayImageUrl,
+    size: size,
+    isGroup: conv.isGroup,
+    isOnline: !conv.isGroup && (conv.otherUser?.isOnline ?? false),
+  );
+}
 
-    return Stack(children: [
-      CircleAvatar(
-        radius: 26.r,
-        backgroundColor: ColorManager.lightBlack,
-        backgroundImage: url != null ? NetworkImage(url) : null,
-        child: url == null
-            ? Text(label,
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w700))
-            : null,
-      ),
-      if (isOnline)
-        Positioned(
-          right: 1,
-          bottom: 1,
-          child: Container(
-            width: 12.r,
-            height: 12.r,
+/// Row-shaped blocks while the list loads.
+class _LoadingRows extends StatelessWidget {
+  const _LoadingRows();
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: EdgeInsets.symmetric(vertical: 6.h),
+    itemCount: 7,
+    itemBuilder: (_, __) => Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 11.h),
+      child: Row(
+        children: [
+          Container(
+            width: 54.r,
+            height: 54.r,
             decoration: BoxDecoration(
-              color: Colors.green,
+              color: RiffPalette.of(context).raised,
               shape: BoxShape.circle,
-              border: Border.all(
-                  color: Theme.of(context).scaffoldBackgroundColor, width: 2),
             ),
           ),
-        ),
-    ]);
-  }
+          SizedBox(width: 13.w),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const RiffSkeleton(width: 140, height: 14),
+              SizedBox(height: 9.h),
+              const RiffSkeleton(width: 220, height: 12),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -692,37 +716,22 @@ class _RequestList extends StatelessWidget {
   final List<Conversation> requests;
   final ValueChanged<Conversation> onTap;
 
-  const _RequestList({
-    required this.requests,
-    required this.onTap,
-  });
+  const _RequestList({required this.requests, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     if (requests.isEmpty) {
-      return Center(
-        child: Text(S.of(context).noMessageRequests,
-            style: TextStyles.font16Medium.copyWith(color: ColorManager.normalGrey)),
+      return RiffEmptyState(
+        art: RiffArt.choir,
+        title: S.of(context).noMessageRequests,
+        body: S.of(context).requestsEmptyBody,
       );
     }
-    return ListView.separated(
+    return ListView.builder(
+      padding: EdgeInsets.symmetric(vertical: 6.h),
       itemCount: requests.length,
-      separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
-      itemBuilder: (_, i) {
-        final req = requests[i];
-        return ListTile(
-          onTap: () => onTap(req),
-          leading: _ConvAvatar(conv: req),
-          title: Text(req.displayName, style: TextStyles.font15semiBold),
-          subtitle: Text(
-            req.latestMessage?.preview ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyles.font12regular.copyWith(color: ColorManager.normalGrey),
-          ),
-          trailing: Icon(Icons.chevron_right_rounded, color: ColorManager.normalGrey),
-        );
-      },
+      itemBuilder: (_, i) =>
+          _ConvTile(conv: requests[i], onTap: onTap, myId: ''),
     );
   }
 }

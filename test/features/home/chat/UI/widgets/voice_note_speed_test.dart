@@ -132,7 +132,7 @@ void main() {
     await tester.tap(speedButton());
     await tester.pump();
 
-    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.tap(find.byKey(MessageBubble.playTapKey));
     await settlePlayer(tester);
     expect(rates, [1.5]);
 

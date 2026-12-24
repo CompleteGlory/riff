@@ -4658,6 +4658,303 @@ class S {
       args: [platform],
     );
   }
+
+  /// `Today`
+  String get chatDayToday {
+    return Intl.message('Today', name: 'chatDayToday', desc: '', args: []);
+  }
+
+  /// `Yesterday`
+  String get chatDayYesterday {
+    return Intl.message(
+      'Yesterday',
+      name: 'chatDayYesterday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start with a sound`
+  String get chatStartTitle {
+    return Intl.message(
+      'Start with a sound',
+      name: 'chatStartTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send {name} a message, a voice note or a track.`
+  String chatStartBody(String name) {
+    return Intl.message(
+      'Send $name a message, a voice note or a track.',
+      name: 'chatStartBody',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The band is here`
+  String get groupStartTitle {
+    return Intl.message(
+      'The band is here',
+      name: 'groupStartTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Say when, where, and who brings the cables.`
+  String get groupStartBody {
+    return Intl.message(
+      'Say when, where, and who brings the cables.',
+      name: 'groupStartBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No conversations yet`
+  String get chatsEmptyTitle {
+    return Intl.message(
+      'No conversations yet',
+      name: 'chatsEmptyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search for someone to start chatting.`
+  String get chatsEmptyBody {
+    return Intl.message(
+      'Search for someone to start chatting.',
+      name: 'chatsEmptyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Messages from people you don't follow land here first.`
+  String get requestsEmptyBody {
+    return Intl.message(
+      'Messages from people you don\'t follow land here first.',
+      name: 'requestsEmptyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try a different name.`
+  String get searchTryAnotherName {
+    return Intl.message(
+      'Try a different name.',
+      name: 'searchTryAnotherName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check your connection and try again.`
+  String get checkConnectionTryAgain {
+    return Intl.message(
+      'Check your connection and try again.',
+      name: 'checkConnectionTryAgain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Riff needs microphone access to record a voice note.`
+  String get microphoneNeeded {
+    return Intl.message(
+      'Riff needs microphone access to record a voice note.',
+      name: 'microphoneNeeded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This photo won't load`
+  String get photoWontLoad {
+    return Intl.message(
+      'This photo won\'t load',
+      name: 'photoWontLoad',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not sent. Tap to retry`
+  String get messageNotSentTapRetry {
+    return Intl.message(
+      'Not sent. Tap to retry',
+      name: 'messageNotSentTapRetry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You: {text}`
+  String chatPreviewYou(String text) {
+    return Intl.message(
+      'You: $text',
+      name: 'chatPreviewYou',
+      desc: '',
+      args: [text],
+    );
+  }
+
+  /// `{count, plural, =1{1 member} other{{count} members}}`
+  String groupMemberCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 member',
+      other: '$count members',
+      name: 'groupMemberCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Edit group`
+  String get editGroupTitle {
+    return Intl.message(
+      'Edit group',
+      name: 'editGroupTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not update the photo.`
+  String get groupPhotoFailed {
+    return Intl.message(
+      'Could not update the photo.',
+      name: 'groupPhotoFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not create the group.`
+  String get groupCreateFailed {
+    return Intl.message(
+      'Could not create the group.',
+      name: 'groupCreateFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Voice note`
+  String get voiceNoteLabel {
+    return Intl.message(
+      'Voice note',
+      name: 'voiceNoteLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play`
+  String get voicePlay {
+    return Intl.message('Play', name: 'voicePlay', desc: '', args: []);
+  }
+
+  /// `Pause`
+  String get voicePause {
+    return Intl.message('Pause', name: 'voicePause', desc: '', args: []);
+  }
+
+  /// `Playback speed`
+  String get voiceSpeed {
+    return Intl.message(
+      'Playback speed',
+      name: 'voiceSpeed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Record a voice note`
+  String get recordVoiceNote {
+    return Intl.message(
+      'Record a voice note',
+      name: 'recordVoiceNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resume recording`
+  String get resumeRecording {
+    return Intl.message(
+      'Resume recording',
+      name: 'resumeRecording',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pause recording`
+  String get pauseRecording {
+    return Intl.message(
+      'Pause recording',
+      name: 'pauseRecording',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Discard recording`
+  String get discardRecording {
+    return Intl.message(
+      'Discard recording',
+      name: 'discardRecording',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send`
+  String get sendMessage {
+    return Intl.message('Send', name: 'sendMessage', desc: '', args: []);
+  }
+
+  /// `More options`
+  String get moreOptions {
+    return Intl.message(
+      'More options',
+      name: 'moreOptions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sent`
+  String get statusSent {
+    return Intl.message('Sent', name: 'statusSent', desc: '', args: []);
+  }
+
+  /// `Delivered`
+  String get statusDelivered {
+    return Intl.message(
+      'Delivered',
+      name: 'statusDelivered',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Read`
+  String get statusRead {
+    return Intl.message('Read', name: 'statusRead', desc: '', args: []);
+  }
+
+  /// `File`
+  String get fileLabel {
+    return Intl.message('File', name: 'fileLabel', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

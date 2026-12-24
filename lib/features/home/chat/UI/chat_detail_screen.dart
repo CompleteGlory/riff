@@ -6,8 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
+import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/features/home/chat/data/models/chat_models.dart';
 import 'package:riff/features/home/chat/logic/cubit/chat_cubit.dart';
 import 'package:riff/features/home/chat/UI/widgets/message_bubble.dart';
@@ -16,8 +15,9 @@ import 'package:riff/features/home/chat/logic/cubit/chats_list_cubit.dart';
 import 'package:riff/features/home/chat/logic/voice_note_playback.dart';
 import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
 import 'package:riff/features/home/chat/UI/group_details_screen.dart';
-import 'package:riff/core/widgets/app_error_widget.dart';
 import 'package:riff/core/widgets/offline_banner.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/generated/l10n.dart';
 
 class ChatDetailScreen extends StatefulWidget {
@@ -35,7 +35,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   /// Rough height of one bubble, used to aim the jump-to-quoted-message
   /// scroll. Bubbles vary, so this lands the message on screen rather than at
   /// an exact offset — good enough for "show me what this answers".
-  static const _estimatedBubbleExtent = 72.0;
+  static const _estimatedBubbleExtent = 60.0;
 
   /// The message briefly tinted after jumping to it from a reply's quote.
   String? _highlightedMessageId;
@@ -54,7 +54,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   /// wrong (left) side until the next rebuild.
   Future<void> _init() async {
     final id =
-        await SharedPrefHelper.getString(SharedPrefKeys.userId) as String? ?? '';
+        await SharedPrefHelper.getString(SharedPrefKeys.userId) as String? ??
+        '';
     if (!mounted) return;
     setState(() => _myId = id);
     context.read<ChatCubit>().open(widget.conversation);
@@ -73,8 +74,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
-        _scrollCtrl.animateTo(0,
-            duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
+        _scrollCtrl.animateTo(
+          0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
@@ -90,23 +94,42 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     super.dispose();
   }
 
+  void _openGroupInfo() => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => GroupDetailsScreen(conversation: widget.conversation),
+    ),
+  );
+
+  /// A sender's messages count as one run until someone else speaks or five
+  /// minutes pass. [newer] and [older] are neighbours in the list.
+  static bool _isSameRun(ChatMessage older, ChatMessage newer) =>
+      older.sender?.id == newer.sender?.id &&
+      newer.createdAt.difference(older.createdAt).inMinutes < 5;
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
   @override
   Widget build(BuildContext context) {
     final conv = widget.conversation;
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: GestureDetector(
-          onTap: conv.otherUser != null
-              ? () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          UserProfileScreen(userId: conv.otherUser!.id),
-                    ),
-                  )
-              : null,
+      backgroundColor: RiffPalette.of(context).background,
+      appBar: RiffAppBar(
+        height: 60,
+        titleWidget: InkWell(
+          onTap: conv.isGroup
+              ? _openGroupInfo
+              : conv.otherUser == null
+              ? null
+              : () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        UserProfileScreen(userId: conv.otherUser!.id),
+                  ),
+                ),
           child: BlocBuilder<ChatCubit, ChatState>(
             buildWhen: (prev, cur) {
               if (prev is ChatLoaded && cur is ChatLoaded) {
@@ -115,53 +138,51 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               }
               return cur is ChatLoaded && prev is! ChatLoaded;
             },
-            builder: (_, s) {
-              final liveConv = (s is ChatLoaded) ? s.conversation : conv;
-              return Row(children: [
-                _HeaderAvatar(conv: liveConv),
-                SizedBox(width: 10.w),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(liveConv.displayName,
-                          style: TextStyles.font15semiBold,
-                          overflow: TextOverflow.ellipsis),
-                      _PresenceSubtitle(conv: liveConv),
-                    ],
-                  ),
-                ),
-              ]);
-            },
+            builder: (_, s) =>
+                _Header(conv: s is ChatLoaded ? s.conversation : conv),
           ),
         ),
         actions: [
           if (conv.isGroup)
             IconButton(
-              icon: const Icon(Icons.info_outline_rounded),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => GroupDetailsScreen(conversation: conv),
-                ),
-              ),
+              tooltip: S.of(context).groupDetailsTitle,
+              icon: const RiffIcon(RiffIcons.info),
+              onPressed: _openGroupInfo,
             ),
           PopupMenuButton<String>(
+            tooltip: S.of(context).moreOptions,
+            icon: RiffIcon(
+              RiffIcons.more,
+              color: RiffPalette.of(context).muted,
+            ),
+            color: RiffPalette.of(context).raised,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16.r),
+            ),
             onSelected: (value) {
               if (value == 'delete') _showDeleteConvConfirm(context);
             },
-            itemBuilder: (menuCtx) => [
-              PopupMenuItem<String>(
-                value: 'delete',
-                child: Row(children: [
-                  const Icon(Icons.delete_outline_rounded, color: Colors.red, size: 20),
-                  const SizedBox(width: 10),
-                  Text(S.of(menuCtx).deleteForEveryoneBtn,
-                      style: const TextStyle(color: Colors.red)),
-                ]),
-              ),
-            ],
+            itemBuilder: (menuCtx) {
+              final color = RiffPalette.of(menuCtx).error;
+              return [
+                PopupMenuItem<String>(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      RiffIcon(RiffIcons.trash, size: 23.r, color: color),
+                      SizedBox(width: 14.w),
+                      Flexible(
+                        child: Text(
+                          S.of(menuCtx).deleteForEveryoneBtn,
+                          style: RiffText.s15.copyWith(color: color),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ];
+            },
           ),
         ],
       ),
@@ -178,10 +199,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         },
         listener: (ctx, state) {
           if (state is ChatDeleted) {
-            ctx.read<ChatsListCubit>().removeConversation(widget.conversation.id);
+            ctx.read<ChatsListCubit>().removeConversation(
+              widget.conversation.id,
+            );
             Navigator.pop(ctx);
-            ScaffoldMessenger.of(ctx).showSnackBar(
-              SnackBar(content: Text(S.of(ctx).conversationDeleted)),
+            showRiffSnack(
+              ctx,
+              S.of(ctx).conversationDeleted,
+              icon: RiffIcons.check,
             );
             return;
           }
@@ -189,113 +214,170 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         },
         builder: (ctx, state) {
           if (state is ChatLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return const _LoadingThread();
           }
           if (state is ChatError) {
-            return AppErrorWidget(message: state.message);
+            return RiffEmptyState(
+              art: RiffArt.techno,
+              title: S.of(ctx).somethingWentWrong,
+              body: S.of(ctx).checkConnectionTryAgain,
+              actionLabel: S.of(ctx).retryBtn,
+              onAction: () => ctx.read<ChatCubit>().open(widget.conversation),
+            );
           }
           if (state is ChatLoaded) {
             final isRequest = state.conversation.isRequest;
             // Extra slot at the end (top in reverse) for the request info tile
             final requestInfoCount = isRequest ? 1 : 0;
-            return Column(children: [
-              // Say so when this history came off disk rather than the server.
-              if (state.isFromCache) const OfflineCachedNotice(),
-              Expanded(
-                child: ListView.builder(
-                  controller: _scrollCtrl,
-                  reverse: true, // index 0 at bottom → newest visible without scrolling
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-                  itemCount: state.messages.length + requestInfoCount,
-                  itemBuilder: (_, i) {
-                    // Request info tile at the top (last index in reverse list)
-                    if (isRequest && i == state.messages.length) {
-                      return _RequestInfoTile(conv: state.conversation);
-                    }
-                    final msg = state.messages[i];
-                    // An optimistic bubble normally carries the signed-in user
-                    // as its sender, so the usual check works. The fallback is
-                    // for the case where the stored user id was unavailable
-                    // when the bubble was built: only our own sends have a
-                    // client id, and only an unattributed one has no sender.
-                    final isMe = msg.sender?.id == _myId ||
-                        (msg.clientId != null && msg.sender == null);
-                    // Show checkmarks on all own messages (WhatsApp-style)
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: EdgeInsets.only(bottom: 6.h),
-                      decoration: BoxDecoration(
-                        // Tints the message a reply's quote just jumped to, so
-                        // it's findable among bubbles that otherwise look alike.
-                        color: _highlightedMessageId == msg.id
-                            ? ColorManager.accent.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      child: MessageBubble(
-                        message: msg,
-                        isMe: isMe,
-                        showSender: conv.isGroup,
-                        showStatus: isMe,
-                        myId: _myId,
-                        onReactionTap: msg.isDeleted
-                            ? null
-                            : (emoji) => ctx
-                                .read<ChatCubit>()
-                                .toggleReaction(msg.id, emoji),
-                        onRetry: msg.hasFailed
-                            ? () => ctx
-                                .read<ChatCubit>()
-                                .retryMessage(msg.clientId!)
-                            : null,
-                        // Nothing to offer while a send is still in flight, or
-                        // once the message is gone: reacting to — or deleting
-                        // "for everyone" — a message the server has never
-                        // heard of means nothing.
-                        onQuoteTap: _jumpToMessage,
-                        // A message still in flight has no server id to quote,
-                        // and a deleted one has nothing left to answer.
-                        onSwipeReply: msg.isPending ||
-                                msg.hasFailed ||
-                                msg.isDeleted
-                            ? null
-                            : () => ctx.read<ChatCubit>().startReplying(msg),
-                        onLongPress: msg.isPending || msg.isDeleted
-                            ? null
-                            : () => msg.hasFailed
-                                ? _showFailedOptions(ctx, msg.clientId!)
-                                : _showMessageOptions(ctx, msg, isMe: isMe),
-                      ),
-                    );
-                  },
+            return Column(
+              children: [
+                // Say so when this history came off disk rather than the server.
+                if (state.isFromCache) const OfflineCachedNotice(),
+                Expanded(
+                  child: state.messages.isEmpty && !isRequest
+                      ? RiffEmptyState(
+                          art: conv.isGroup ? RiffArt.jazz : RiffArt.saxophone,
+                          title: conv.isGroup
+                              ? S.of(ctx).groupStartTitle
+                              : S.of(ctx).chatStartTitle,
+                          body: conv.isGroup
+                              ? S.of(ctx).groupStartBody
+                              : S.of(ctx).chatStartBody(conv.displayName),
+                        )
+                      : ListView.builder(
+                          controller: _scrollCtrl,
+                          reverse:
+                              true, // index 0 at bottom → newest visible without scrolling
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                          itemCount: state.messages.length + requestInfoCount,
+                          itemBuilder: (_, i) {
+                            // Request info tile at the top (last index in reverse list)
+                            if (isRequest && i == state.messages.length) {
+                              return _RequestInfoTile(conv: state.conversation);
+                            }
+                            final msg = state.messages[i];
+                            // An optimistic bubble normally carries the signed-in user
+                            // as its sender, so the usual check works. The fallback is
+                            // for the case where the stored user id was unavailable
+                            // when the bubble was built: only our own sends have a
+                            // client id, and only an unattributed one has no sender.
+                            final isMe =
+                                msg.sender?.id == _myId ||
+                                (msg.clientId != null && msg.sender == null);
+                            // Newest first, so the older neighbour is the next one.
+                            final older = i + 1 < state.messages.length
+                                ? state.messages[i + 1]
+                                : null;
+                            final newer = i > 0 ? state.messages[i - 1] : null;
+                            final startsDay =
+                                older == null ||
+                                !_isSameDay(older.createdAt, msg.createdAt);
+                            final startsRun =
+                                startsDay || !_isSameRun(older, msg);
+                            final endsRun =
+                                newer == null ||
+                                !_isSameDay(newer.createdAt, msg.createdAt) ||
+                                !_isSameRun(msg, newer);
+                            final row = AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              padding: EdgeInsets.fromLTRB(
+                                16.w,
+                                3.h,
+                                16.w,
+                                endsRun ? 8.h : 3.h,
+                              ),
+                              decoration: BoxDecoration(
+                                // Tints the message a reply's quote just jumped to, so
+                                // it's findable among bubbles that otherwise look alike.
+                                color: _highlightedMessageId == msg.id
+                                    ? RiffPalette.lime.withValues(alpha: 0.14)
+                                    : RiffPalette.lime.withValues(alpha: 0),
+                              ),
+                              child: MessageBubble(
+                                message: msg,
+                                isMe: isMe,
+                                showSender: conv.isGroup,
+                                startsRun: startsRun,
+                                endsRun: endsRun,
+                                showStatus: isMe,
+                                myId: _myId,
+                                onReactionTap: msg.isDeleted
+                                    ? null
+                                    : (emoji) => ctx
+                                          .read<ChatCubit>()
+                                          .toggleReaction(msg.id, emoji),
+                                onRetry: msg.hasFailed
+                                    ? () => ctx.read<ChatCubit>().retryMessage(
+                                        msg.clientId!,
+                                      )
+                                    : null,
+                                // Nothing to offer while a send is still in flight, or
+                                // once the message is gone: reacting to — or deleting
+                                // "for everyone" — a message the server has never
+                                // heard of means nothing.
+                                onQuoteTap: _jumpToMessage,
+                                // A message still in flight has no server id to quote,
+                                // and a deleted one has nothing left to answer.
+                                onSwipeReply:
+                                    msg.isPending ||
+                                        msg.hasFailed ||
+                                        msg.isDeleted
+                                    ? null
+                                    : () => ctx.read<ChatCubit>().startReplying(
+                                        msg,
+                                      ),
+                                onLongPress: msg.isPending || msg.isDeleted
+                                    ? null
+                                    : () => msg.hasFailed
+                                          ? _showFailedOptions(
+                                              ctx,
+                                              msg.clientId!,
+                                            )
+                                          : _showMessageOptions(
+                                              ctx,
+                                              msg,
+                                              isMe: isMe,
+                                            ),
+                              ),
+                            );
+                            if (!startsDay) return row;
+                            return Column(
+                              children: [
+                                _DayLabel(day: msg.createdAt),
+                                row,
+                              ],
+                            );
+                          },
+                        ),
                 ),
-              ),
-              // Typing indicator (only for accepted chats)
-              if (!isRequest)
-                BlocBuilder<ChatCubit, ChatState>(
-                  builder: (_, s) {
-                    if (s is! ChatLoaded) return const SizedBox.shrink();
-                    final anyTyping = s.typingUsers.entries
-                        .any((e) => e.value && e.key != _myId);
-                    if (!anyTyping) return const SizedBox.shrink();
-                    return Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 4.h),
-                      child: Align(
+                // Typing indicator (only for accepted chats)
+                if (!isRequest)
+                  BlocBuilder<ChatCubit, ChatState>(
+                    builder: (_, s) {
+                      if (s is! ChatLoaded) return const SizedBox.shrink();
+                      final anyTyping = s.typingUsers.entries.any(
+                        (e) => e.value && e.key != _myId,
+                      );
+                      if (!anyTyping) return const SizedBox.shrink();
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
+                        child: Align(
                           alignment: Alignment.centerLeft,
-                          child: _TypingDots()),
-                    );
-                  },
-                ),
-              // Accept/Decline banner for requests; normal input for accepted chats
-              if (isRequest)
-                _RequestActionBar(
-                  onAccept: () => _handleAccept(ctx),
-                  onDecline: () => _handleDecline(ctx),
-                )
-              else
-                ChatInputBar(cubit: ctx.read<ChatCubit>()),
-            ]);
+                          child: _TypingDots(),
+                        ),
+                      );
+                    },
+                  ),
+                // Accept/Decline banner for requests; normal input for accepted chats
+                if (isRequest)
+                  _RequestActionBar(
+                    onAccept: () => _handleAccept(ctx),
+                    onDecline: () => _handleDecline(ctx),
+                  )
+                else
+                  ChatInputBar(cubit: ctx.read<ChatCubit>()),
+              ],
+            );
           }
           return const SizedBox();
         },
@@ -320,64 +402,52 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     Navigator.pop(ctx);
   }
 
-  void _showDeleteConvConfirm(BuildContext ctx) {
+  Future<void> _showDeleteConvConfirm(BuildContext ctx) async {
     final s = S.of(ctx);
-    showDialog(
-      context: ctx,
-      builder: (_) => AlertDialog(
-        title: Text(s.deleteConversationTitle),
-        content: Text(s.deleteConversationContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(s.cancelBtn),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ctx.read<ChatCubit>().deleteConversation();
-            },
-            child: Text(s.deleteBtn, style: const TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
+    final cubit = ctx.read<ChatCubit>();
+    final confirmed = await showRiffConfirm(
+      ctx,
+      title: s.deleteConversationTitle,
+      body: s.deleteConversationContent,
+      cancelLabel: s.cancelBtn,
+      confirmLabel: s.deleteBtn,
     );
+    if (confirmed) cubit.deleteConversation();
   }
 
   /// Options for a message that never reached the server: send it again, or
   /// throw it away. Leaving the user with only "delete" would mean retyping.
   void _showFailedOptions(BuildContext ctx, String clientId) {
     final s = S.of(ctx);
-    showModalBottomSheet(
-      context: ctx,
-      builder: (_) => SafeArea(
-        child: Wrap(children: [
-          ListTile(
-            dense: true,
-            title: Text(s.messageFailedSheetTitle,
-                style: TextStyles.font12regular
-                    .copyWith(color: ColorManager.normalGrey)),
+    final cubit = ctx.read<ChatCubit>();
+    showRiffSheet<void>(
+      ctx,
+      children: (sheet) => [
+        Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 8.h),
+          child: Text(
+            s.messageFailedSheetTitle,
+            style: RiffText.s18.copyWith(color: RiffPalette.of(sheet).text),
           ),
-          ListTile(
-            leading: const Icon(Icons.refresh_rounded),
-            title: Text(s.messageRetrySend),
-            onTap: () {
-              Navigator.pop(ctx);
-              ctx.read<ChatCubit>().retryMessage(clientId);
-            },
-          ),
-          ListTile(
-            leading:
-                const Icon(Icons.delete_outline_rounded, color: ColorManager.red),
-            title: Text(s.messageDiscard,
-                style: const TextStyle(color: ColorManager.red)),
-            onTap: () {
-              Navigator.pop(ctx);
-              ctx.read<ChatCubit>().discardMessage(clientId);
-            },
-          ),
-        ]),
-      ),
+        ),
+        RiffSheetOption(
+          icon: RiffIcons.retry,
+          label: s.messageRetrySend,
+          onTap: () {
+            Navigator.pop(sheet);
+            cubit.retryMessage(clientId);
+          },
+        ),
+        RiffSheetOption(
+          icon: RiffIcons.trash,
+          label: s.messageDiscard,
+          destructive: true,
+          onTap: () {
+            Navigator.pop(sheet);
+            cubit.discardMessage(clientId);
+          },
+        ),
+      ],
     );
   }
 
@@ -397,8 +467,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     // The list is reverse:true, so index 0 sits at the bottom and the offset
     // grows going back in time. Bubbles vary in height, so this is an estimate
     // that lands the message on screen rather than an exact position.
-    final target = (index * _estimatedBubbleExtent)
-        .clamp(0.0, _scrollCtrl.position.maxScrollExtent);
+    final target = (index * _estimatedBubbleExtent).clamp(
+      0.0,
+      _scrollCtrl.position.maxScrollExtent,
+    );
     _scrollCtrl.animateTo(
       target,
       duration: const Duration(milliseconds: 300),
@@ -438,69 +510,60 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     final cubit = ctx.read<ChatCubit>();
     final myEmoji = _myReactionEmoji(msg);
 
-    showModalBottomSheet(
-      context: ctx,
-      builder: (_) => SafeArea(
-        child: Wrap(children: [
-          ListTile(
-            dense: true,
-            title: Text(s.reactToMessageTitle,
-                style: TextStyles.font12regular
-                    .copyWith(color: ColorManager.normalGrey)),
-          ),
-          _ReactionPickerRow(
-            selected: myEmoji,
-            onPick: (emoji) {
-              Navigator.pop(ctx);
-              cubit.toggleReaction(msg.id, emoji);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.reply_rounded),
-            title: Text(s.replyMessageOption),
+    showRiffSheet<void>(
+      ctx,
+      children: (sheet) => [
+        _ReactionPickerRow(
+          selected: myEmoji,
+          onPick: (emoji) {
+            Navigator.pop(sheet);
+            cubit.toggleReaction(msg.id, emoji);
+          },
+        ),
+        RiffSheetOption(
+          icon: RiffIcons.reply,
+          label: s.replyMessageOption,
+          onTap: () {
+            Navigator.pop(sheet);
+            cubit.startReplying(msg);
+          },
+        ),
+        if (myEmoji != null)
+          RiffSheetOption(
+            icon: RiffIcons.close,
+            label: s.removeReactionOption,
             onTap: () {
-              Navigator.pop(ctx);
-              cubit.startReplying(msg);
+              Navigator.pop(sheet);
+              // Toggling the emoji they already picked is how the server
+              // clears it, so there's no separate "remove" call to make.
+              cubit.toggleReaction(msg.id, myEmoji);
             },
           ),
-          if (myEmoji != null)
-            ListTile(
-              leading: const Icon(Icons.remove_circle_outline_rounded),
-              title: Text(s.removeReactionOption),
-              onTap: () {
-                Navigator.pop(ctx);
-                // Toggling the emoji they already picked is how the server
-                // clears it, so there's no separate "remove" call to make.
-                cubit.toggleReaction(msg.id, myEmoji);
-              },
-            ),
-          if (isMe && msg.canBeEdited)
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: Text(s.editMessageOption),
-              onTap: () {
-                Navigator.pop(ctx);
-                cubit.startEditing(msg);
-              },
-            ),
-          if (isMe)
-            ListTile(
-              leading: const Icon(Icons.delete_outline_rounded,
-                  color: ColorManager.red),
-              title: Text(s.deleteMessageOption,
-                  style: const TextStyle(color: ColorManager.red)),
-              onTap: () {
-                Navigator.pop(ctx);
-                cubit.deleteMessage(msg.id);
-              },
-            ),
-          ListTile(
-            leading: const Icon(Icons.close_rounded),
-            title: Text(s.cancelBtn),
-            onTap: () => Navigator.pop(ctx),
+        if (isMe && msg.canBeEdited)
+          RiffSheetOption(
+            icon: RiffIcons.edit,
+            label: s.editMessageOption,
+            onTap: () {
+              Navigator.pop(sheet);
+              cubit.startEditing(msg);
+            },
           ),
-        ]),
-      ),
+        if (isMe)
+          RiffSheetOption(
+            icon: RiffIcons.trash,
+            label: s.deleteMessageOption,
+            destructive: true,
+            onTap: () {
+              Navigator.pop(sheet);
+              cubit.deleteMessage(msg.id);
+            },
+          ),
+        RiffSheetOption(
+          icon: RiffIcons.close,
+          label: s.cancelBtn,
+          onTap: () => Navigator.pop(sheet),
+        ),
+      ],
     );
   }
 }
@@ -522,22 +585,32 @@ class _ReactionPickerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+      padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 12.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           for (final emoji in emojis)
-            GestureDetector(
-              onTap: () => onPick(emoji),
-              child: Container(
-                padding: EdgeInsets.all(8.r),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: emoji == selected
-                      ? ColorManager.accent.withValues(alpha: 0.25)
-                      : Colors.transparent,
+            Semantics(
+              button: true,
+              selected: emoji == selected,
+              child: GestureDetector(
+                onTap: () => onPick(emoji),
+                child: Container(
+                  width: 48.r,
+                  height: 48.r,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: emoji == selected
+                        ? RiffPalette.lime
+                        : RiffPalette.of(context).raised,
+                  ),
+                  child: Text(
+                    emoji,
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(fontSize: 24.r),
+                  ),
                 ),
-                child: Text(emoji, style: TextStyle(fontSize: 22.sp)),
               ),
             ),
         ],
@@ -568,57 +641,135 @@ class _PresenceSubtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (conv.isGroup) return const SizedBox.shrink();
+    final p = RiffPalette.of(context);
+    if (conv.isGroup) {
+      return _line(
+        conv.participants
+            .map((m) => m.username ?? m.fullName ?? '')
+            .where((name) => name.isNotEmpty)
+            .join(', '),
+        p.muted,
+      );
+    }
     final other = conv.otherUser;
     if (other == null) return const SizedBox.shrink();
-    final text = other.isOnline ? S.of(context).presenceOnline : _fmt(context, other.lastSeen);
+    final text = other.isOnline
+        ? S.of(context).presenceOnline
+        : _fmt(context, other.lastSeen);
     if (text.isEmpty) return const SizedBox.shrink();
-    final color = other.isOnline ? Colors.green : ColorManager.normalGrey;
-    return Text(text,
-        style: TextStyles.font12regular.copyWith(color: color, fontSize: 11));
+    return _line(text, other.isOnline ? p.accentText : p.muted);
   }
+
+  Widget _line(String text, Color color) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: RiffText.s12.copyWith(color: color),
+  );
 }
 
-// ─── Header avatar with green online dot ─────────────────────────────────────
+// ─── Header ───────────────────────────────────────────────────────────────────
 
-class _HeaderAvatar extends StatelessWidget {
+class _Header extends StatelessWidget {
   final Conversation conv;
-  const _HeaderAvatar({required this.conv});
+  const _Header({required this.conv});
 
   @override
   Widget build(BuildContext context) {
-    final url = conv.displayImageUrl;
-    final label =
-        conv.displayName.isNotEmpty ? conv.displayName[0].toUpperCase() : '?';
-    final isOnline = !conv.isGroup && (conv.otherUser?.isOnline ?? false);
-
-    return Stack(children: [
-      CircleAvatar(
-        radius: 18.r,
-        backgroundColor: ColorManager.lightBlack,
-        backgroundImage: url != null ? NetworkImage(url) : null,
-        child: url == null
-            ? Text(label,
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w600))
-            : null,
-      ),
-      if (isOnline)
-        Positioned(
-          right: 0,
-          bottom: 0,
-          child: Container(
-            width: 10.r,
-            height: 10.r,
-            decoration: BoxDecoration(
-              color: Colors.green,
-              shape: BoxShape.circle,
-              border: Border.all(
-                  color: Theme.of(context).scaffoldBackgroundColor, width: 1.5),
-            ),
+    return Row(
+      children: [
+        RiffAvatar(
+          seed: conv.otherUser?.id ?? conv.id,
+          imageUrl: conv.displayImageUrl,
+          isGroup: conv.isGroup,
+          isOnline: !conv.isGroup && (conv.otherUser?.isOnline ?? false),
+        ),
+        SizedBox(width: 12.w),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                conv.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: RiffText.s15.copyWith(
+                  color: RiffPalette.of(context).text,
+                ),
+              ),
+              _PresenceSubtitle(conv: conv),
+            ],
           ),
         ),
-    ]);
+      ],
+    );
+  }
+}
+
+/// "Today", "Yesterday" or a date, above the first message of that day.
+class _DayLabel extends StatelessWidget {
+  final DateTime day;
+  const _DayLabel({required this.day});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    // Counted in calendar days: 23:59 is "yesterday" two minutes later. UTC so
+    // that a day with a clock change in it is still one day.
+    final daysAgo = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
+    final label = switch (daysAgo) {
+      0 => S.of(context).chatDayToday,
+      1 => S.of(context).chatDayYesterday,
+      _ => MaterialLocalizations.of(context).formatMediumDate(day),
+    };
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 10.h),
+      child: Text(
+        label,
+        style: RiffText.s12.copyWith(color: RiffPalette.of(context).muted),
+      ),
+    );
+  }
+}
+
+/// Bubble-shaped blocks while the history loads.
+class _LoadingThread extends StatelessWidget {
+  const _LoadingThread();
+
+  static const _rows = [
+    (false, 190.0),
+    (false, 130.0),
+    (true, 220.0),
+    (false, 160.0),
+    (true, 120.0),
+    (true, 200.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
+      child: ListView(
+        reverse: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.all(16.w),
+        children: [
+          for (final (isMe, width) in _rows.reversed)
+            Padding(
+              padding: EdgeInsets.only(top: 14.h),
+              child: Align(
+                alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                child: RiffSkeleton(width: width, height: 42, radius: 21),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -637,8 +788,9 @@ class _TypingDotsState extends State<_TypingDots>
   void initState() {
     super.initState();
     _ctrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1200))
-      ..repeat();
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
   }
 
   @override
@@ -649,19 +801,21 @@ class _TypingDotsState extends State<_TypingDots>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+      padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 16.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF0F0F0),
-        borderRadius: BorderRadius.circular(18.r),
+        color: RiffPalette.of(context).surface,
+        borderRadius: BorderRadius.circular(20.r),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        for (int i = 0; i < 3; i++) ...[
-          _Dot(ctrl: _ctrl, delay: i * 0.3),
-          if (i < 2) SizedBox(width: 4.w),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (int i = 0; i < 3; i++) ...[
+            _Dot(ctrl: _ctrl, delay: i * 0.3),
+            if (i < 2) SizedBox(width: 4.w),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
@@ -681,10 +835,12 @@ class _Dot extends StatelessWidget {
         return Transform.scale(
           scale: scale,
           child: Container(
-            width: 7.r,
-            height: 7.r,
-            decoration: const BoxDecoration(
-                color: ColorManager.normalGrey, shape: BoxShape.circle),
+            width: 8.r,
+            height: 8.r,
+            decoration: BoxDecoration(
+              color: RiffPalette.of(context).text,
+              shape: BoxShape.circle,
+            ),
           ),
         );
       },
@@ -700,51 +856,32 @@ class _RequestInfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final name = conv.displayName;
-    final url = conv.displayImageUrl;
-    final label = name.isNotEmpty ? name[0].toUpperCase() : '?';
-
+    final p = RiffPalette.of(context);
+    final username = conv.otherUser?.username;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 24.h, horizontal: 16.w),
+      padding: EdgeInsets.fromLTRB(34.w, 24.h, 34.w, 20.h),
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 36.r,
-            backgroundColor: ColorManager.lightBlack,
-            backgroundImage: url != null ? NetworkImage(url) : null,
-            child: url == null
-                ? Text(label,
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 22.sp))
-                : null,
-          ),
-          SizedBox(height: 12.h),
-          Text(
-            name,
-            style: TextStyles.font15semiBold,
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: 6.h),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF0F0F0),
-              borderRadius: BorderRadius.circular(8.r),
-            ),
-            child: Text(
-              S.of(context).requestInfoMessage(name),
-              textAlign: TextAlign.center,
-              style: TextStyles.font12regular.copyWith(
-                color: ColorManager.normalGrey,
-                height: 1.5,
-              ),
-            ),
+          RiffAvatar(
+            seed: conv.otherUser?.id ?? conv.id,
+            imageUrl: conv.displayImageUrl,
+            isGroup: conv.isGroup,
+            size: 96,
           ),
           SizedBox(height: 16.h),
-          const Divider(),
+          Text(
+            conv.displayName,
+            textAlign: TextAlign.center,
+            style: RiffText.s24.copyWith(color: p.text),
+          ),
+          if (username != null && username != conv.displayName)
+            Text('@$username', style: RiffText.s14.copyWith(color: p.muted)),
+          SizedBox(height: 16.h),
+          Text(
+            S.of(context).requestInfoMessage(conv.displayName),
+            textAlign: TextAlign.center,
+            style: RiffText.s15.copyWith(color: p.muted),
+          ),
         ],
       ),
     );
@@ -763,76 +900,49 @@ class _RequestActionBar extends StatefulWidget {
 }
 
 class _RequestActionBarState extends State<_RequestActionBar> {
-  bool _loading = false;
+  /// Which answer is on its way: true for accept, false for decline.
+  bool? _answering;
+
+  void _answer({required bool accept}) {
+    setState(() => _answering = accept);
+    accept ? widget.onAccept() : widget.onDecline();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1C1C) : Colors.white,
-          border: Border(
-            top: BorderSide(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.08),
-            ),
+    final s = S.of(context);
+    final p = RiffPalette.of(context);
+    final isIdle = _answering == null;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.background,
+        border: Border(top: BorderSide(color: p.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 10.h),
+          child: Row(
+            children: [
+              Expanded(
+                child: RiffButton(
+                  label: s.declineBtn,
+                  kind: RiffButtonKind.quiet,
+                  loading: _answering == false,
+                  onPressed: isIdle ? () => _answer(accept: false) : null,
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: RiffButton(
+                  label: s.acceptBtn,
+                  loading: _answering ?? false,
+                  onPressed: isIdle ? () => _answer(accept: true) : null,
+                ),
+              ),
+            ],
           ),
         ),
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : Row(children: [
-                // Decline
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () async {
-                      setState(() => _loading = true);
-                      widget.onDecline();
-                    },
-                    child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 13.h),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(
-                          color: ColorManager.red.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      child: Text(
-                        S.of(context).declineBtn,
-                        textAlign: TextAlign.center,
-                        style: TextStyles.font14semiBold
-                            .copyWith(color: ColorManager.red),
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 12.w),
-                // Accept
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () async {
-                      setState(() => _loading = true);
-                      widget.onAccept();
-                    },
-                    child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 13.h),
-                      decoration: BoxDecoration(
-                        color: ColorManager.accent,
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      child: Text(
-                        S.of(context).acceptBtn,
-                        textAlign: TextAlign.center,
-                        style: TextStyles.font14semiBold
-                            .copyWith(color: ColorManager.black),
-                      ),
-                    ),
-                  ),
-                ),
-              ]),
       ),
     );
   }

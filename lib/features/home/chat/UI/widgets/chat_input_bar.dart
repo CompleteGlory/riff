@@ -1,7 +1,6 @@
-// ignore_for_file: unused_field
-
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/camera/riff_camera_screen.dart';
@@ -9,8 +8,9 @@ import 'package:riff/core/utils/media_limits.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/chat/data/models/chat_models.dart';
 import 'package:riff/features/home/chat/logic/cubit/chat_cubit.dart';
 import 'package:riff/generated/l10n.dart';
@@ -51,7 +51,12 @@ class _ChatInputBarState extends State<ChatInputBar> {
   bool _isPaused = false;
   Duration _recordDuration = Duration.zero;
   Timer? _recordTimer;
-  String? _recordingPath;
+
+  /// How loud the last moments of the recording were, 0 to 1, oldest first.
+  /// Its own notifier so the bars don't rebuild the whole bar ten times a
+  /// second.
+  final _levels = ValueNotifier<List<double>>(const []);
+  StreamSubscription<Amplitude>? _levelSub;
 
   @override
   void initState() {
@@ -80,8 +85,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
     setState(() => _editing = editing);
     if (editing != null) {
       _controller.text = editing.content ?? '';
-      _controller.selection =
-          TextSelection.collapsed(offset: _controller.text.length);
+      _controller.selection = TextSelection.collapsed(
+        offset: _controller.text.length,
+      );
       _focusNode.requestFocus();
     } else {
       _controller.clear();
@@ -98,9 +104,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
     if (text.isEmpty) return;
     final ok = await widget.cubit.submitEdit(text);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(S.of(context).messageEditFailed)),
-      );
+      showRiffSnack(context, S.of(context).messageEditFailed);
     }
   }
 
@@ -148,9 +152,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
     for (final shot in shots) {
       if (shot.isTooLong) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(S.of(context).videoTooLarge)),
-          );
+          showRiffSnack(context, S.of(context).videoTooLarge);
         }
         continue;
       }
@@ -162,15 +164,18 @@ class _ChatInputBarState extends State<ChatInputBar> {
     final status = await Permission.microphone.request();
     if (!status.isGranted) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Microphone permission denied')));
+        showRiffSnack(
+          context,
+          S.of(context).microphoneNeeded,
+          icon: RiffIcons.mic,
+        );
       }
       return;
     }
 
     final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
-    _recordingPath = path;
+    final path =
+        '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
     await _audioRecorder.start(
       // A voice note is one person talking, so the recorder's defaults —
@@ -193,6 +198,21 @@ class _ChatInputBarState extends State<ChatInputBar> {
       _recordDuration = Duration.zero;
     });
 
+    _levels.value = const [];
+    _levelSub?.cancel();
+    _levelSub = _audioRecorder
+        .onAmplitudeChanged(const Duration(milliseconds: 120))
+        .listen((level) {
+          if (_isPaused) return;
+          // Speech sits roughly between -45 dB and 0 dB; below that is the room.
+          final loudness = ((level.current + 45) / 45).clamp(0.0, 1.0);
+          final kept = _levels.value;
+          _levels.value = [
+            ...kept.skip(math.max(0, kept.length - _LevelBars.count + 1)),
+            loudness.toDouble(),
+          ];
+        });
+
     _startTicking();
   }
 
@@ -201,7 +221,8 @@ class _ChatInputBarState extends State<ChatInputBar> {
   void _startTicking() {
     _recordTimer?.cancel();
     _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _recordDuration += const Duration(seconds: 1));
+      if (!mounted) return;
+      setState(() => _recordDuration += const Duration(seconds: 1));
     });
   }
 
@@ -225,6 +246,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
   Future<void> _stopAndSend() async {
     _recordTimer?.cancel();
+    _levelSub?.cancel();
     // stop() finalises a paused recording too, so there is no need to resume
     // first — the parts recorded either side of the pause are already one file.
     final path = await _audioRecorder.stop();
@@ -253,6 +275,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
   Future<void> _cancelRecording() async {
     _recordTimer?.cancel();
+    _levelSub?.cancel();
     await _audioRecorder.cancel();
     if (mounted) {
       setState(() {
@@ -273,6 +296,8 @@ class _ChatInputBarState extends State<ChatInputBar> {
     _typingTimer?.cancel();
     _recordTimer?.cancel();
     _stateSub?.cancel();
+    _levelSub?.cancel();
+    _levels.dispose();
     _focusNode.dispose();
     _controller.dispose();
     _audioRecorder.dispose();
@@ -281,367 +306,375 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final s = S.of(context);
+    final p = RiffPalette.of(context);
 
     if (_isRecording) {
       return _RecordingBar(
-        duration: _recordDuration,
-        isDark: isDark,
+        duration: _formatDuration(_recordDuration),
+        levels: _levels,
         isPaused: _isPaused,
         onSend: _stopAndSend,
         onCancel: _cancelRecording,
         onTogglePause: _togglePauseRecording,
-        formatDuration: _formatDuration,
       );
     }
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 8.h),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFEEEEEE),
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (_editing != null)
-            _EditingBanner(
-              message: _editing!,
-              isDark: isDark,
-              onCancel: _cancelEdit,
+    final editing = _editing;
+    final replyingTo = _replyingTo;
+    return _ComposerFrame(
+      banner: editing != null
+          ? _ComposerBanner(
+              icon: RiffIcons.edit,
+              title: s.editingMessageTitle,
+              body: editing.content ?? '',
+              closeLabel: s.cancelEditTooltip,
+              onClose: _cancelEdit,
             )
           // Never both: the cubit keeps editing and replying mutually
           // exclusive, so the composer only ever shows one banner.
-          else if (_replyingTo != null)
-            _ReplyBanner(
-              message: _replyingTo!,
-              isDark: isDark,
-              onCancel: widget.cubit.cancelReplying,
-            ),
-          Row(children: [
-          // Attaching media is composing a new message, not rewriting one.
-          if (_editing == null) ...[
-            IconButton(
-              icon: Icon(Icons.add_circle_outline_rounded,
-                  color:
-                      isDark ? ColorManager.lightGrey : ColorManager.darkGrey),
-              onPressed: _openCamera,
-              padding: EdgeInsets.zero,
-              constraints: BoxConstraints(minWidth: 36.w, minHeight: 36.h),
-            ),
-            SizedBox(width: 8.w),
-          ],
-          Expanded(
-            child: Container(
-              constraints: BoxConstraints(maxHeight: 120.h),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-                borderRadius: BorderRadius.circular(22.r),
+          : replyingTo != null
+          ? _ComposerBanner(
+              icon: RiffIcons.reply,
+              title: s.replyingToLabel(
+                replyingTo.sender?.username ??
+                    replyingTo.sender?.fullName ??
+                    '',
               ),
+              body: replyingTo.preview,
+              closeLabel: s.cancelReplyTooltip,
+              onClose: widget.cubit.cancelReplying,
+            )
+          : null,
+      children: [
+        // Attaching media is composing a new message, not rewriting one.
+        if (editing == null) ...[
+          RiffRoundButton(
+            icon: RiffIcons.camera,
+            label: s.takePhotoOrVideo,
+            onPressed: _openCamera,
+          ),
+          SizedBox(width: 10.w),
+        ],
+        Expanded(
+          child: Container(
+            constraints: BoxConstraints(minHeight: 44.r, maxHeight: 132.h),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(22.r),
+            ),
+            child: Align(
+              // Hugs the text, so one line is one line tall and long text grows.
+              heightFactor: 1,
               child: TextField(
                 controller: _controller,
                 focusNode: _focusNode,
+                minLines: 1,
                 maxLines: null,
                 textCapitalization: TextCapitalization.sentences,
-                style: TextStyle(
-                  fontFamily: 'GeneralSans',
-                  fontSize: 15,
-                  color: isDark ? ColorManager.white : ColorManager.black,
-                ),
+                style: RiffText.s15.copyWith(color: p.text),
+                cursorColor: p.accentText,
                 decoration: InputDecoration(
-                  hintText: 'Message…',
-                  hintStyle: TextStyle(
-                    fontFamily: 'GeneralSans',
-                    color: isDark ? ColorManager.normalGrey : ColorManager.lightGrey,
-                  ),
+                  hintText: s.messageHint,
+                  hintStyle: RiffText.s15.copyWith(color: p.muted),
+                  filled: false,
+                  isDense: true,
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 11.h,
+                  ),
                 ),
               ),
             ),
           ),
-          SizedBox(width: 8.w),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: _editing != null
-                // No mic while editing: an empty field means "the message you
-                // are rewriting", not "record a voice note".
-                ? GestureDetector(
-                    key: const ValueKey('saveEdit'),
-                    onTap: _hasText ? _submitEdit : null,
-                    child: Container(
-                      width: 40.w,
-                      height: 40.h,
-                      decoration: BoxDecoration(
-                        color: _hasText
-                            ? ColorManager.accent
-                            : ColorManager.accent.withValues(alpha: 0.4),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.check_rounded,
-                          color: ColorManager.black, size: 20),
-                    ),
-                  )
-                : _hasText
-                ? GestureDetector(
-                    key: const ValueKey('send'),
-                    onTap: _sendText,
-                    child: Container(
-                      width: 40.w, height: 40.h,
-                      decoration: const BoxDecoration(
-                        color: ColorManager.accent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.arrow_upward_rounded,
-                          color: ColorManager.black, size: 20),
-                    ),
-                  )
-                : GestureDetector(
-                    key: const ValueKey('mic'),
-                    onLongPress: _startRecording,
-                    onTap: _startRecording,
-                    child: Container(
-                      width: 40.w, height: 40.h,
-                      alignment: Alignment.center,
-                      child: Icon(Icons.mic_none_rounded,
-                          color: isDark ? ColorManager.lightGrey : ColorManager.darkGrey),
-                    ),
+        ),
+        SizedBox(width: 10.w),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 150),
+          child: editing != null
+              // No mic while editing: an empty field means "the message you
+              // are rewriting", not "record a voice note".
+              ? RiffRoundButton(
+                  key: const ValueKey('saveEdit'),
+                  icon: RiffIcons.check,
+                  label: s.saveEditBtn,
+                  filled: true,
+                  onPressed: _hasText ? _submitEdit : null,
+                )
+              : _hasText
+              ? RiffRoundButton(
+                  key: const ValueKey('send'),
+                  icon: RiffIcons.up,
+                  label: s.sendMessage,
+                  filled: true,
+                  onPressed: _sendText,
+                )
+              : GestureDetector(
+                  key: const ValueKey('mic'),
+                  onLongPress: _startRecording,
+                  child: RiffRoundButton(
+                    icon: RiffIcons.mic,
+                    label: s.recordVoiceNote,
+                    filled: true,
+                    onPressed: _startRecording,
                   ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The strip along the bottom that every state of the composer sits in.
+class _ComposerFrame extends StatelessWidget {
+  const _ComposerFrame({required this.children, this.banner});
+
+  final List<Widget> children;
+  final Widget? banner;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.background,
+        border: Border(top: BorderSide(color: p.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (banner != null) banner!,
+              SizedBox(height: 10.h),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: children,
+              ),
+            ],
           ),
-        ]),
-        ]),
+        ),
       ),
     );
   }
 }
 
-// ─── Editing banner ───────────────────────────────────────────────────────────
-
-/// The strip above the composer while a message is being rewritten, showing
-/// which one — without it, edit mode is indistinguishable from having typed
-/// the same text again.
-class _EditingBanner extends StatelessWidget {
-  final ChatMessage message;
-  final bool isDark;
-  final VoidCallback onCancel;
-
-  const _EditingBanner({
-    required this.message,
-    required this.isDark,
-    required this.onCancel,
+/// Says which message is being answered or rewritten. Without it, edit mode
+/// can't be told apart from having typed the same text again.
+class _ComposerBanner extends StatelessWidget {
+  const _ComposerBanner({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.closeLabel,
+    required this.onClose,
   });
+
+  final RiffIcons icon;
+  final String title;
+  final String body;
+  final String closeLabel;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
     return Padding(
-      padding: EdgeInsets.only(bottom: 8.h),
-      child: Row(children: [
-        Container(width: 3.w, height: 34.h, color: ColorManager.accent),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                S.of(context).editingMessageTitle,
-                style: TextStyles.font12semiBold
-                    .copyWith(color: ColorManager.accent),
-              ),
-              Text(
-                message.content ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyles.font12regular
-                    .copyWith(color: ColorManager.normalGrey),
-              ),
-            ],
+      padding: EdgeInsets.only(top: 6.h),
+      child: Row(
+        children: [
+          RiffIcon(icon, size: 22.r, color: p.accentText),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: RiffText.s13.copyWith(color: p.accentText),
+                ),
+                Text(
+                  body,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: RiffText.s14.copyWith(color: p.muted),
+                ),
+              ],
+            ),
           ),
-        ),
-        IconButton(
-          icon: const Icon(Icons.close_rounded, size: 20),
-          tooltip: S.of(context).cancelEditTooltip,
-          onPressed: onCancel,
-          color: isDark ? ColorManager.lightGrey : ColorManager.darkGrey,
-        ),
-      ]),
-    );
-  }
-}
-
-// ─── Reply banner ─────────────────────────────────────────────────────────────
-
-/// The strip above the composer while a message is being answered, so the reply
-/// is visibly attached to something before it is sent.
-class _ReplyBanner extends StatelessWidget {
-  final ChatMessage message;
-  final bool isDark;
-  final VoidCallback onCancel;
-
-  const _ReplyBanner({
-    required this.message,
-    required this.isDark,
-    required this.onCancel,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final name = message.sender?.username ?? message.sender?.fullName ?? '';
-    return Padding(
-      padding: EdgeInsets.only(bottom: 8.h),
-      child: Row(children: [
-        Container(width: 3.w, height: 34.h, color: ColorManager.accent),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                S.of(context).replyingToLabel(name),
-                style: TextStyles.font12semiBold
-                    .copyWith(color: ColorManager.accent),
-              ),
-              Text(
-                message.preview,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyles.font12regular
-                    .copyWith(color: ColorManager.normalGrey),
-              ),
-            ],
+          IconButton(
+            tooltip: closeLabel,
+            onPressed: onClose,
+            icon: RiffIcon(RiffIcons.close, size: 20.r, color: p.muted),
           ),
-        ),
-        IconButton(
-          icon: const Icon(Icons.close_rounded, size: 20),
-          tooltip: S.of(context).cancelReplyTooltip,
-          onPressed: onCancel,
-          color: isDark ? ColorManager.lightGrey : ColorManager.darkGrey,
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
 
 class _RecordingBar extends StatelessWidget {
-  final Duration duration;
-  final bool isDark;
+  final String duration;
+  final ValueNotifier<List<double>> levels;
   final bool isPaused;
   final VoidCallback onSend;
   final VoidCallback onCancel;
   final VoidCallback onTogglePause;
-  final String Function(Duration) formatDuration;
 
   /// Identifies the pause/resume control for tests.
   static const pauseKey = Key('recordingPauseButton');
 
   const _RecordingBar({
     required this.duration,
-    required this.isDark,
+    required this.levels,
     required this.isPaused,
     required this.onSend,
     required this.onCancel,
     required this.onTogglePause,
-    required this.formatDuration,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 8.h),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFEEEEEE),
-          ),
+    final s = S.of(context);
+    final p = RiffPalette.of(context);
+    return _ComposerFrame(
+      children: [
+        RiffRoundButton(
+          icon: RiffIcons.trash,
+          label: s.discardRecording,
+          color: p.error,
+          onPressed: onCancel,
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(children: [
-          // Cancel
-          IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: ColorManager.red),
-            onPressed: onCancel,
-            padding: EdgeInsets.zero,
-            constraints: BoxConstraints(minWidth: 36.w, minHeight: 36.h),
-          ),
-          SizedBox(width: 8.w),
-          // Recording indicator + timer
-          Expanded(
-            child: Container(
-              height: 44.h,
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-                borderRadius: BorderRadius.circular(22.r),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              child: Row(children: [
-                // The dot stops pulsing while paused — a blinking red dot next
-                // to a frozen counter reads as a bug, not as "held".
-                if (isPaused)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: ColorManager.normalGrey,
-                      shape: BoxShape.circle,
+        SizedBox(width: 10.w),
+        Expanded(
+          child: Container(
+            height: 44.r,
+            padding: EdgeInsetsDirectional.only(start: 14.w),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(22.r),
+            ),
+            child: Row(
+              children: [
+                // Still and grey while paused: a blinking red dot beside a frozen
+                // counter reads as a bug, not as "held".
+                if (isPaused) _Dot(color: p.muted) else const _PulsingDot(),
+                SizedBox(width: 10.w),
+                Semantics(
+                  label: isPaused ? s.recordingPaused : s.recordingInProgress,
+                  child: Text(
+                    duration,
+                    style: RiffText.s15.copyWith(
+                      color: p.text,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                  )
-                else
-                  _PulsingDot(),
-                SizedBox(width: 8.w),
-                Text(
-                  '${isPaused ? S.of(context).recordingPaused : S.of(context).recordingInProgress}  ${formatDuration(duration)}',
-                  style: TextStyle(
-                    fontFamily: 'GeneralSans',
-                    fontSize: 14,
-                    color: isDark ? ColorManager.white : ColorManager.black,
                   ),
                 ),
-              ]),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: levels,
+                    builder: (_, values, __) => _LevelBars(
+                      levels: values,
+                      color: isPaused ? p.muted : p.text,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: pauseKey,
+                  tooltip: isPaused ? s.resumeRecording : s.pauseRecording,
+                  onPressed: onTogglePause,
+                  icon: isPaused
+                      ? const _Dot(color: RiffPalette.danger, size: 16)
+                      : RiffIcon(RiffIcons.pause, size: 22.r, color: p.text),
+                ),
+              ],
             ),
           ),
-          SizedBox(width: 8.w),
-          // Pause / resume
-          GestureDetector(
-            key: pauseKey,
-            onTap: onTogglePause,
-            child: Container(
-              width: 40.w,
-              height: 40.h,
-              alignment: Alignment.center,
-              child: Icon(
-                isPaused ? Icons.fiber_manual_record_rounded : Icons.pause_rounded,
-                color: isPaused
-                    ? ColorManager.red
-                    : (isDark ? ColorManager.lightGrey : ColorManager.darkGrey),
-                size: 22,
-              ),
-            ),
-          ),
-          SizedBox(width: 4.w),
-          // Send
-          GestureDetector(
-            onTap: onSend,
-            child: Container(
-              width: 40.w, height: 40.h,
-              decoration: const BoxDecoration(
-                color: ColorManager.accent,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.send_rounded, color: ColorManager.black, size: 18),
-            ),
-          ),
-        ]),
-      ),
+        ),
+        SizedBox(width: 10.w),
+        RiffRoundButton(
+          icon: RiffIcons.up,
+          label: s.sendMessage,
+          filled: true,
+          onPressed: onSend,
+        ),
+      ],
     );
   }
+}
+
+/// The microphone's level over the last couple of seconds, newest at the end.
+/// Flat bars mean nothing is being heard, which is worth knowing before
+/// sending rather than after.
+class _LevelBars extends StatelessWidget {
+  const _LevelBars({required this.levels, required this.color});
+
+  static const count = 18;
+
+  final List<double> levels;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size(double.infinity, 22.h),
+      painter: _LevelPainter(levels, color),
+    ),
+  );
+}
+
+class _LevelPainter extends CustomPainter {
+  const _LevelPainter(this.levels, this.color);
+
+  final List<double> levels;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const count = _LevelBars.count;
+    final step = size.width / count;
+    final bar = math.min(3.0, step / 2);
+    final paint = Paint()..color = color;
+    for (var i = 0; i < count; i++) {
+      final at = i - (count - levels.length);
+      final level = at < 0 ? 0.0 : levels[at];
+      final height = 4 + level * (size.height - 4);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(i * step, (size.height - height) / 2, bar, height),
+          const Radius.circular(2),
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LevelPainter old) =>
+      old.levels != levels || old.color != color;
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.color, this.size = 10});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size.r,
+    height: size.r,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }
 
 class _PulsingDot extends StatefulWidget {
@@ -653,18 +686,11 @@ class _PulsingDot extends StatefulWidget {
 
 class _PulsingDotState extends State<_PulsingDot>
     with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late Animation<double> _anim;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    )..repeat(reverse: true);
-    _anim = Tween<double>(begin: 0.3, end: 1.0).animate(_ctrl);
-  }
+  late final _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  )..repeat(reverse: true);
+  late final _opacity = Tween<double>(begin: .3, end: 1).animate(_ctrl);
 
   @override
   void dispose() {
@@ -673,16 +699,8 @@ class _PulsingDotState extends State<_PulsingDot>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _anim,
-      child: Container(
-        width: 8, height: 8,
-        decoration: const BoxDecoration(
-          color: ColorManager.red,
-          shape: BoxShape.circle,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _opacity,
+    child: const _Dot(color: RiffPalette.danger),
+  );
 }

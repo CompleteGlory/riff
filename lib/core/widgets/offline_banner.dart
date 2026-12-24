@@ -117,7 +117,7 @@ class _StatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final background = offline ? const Color(0xFF3A3A3A) : const Color(0xFF2E7D32);
+    final background = offline ? const Color(0xFF252525) : const Color(0xFF2E7D32);
 
     return Material(
       color: background,

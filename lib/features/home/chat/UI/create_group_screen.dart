@@ -7,8 +7,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:riff/core/di/dependency_injection.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/home/chat/UI/widgets/group_photo.dart';
 import 'package:riff/features/home/chat/logic/cubit/chats_list_cubit.dart';
 import 'package:riff/features/home/chat/logic/cubit/user_search_cubit.dart';
 import 'package:riff/features/home/search/data/models/search_user.dart';
@@ -38,6 +40,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
 
   final List<SearchUser> _selected = [];
   bool _creating = false;
+
+  /// Set by a tap on Create with the name empty, cleared by typing one.
+  bool _nameMissing = false;
 
   File? _groupImage;
   bool _uploadingImage = false;
@@ -86,7 +91,13 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _uploadingImage = false);
+      setState(() {
+        _uploadingImage = false;
+        // Drop the preview too: leaving it up says the group will have a photo
+        // that never reached the server.
+        _groupImage = null;
+      });
+      showRiffSnack(context, S.of(context).groupPhotoFailed);
     }
   }
 
@@ -95,7 +106,6 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     // the second copy of the same logic, and it did not even debounce.
     _userSearch.search(q);
   }
-
 
   void _toggle(SearchUser user) {
     setState(() {
@@ -113,11 +123,11 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     final s = S.of(context);
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.groupNameRequired)));
+      setState(() => _nameMissing = true);
       return;
     }
     if (_selected.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.groupMemberRequired)));
+      showRiffSnack(context, s.groupMemberRequired);
       return;
     }
     setState(() => _creating = true);
@@ -125,26 +135,24 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       // One call: the cubit creates the group and puts it at the top of its
       // own list, so the two halves cannot disagree.
       final conv = await context.read<ChatsListCubit>().createGroup(
-            name: name,
-            description:
-                _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
-            imageUrl: _uploadedImageUrl,
-            memberIds: _selected.map((u) => u.id).toList(),
-          );
+        name: name,
+        description: _descCtrl.text.trim().isEmpty
+            ? null
+            : _descCtrl.text.trim(),
+        imageUrl: _uploadedImageUrl,
+        memberIds: _selected.map((u) => u.id).toList(),
+      );
       if (!mounted) return;
       if (conv != null) {
         Navigator.pop(context);
       } else {
         setState(() => _creating = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.groupCreationError(''))),
-        );
+        showRiffSnack(context, s.groupCreateFailed);
       }
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() => _creating = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.groupCreationError(e.toString()))));
+      showRiffSnack(context, s.groupCreateFailed);
     }
   }
 
@@ -160,162 +168,199 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
 
   Widget _buildBody(BuildContext context) {
     final s = S.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = RiffPalette.of(context);
+    final search = context.watch<UserSearchCubit>().state;
+    final query = _searchCtrl.text.trim();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.newGroupTitle),
+      backgroundColor: p.background,
+      appBar: RiffAppBar(
+        title: s.newGroupTitle,
         actions: [
-          TextButton(
-            onPressed: _creating ? null : _create,
-            child: _creating
-                ? SizedBox(
-                    width: 16.w,
-                    height: 16.h,
-                    child: const CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    s.createGroupBtn,
-                    style: TextStyles.font15semiBold.copyWith(color: ColorManager.accent),
+          Center(
+            child: RiffButton(
+              label: s.createGroupBtn,
+              small: true,
+              loading: _creating,
+              // Waits for the photo: creating now would leave it behind.
+              onPressed: _uploadingImage ? null : _create,
+            ),
+          ),
+          SizedBox(width: 8.w),
+        ],
+      ),
+      // One scroll view, so the keyboard can't squeeze the results to nothing.
+      body: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(16.w, 22.h, 16.w, 0),
+            sliver: SliverList.list(
+              children: [
+                Center(
+                  child: GroupPhoto(
+                    image: _groupImage == null ? null : FileImage(_groupImage!),
+                    isUploading: _uploadingImage,
+                    onTap: _pickGroupPhoto,
                   ),
+                ),
+                SizedBox(height: 24.h),
+                RiffField(
+                  label: s.groupNameHint,
+                  controller: _nameCtrl,
+                  error: _nameMissing ? s.groupNameRequired : null,
+                  onChanged: (_) {
+                    if (_nameMissing) setState(() => _nameMissing = false);
+                  },
+                ),
+                SizedBox(height: 18.h),
+                RiffField(
+                  label: s.groupDescriptionHint,
+                  controller: _descCtrl,
+                  maxLines: 3,
+                ),
+                SizedBox(height: 18.h),
+                RiffSearchField(
+                  controller: _searchCtrl,
+                  hint: s.searchUsersHint,
+                  onChanged: _search,
+                ),
+                SizedBox(height: 12.h),
+                if (_selected.isNotEmpty)
+                  Wrap(
+                    spacing: 8.w,
+                    runSpacing: 8.h,
+                    children: [
+                      for (final user in _selected)
+                        _MemberChip(user: user, onRemove: () => _toggle(user)),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          if (search.isSearching && search.results.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(40.r),
+                child: const Center(child: RiffSpinner()),
+              ),
+            )
+          else if (query.isNotEmpty && search.results.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(40.r),
+                child: Column(
+                  children: [
+                    RiffIcon(RiffIcons.search, size: 30.r, color: p.muted),
+                    SizedBox(height: 10.h),
+                    Text(
+                      s.noResultsForQuery(query),
+                      textAlign: TextAlign.center,
+                      style: RiffText.s15.copyWith(color: p.muted),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SliverList.builder(
+              itemCount: search.results.length,
+              itemBuilder: (_, i) {
+                final user = search.results[i];
+                final selected = _isSelected(user.id);
+                return Semantics(
+                  selected: selected,
+                  child: RiffPersonRow(
+                    seed: user.id,
+                    imageUrl: user.profileImageUrl,
+                    name: user.fullName.isEmpty ? user.username : user.fullName,
+                    subtitle: '@${user.username}',
+                    trailing: _Tick(on: selected),
+                    onTap: () => _toggle(user),
+                  ),
+                );
+              },
+            ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 24.h + MediaQuery.paddingOf(context).bottom,
+            ),
           ),
         ],
       ),
-      body: Column(children: [
-        // ── Group info ────────────────────────────────────────────────
-        Padding(
-          padding: EdgeInsets.all(16.w),
-          child: Row(children: [
-            // Avatar / camera picker
-            GestureDetector(
-              onTap: _uploadingImage ? null : _pickGroupPhoto,
-              child: Stack(
-                children: [
-                  Container(
-                    width: 64.w,
-                    height: 64.w,
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF0F0F0),
-                      shape: BoxShape.circle,
-                      image: _groupImage != null
-                          ? DecorationImage(
-                              image: FileImage(_groupImage!),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: _groupImage == null
-                        ? Icon(Icons.camera_alt_outlined,
-                            color: isDark ? ColorManager.normalGrey : ColorManager.darkGrey)
-                        : null,
-                  ),
-                  if (_uploadingImage)
-                    Positioned.fill(
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.black38,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
-              child: Column(children: [
-                TextField(
-                  controller: _nameCtrl,
-                  decoration: InputDecoration(hintText: s.groupNameHint),
-                ),
-                SizedBox(height: 8.h),
-                TextField(
-                  controller: _descCtrl,
-                  decoration: InputDecoration(hintText: s.groupDescriptionHint),
-                ),
-              ]),
-            ),
-          ]),
-        ),
+    );
+  }
+}
 
-        // ── Selected member chips ─────────────────────────────────────
-        if (_selected.isNotEmpty)
-          SizedBox(
-            height: 48.h,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              children: _selected.map((u) {
-                return Padding(
-                  padding: EdgeInsets.only(right: 8.w),
-                  child: Chip(
-                    label: Text(u.username, style: TextStyles.font12semiBold),
-                    deleteIcon: const Icon(Icons.close_rounded, size: 14),
-                    onDeleted: () => _toggle(u),
-                    backgroundColor: ColorManager.accent.withValues(alpha: 0.15),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
+class _Tick extends StatelessWidget {
+  const _Tick({required this.on});
 
-        // ── User search ───────────────────────────────────────────────
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: _search,
-            decoration: InputDecoration(
-              hintText: s.searchUsersHint,
-              prefixIcon: const Icon(Icons.search_rounded),
-              filled: true,
-              fillColor: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: EdgeInsets.symmetric(vertical: 10.h),
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 26.r,
+    height: 26.r,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: on ? RiffPalette.lime : null,
+      border: on
+          ? null
+          : Border.all(color: RiffPalette.of(context).muted, width: 1.5),
+    ),
+    child: on
+        ? RiffIcon(RiffIcons.check, size: 16.r, color: RiffPalette.ink)
+        : null,
+  );
+}
+
+/// Someone already picked. Tapping the chip takes them out again.
+class _MemberChip extends StatelessWidget {
+  const _MemberChip({required this.user, required this.onRemove});
+
+  final SearchUser user;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RiffPalette.of(context);
+    return Semantics(
+      button: true,
+      hint: MaterialLocalizations.of(context).deleteButtonTooltip,
+      child: Material(
+        color: p.raised,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onRemove,
+          child: Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(4.w, 4.h, 11.w, 4.h),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RiffAvatar(
+                  seed: user.id,
+                  imageUrl: user.profileImageUrl,
+                  size: 28,
+                ),
+                SizedBox(width: 8.w),
+                Flexible(
+                  child: Text(
+                    user.fullName.isEmpty
+                        ? user.username
+                        : user.fullName.split(' ').first,
+                    overflow: TextOverflow.ellipsis,
+                    style: RiffText.s14.copyWith(color: p.text),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                RiffIcon(RiffIcons.close, size: 15.r, color: p.muted),
+              ],
             ),
           ),
         ),
-        BlocBuilder<UserSearchCubit, UserSearchState>(
-          builder: (_, search) => search.isSearching
-              ? const LinearProgressIndicator()
-              : const SizedBox.shrink(),
-        ),
-        Expanded(
-          child: ListView.builder(
-            itemCount: context.watch<UserSearchCubit>().state.results.length,
-            itemBuilder: (_, i) {
-              final user = context.watch<UserSearchCubit>().state.results[i];
-              final selected = _isSelected(user.id);
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundImage:
-                      user.profileImageUrl != null ? NetworkImage(user.profileImageUrl!) : null,
-                  child: user.profileImageUrl == null
-                      ? Text(user.username.isNotEmpty ? user.username[0].toUpperCase() : '?')
-                      : null,
-                ),
-                title: Text(user.username, style: TextStyles.font15semiBold),
-                subtitle: Text(user.fullName,
-                    style: TextStyles.font12regular.copyWith(color: ColorManager.normalGrey)),
-                trailing: selected
-                    ? const Icon(Icons.check_circle_rounded, color: ColorManager.accent)
-                    : const Icon(Icons.circle_outlined, color: ColorManager.normalGrey),
-                onTap: () => _toggle(user),
-              );
-            },
-          ),
-        ),
-      ]),
+      ),
     );
   }
 }

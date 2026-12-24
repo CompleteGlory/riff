@@ -1,7 +1,6 @@
 // ignore_for_file: use_build_context_synchronously
 import 'dart:io';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,9 +8,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:riff/core/di/dependency_injection.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/core/helpers/shared_pref_helper.dart';
-import 'package:riff/core/themes/colors/color_manager.dart';
-import 'package:riff/core/themes/text_styles/text_styles.dart';
-import 'package:riff/core/utils/media_url.dart';
+import 'package:riff/core/themes/riff_palette.dart';
+import 'package:riff/core/widgets/riff_icon.dart';
+import 'package:riff/core/widgets/riff_ui.dart';
+import 'package:riff/features/home/chat/UI/widgets/group_photo.dart';
 import 'package:riff/features/home/chat/data/models/chat_models.dart';
 import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
 import 'package:riff/features/home/chat/logic/cubit/chats_list_cubit.dart';
@@ -40,7 +40,9 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
   }
 
   Future<void> _loadMyId() async {
-    final id = await SharedPrefHelper.getString(SharedPrefKeys.userId) as String? ?? '';
+    final id =
+        await SharedPrefHelper.getString(SharedPrefKeys.userId) as String? ??
+        '';
     if (mounted) setState(() => _myId = id);
   }
 
@@ -49,17 +51,15 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
       _conv.participants.any((p) => p.userId == _myId && p.role == 'admin');
 
   Future<void> _showEditSheet() async {
-    final updated = await showModalBottomSheet<Conversation>(
-      context: context,
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (ctx) => _EditGroupSheet(
-        conversationId: _conv.id,
-        initialName: _conv.name ?? '',
-        initialDescription: _conv.description ?? '',
-      ),
+    final updated = await showRiffSheet<Conversation>(
+      context,
+      children: (_) => [
+        _EditGroupSheet(
+          conversationId: _conv.id,
+          initialName: _conv.name ?? '',
+          initialDescription: _conv.description ?? '',
+        ),
+      ],
     );
 
     if (updated != null && mounted) {
@@ -99,15 +99,13 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
           _uploadingPhoto = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _localImage = null;
           _uploadingPhoto = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update photo: $e')),
-        );
+        showRiffSnack(context, S.of(context).groupPhotoFailed);
       }
     }
   }
@@ -115,136 +113,68 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final resolvedUrl = _conv.imageUrl != null ? MediaUrl.resolve(_conv.imageUrl) : null;
-
-    final adminParticipants = _conv.participants.where((p) => p.role == 'admin').toList();
-    final memberParticipants = _conv.participants.where((p) => p.role != 'admin').toList();
-    final allSorted = [...adminParticipants, ...memberParticipants];
+    final p = RiffPalette.of(context);
+    final description = _conv.description ?? '';
+    final members = [
+      ..._conv.participants.where((m) => m.role == 'admin'),
+      ..._conv.participants.where((m) => m.role != 'admin'),
+    ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.groupDetailsTitle),
+      backgroundColor: p.background,
+      appBar: RiffAppBar(
+        title: s.groupDetailsTitle,
         actions: [
           if (_isAdmin)
             IconButton(
-              icon: const Icon(Icons.edit_outlined),
+              tooltip: s.editGroupTitle,
+              icon: const RiffIcon(RiffIcons.edit),
               onPressed: _showEditSheet,
             ),
         ],
       ),
       body: ListView(
+        padding: EdgeInsets.only(
+          top: 22.h,
+          bottom: 24.h + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          // ── Group image ─────────────────────────────────────────────
-          SizedBox(height: 24.h),
           Center(
-            child: GestureDetector(
-              onTap: _isAdmin && !_uploadingPhoto ? _pickAndUpload : null,
-              child: Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  CircleAvatar(
-                    radius: 52.r,
-                    backgroundColor:
-                        isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF0F0F0),
-                    backgroundImage: _localImage != null
-                        ? FileImage(_localImage!) as ImageProvider
-                        : resolvedUrl != null
-                            ? CachedNetworkImageProvider(resolvedUrl)
-                            : null,
-                    child: (_localImage == null && resolvedUrl == null)
-                        ? Icon(Icons.group_rounded,
-                            size: 40.r,
-                            color: isDark ? ColorManager.normalGrey : ColorManager.darkGrey)
-                        : null,
-                  ),
-                  // Loading overlay
-                  if (_uploadingPhoto)
-                    Positioned.fill(
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.black45,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                  // Camera badge (only for admins, not uploading)
-                  if (_isAdmin && !_uploadingPhoto)
-                    Container(
-                      width: 28.w,
-                      height: 28.w,
-                      decoration: BoxDecoration(
-                        color: ColorManager.accent,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark ? const Color(0xFF121212) : Colors.white,
-                          width: 2,
-                        ),
-                      ),
-                      child: Icon(Icons.camera_alt_rounded, size: 14.r, color: Colors.white),
-                    ),
-                ],
-              ),
+            child: GroupPhoto(
+              exists: true,
+              image: _localImage == null ? null : FileImage(_localImage!),
+              imageUrl: _conv.imageUrl,
+              isUploading: _uploadingPhoto,
+              onTap: _isAdmin ? _pickAndUpload : null,
             ),
           ),
-
-          // ── Group name ──────────────────────────────────────────────
-          SizedBox(height: 12.h),
-          Center(
+          SizedBox(height: 24.h),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
             child: Text(
               _conv.name ?? '',
-              style: TextStyles.font18SemiBold,
               textAlign: TextAlign.center,
+              style: RiffText.s24.copyWith(color: p.text),
             ),
           ),
-
-          // ── Description ─────────────────────────────────────────────
-          if (_conv.description != null && _conv.description!.isNotEmpty) ...[
-            SizedBox(height: 8.h),
-            Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 32.w),
-                child: Text(
-                  _conv.description!,
-                  style: TextStyles.font12regular
-                      .copyWith(color: ColorManager.normalGrey),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ] else ...[
-            SizedBox(height: 8.h),
-            Center(
-              child: Text(
-                s.groupNoDescription,
-                style: TextStyles.font12regular
-                    .copyWith(color: ColorManager.normalGrey),
-              ),
-            ),
-          ],
-
-          SizedBox(height: 24.h),
-          Divider(height: 1, color: isDark ? Colors.white12 : Colors.black12),
-
-          // ── Members ─────────────────────────────────────────────────
+          SizedBox(height: 4.h),
+          Text(
+            s.groupMemberCount(members.length),
+            textAlign: TextAlign.center,
+            style: RiffText.s14.copyWith(color: p.muted),
+          ),
+          RiffSectionLabel(s.groupDescriptionLabel),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
             child: Text(
-              '${s.groupMembersSection} (${allSorted.length})',
-              style: TextStyles.font13SemiBold
-                  .copyWith(color: ColorManager.normalGrey),
+              description.isEmpty ? s.groupNoDescription : description,
+              style: RiffText.s15.copyWith(
+                color: description.isEmpty ? p.muted : p.text,
+              ),
             ),
           ),
-          ...allSorted.map((p) => _MemberTile(participant: p)),
-          SizedBox(height: 24.h),
+          RiffSectionLabel(s.groupMembersSection),
+          for (final member in members) _MemberTile(participant: member),
         ],
       ),
     );
@@ -274,6 +204,9 @@ class _EditGroupSheetState extends State<_EditGroupSheet> {
   late final TextEditingController _descCtrl;
   bool _saving = false;
 
+  /// Said inside the sheet: a snackbar would open underneath it.
+  bool _failed = false;
+
   @override
   void initState() {
     super.initState();
@@ -291,7 +224,10 @@ class _EditGroupSheetState extends State<_EditGroupSheet> {
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _failed = false;
+    });
     try {
       // Through the cubit so the conversations list is updated too: popping
       // with the new name left that list showing the old one until the next
@@ -300,26 +236,23 @@ class _EditGroupSheetState extends State<_EditGroupSheet> {
       // above it — `context.read` would throw. The cubit is an app-scoped
       // singleton, so both reach the same instance.
       final updated = await getIt<ChatsListCubit>().updateGroup(
-            widget.conversationId,
-            name: name,
-            description:
-                _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
-          );
+        widget.conversationId,
+        name: name,
+        description: _descCtrl.text.trim().isEmpty
+            ? null
+            : _descCtrl.text.trim(),
+      );
       if (!mounted) return;
       if (updated != null) {
         Navigator.pop(context, updated);
       } else {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.of(context).failedToUpdateGroup)),
-        );
+        setState(() => _failed = true);
       }
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.of(context).failedToUpdateGroup)),
-        );
+        setState(() => _failed = true);
       }
     }
   }
@@ -327,59 +260,44 @@ class _EditGroupSheetState extends State<_EditGroupSheet> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final p = RiffPalette.of(context);
     return Padding(
-      padding: EdgeInsets.only(
-        left: 20.w,
-        right: 20.w,
-        top: 20.h,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24.h,
-      ),
+      padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 12.h),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2.r),
+          Text(s.editGroupTitle, style: RiffText.s18.copyWith(color: p.text)),
+          SizedBox(height: 18.h),
+          RiffField(
+            label: s.groupNameHint,
+            controller: _nameCtrl,
+            onRaised: true,
+            // Rebuilds so Save follows whether there is a name to save.
+            onChanged: (_) => setState(() {}),
+          ),
+          SizedBox(height: 18.h),
+          RiffField(
+            label: s.groupDescriptionLabel,
+            controller: _descCtrl,
+            onRaised: true,
+            maxLines: 4,
+          ),
+          SizedBox(height: 18.h),
+          if (_failed)
+            Padding(
+              padding: EdgeInsets.only(bottom: 12.h),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  s.failedToUpdateGroup,
+                  style: RiffText.s13.copyWith(color: p.error),
+                ),
               ),
             ),
-          ),
-          SizedBox(height: 16.h),
-          Text(s.newGroupTitle, style: TextStyles.font18SemiBold),
-          SizedBox(height: 16.h),
-          TextField(
-            controller: _nameCtrl,
-            decoration: InputDecoration(
-              labelText: s.groupNameHint,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
-            ),
-          ),
-          SizedBox(height: 12.h),
-          TextField(
-            controller: _descCtrl,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: s.groupDescriptionHint,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
-            ),
-          ),
-          SizedBox(height: 20.h),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : Text(s.saveChangesBtn),
-            ),
+          RiffButton(
+            label: s.saveChangesBtn,
+            loading: _saving,
+            onPressed: _nameCtrl.text.trim().isEmpty ? null : _save,
           ),
         ],
       ),
@@ -393,43 +311,27 @@ class _MemberTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
-    final isAdmin = participant.role == 'admin';
-    final imageUrl = participant.profileImageUrl != null
-        ? MediaUrl.resolve(participant.profileImageUrl)
-        : null;
-    final name = participant.username ?? participant.fullName ?? '';
-
-    return ListTile(
-      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 2.h),
-      leading: CircleAvatar(
-        radius: 22.r,
-        backgroundImage:
-            imageUrl != null ? CachedNetworkImageProvider(imageUrl) : null,
-        child: imageUrl == null
-            ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?')
-            : null,
-      ),
-      title: Text(name, style: TextStyles.font15semiBold),
-      subtitle: participant.fullName != null && participant.fullName != name
-          ? Text(participant.fullName!,
-              style: TextStyles.font12regular
-                  .copyWith(color: ColorManager.normalGrey))
-          : null,
-      trailing: isAdmin
-          ? Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+    final p = RiffPalette.of(context);
+    final username = participant.username;
+    final name = participant.fullName ?? username ?? '';
+    return RiffPersonRow(
+      seed: participant.userId,
+      imageUrl: participant.profileImageUrl,
+      name: name,
+      subtitle: username == null || username == name ? null : '@$username',
+      trailing: participant.role != 'admin'
+          ? null
+          : Container(
+              padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
               decoration: BoxDecoration(
-                color: ColorManager.accent.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8.r),
+                color: p.raised,
+                borderRadius: BorderRadius.circular(10.r),
               ),
               child: Text(
-                s.groupAdminBadge,
-                style: TextStyles.font12semiBold
-                    .copyWith(color: ColorManager.accent),
+                S.of(context).groupAdminBadge,
+                style: RiffText.s12.copyWith(color: p.accentText),
               ),
-            )
-          : null,
+            ),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
