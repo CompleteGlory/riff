@@ -25,6 +25,7 @@ import 'package:riff/features/home/profile_settings/UI/profile_settings_screen.d
     show ProfileSettingsArgs;
 import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Reports whether the OS has notifications turned off for this app.
 typedef NotificationsDeniedCheck = Future<bool> Function();
@@ -130,19 +131,21 @@ class _NotificationsBodyState extends State<_NotificationsBody>
                 ),
             ],
           ),
-          body: switch (state) {
-            NotificationsError(:final message) => AppErrorWidget(
-              message: message,
-              onRetry: context.read<NotificationsCubit>().load,
-            ),
-            NotificationsLoaded() => _list(context, items),
-            _ => ListView.separated(
-              padding: EdgeInsets.all(16.r),
-              itemCount: 6,
-              separatorBuilder: (_, _) => SizedBox(height: 20.h),
-              itemBuilder: (_, _) => const RiffPersonSkeleton(),
-            ),
-          },
+          body: RiffColumn(
+            child: switch (state) {
+              NotificationsError(:final message) => AppErrorWidget(
+                message: message,
+                onRetry: context.read<NotificationsCubit>().load,
+              ),
+              NotificationsLoaded() => _list(context, items),
+              _ => ListView.separated(
+                padding: EdgeInsets.all(16.r),
+                itemCount: 6,
+                separatorBuilder: (_, _) => SizedBox(height: 20.h),
+                itemBuilder: (_, _) => const RiffPersonSkeleton(),
+              ),
+            },
+          ),
         );
       },
     );

@@ -9,6 +9,7 @@ import 'package:riff/features/home/feed/data/repos/feed_repo.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_item.dart';
 import 'package:riff/features/home/notifications/UI/flag_banner.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// A post of the user's that was reported, under the reason why.
 class FlaggedPostDetailScreen extends StatefulWidget {
@@ -63,22 +64,24 @@ class _FlaggedPostDetailScreenState extends State<FlaggedPostDetailScreen> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: RiffAppBar(title: s.flaggedPost),
-      body: ListView(
-        children: [
-          FlagBanner(
-            title: widget.flagTitle ?? s.yourPostFlagged,
-            body: widget.flagBody,
-          ),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(40),
-              child: Center(child: RiffSpinner()),
-            )
-          else if (_error != null)
-            AppErrorWidget(message: _error, onRetry: _fetch)
-          else if (_post != null)
-            PostItem(post: _post!, disableTap: true),
-        ],
+      body: RiffColumn(
+        child: ListView(
+          children: [
+            FlagBanner(
+              title: widget.flagTitle ?? s.yourPostFlagged,
+              body: widget.flagBody,
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: RiffSpinner()),
+              )
+            else if (_error != null)
+              AppErrorWidget(message: _error, onRetry: _fetch)
+            else if (_post != null)
+              PostItem(post: _post!, disableTap: true),
+          ],
+        ),
       ),
     );
   }

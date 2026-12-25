@@ -17,6 +17,7 @@ import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
 import 'package:riff/features/home/chat/logic/cubit/chats_list_cubit.dart';
 import 'package:riff/generated/l10n.dart';
 import 'package:riff/core/utils/media_limits.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 class GroupDetailsScreen extends StatefulWidget {
   final Conversation conversation;
@@ -133,49 +134,51 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
             ),
         ],
       ),
-      body: ListView(
-        padding: EdgeInsets.only(
-          top: 22.h,
-          bottom: 24.h + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          Center(
-            child: GroupPhoto(
-              exists: true,
-              image: _localImage == null ? null : FileImage(_localImage!),
-              imageUrl: _conv.imageUrl,
-              isUploading: _uploadingPhoto,
-              onTap: _isAdmin ? _pickAndUpload : null,
-            ),
+      body: RiffColumn(
+        child: ListView(
+          padding: EdgeInsets.only(
+            top: 22.h,
+            bottom: 24.h + MediaQuery.paddingOf(context).bottom,
           ),
-          SizedBox(height: 24.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            child: Text(
-              _conv.name ?? '',
-              textAlign: TextAlign.center,
-              style: RiffText.s24.copyWith(color: p.text),
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            s.groupMemberCount(members.length),
-            textAlign: TextAlign.center,
-            style: RiffText.s14.copyWith(color: p.muted),
-          ),
-          RiffSectionLabel(s.groupDescriptionLabel),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            child: Text(
-              description.isEmpty ? s.groupNoDescription : description,
-              style: RiffText.s15.copyWith(
-                color: description.isEmpty ? p.muted : p.text,
+          children: [
+            Center(
+              child: GroupPhoto(
+                exists: true,
+                image: _localImage == null ? null : FileImage(_localImage!),
+                imageUrl: _conv.imageUrl,
+                isUploading: _uploadingPhoto,
+                onTap: _isAdmin ? _pickAndUpload : null,
               ),
             ),
-          ),
-          RiffSectionLabel(s.groupMembersSection),
-          for (final member in members) _MemberTile(participant: member),
-        ],
+            SizedBox(height: 24.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Text(
+                _conv.name ?? '',
+                textAlign: TextAlign.center,
+                style: RiffText.s24.copyWith(color: p.text),
+              ),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              s.groupMemberCount(members.length),
+              textAlign: TextAlign.center,
+              style: RiffText.s14.copyWith(color: p.muted),
+            ),
+            RiffSectionLabel(s.groupDescriptionLabel),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Text(
+                description.isEmpty ? s.groupNoDescription : description,
+                style: RiffText.s15.copyWith(
+                  color: description.isEmpty ? p.muted : p.text,
+                ),
+              ),
+            ),
+            RiffSectionLabel(s.groupMembersSection),
+            for (final member in members) _MemberTile(participant: member),
+          ],
+        ),
       ),
     );
   }

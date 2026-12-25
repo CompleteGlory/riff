@@ -26,7 +26,7 @@ let flutterEngine = FlutterEngine(name: "riff")
     // FlutterContacts.getContacts() (no native picker). The visible window belongs
     // to the scene.
     if window == nil {
-      let placeholder = UIWindow(frame: UIScreen.main.bounds)
+      let placeholder = UIWindow(frame: .zero)
       placeholder.rootViewController = UIViewController()
       window = placeholder
     }

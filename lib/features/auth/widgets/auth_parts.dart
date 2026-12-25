@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Log in and sign up: a big title, the form, and a line held at the bottom.
 class AuthPage extends StatelessWidget {
@@ -28,45 +29,50 @@ class AuthPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: p.background,
       appBar: appBar,
-      body: SafeArea(
-        // Not SliverFillRemaining: it asks the form for its intrinsic height,
-        // which text fields overstate, and the footer landed below the screen.
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(height: 14.h),
-                      if (showLogo) ...[
-                        const Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: RiffLogo(),
+      body: RiffColumn(
+        child: SafeArea(
+          // Not SliverFillRemaining: it asks the form for its intrinsic height,
+          // which text fields overstate, and the footer landed below the screen.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: 14.h),
+                        if (showLogo) ...[
+                          const Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: RiffLogo(),
+                          ),
+                          SizedBox(height: 26.h),
+                        ],
+                        Text(
+                          title,
+                          style: RiffText.s34.copyWith(color: p.text),
                         ),
-                        SizedBox(height: 26.h),
+                        SizedBox(height: 8.h),
+                        Text(
+                          subtitle,
+                          style: RiffText.s15.copyWith(color: p.muted),
+                        ),
+                        SizedBox(height: 28.h),
+                        ...children,
+                        SizedBox(height: 20.h),
                       ],
-                      Text(title, style: RiffText.s34.copyWith(color: p.text)),
-                      SizedBox(height: 8.h),
-                      Text(
-                        subtitle,
-                        style: RiffText.s15.copyWith(color: p.muted),
-                      ),
-                      SizedBox(height: 28.h),
-                      ...children,
-                      SizedBox(height: 20.h),
-                    ],
-                  ),
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 12.h),
-                    child: footer,
-                  ),
-                ],
+                    ),
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 12.h),
+                      child: footer,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -244,87 +250,89 @@ class SetupStep extends StatelessWidget {
     final s = S.of(context);
     return Scaffold(
       backgroundColor: p.background,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
-              child: Row(
-                children: [
-                  for (var i = 1; i <= 2; i++) ...[
-                    if (i > 1) SizedBox(width: 6.w),
+      body: RiffColumn(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+                child: Row(
+                  children: [
+                    for (var i = 1; i <= 2; i++) ...[
+                      if (i > 1) SizedBox(width: 6.w),
+                      Expanded(
+                        child: Container(
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: i <= step ? p.accentText : p.raised,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: 16.w, end: 8.w),
+                child: Row(
+                  children: [
                     Expanded(
-                      child: Container(
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: i <= step ? p.accentText : p.raised,
-                          borderRadius: BorderRadius.circular(3),
+                      child: Text(
+                        step == 1 ? s.step1Of2 : s.step2Of2,
+                        style: RiffText.s13.copyWith(color: p.muted),
+                      ),
+                    ),
+                    if (onSkip != null)
+                      TextButton(
+                        onPressed: onSkip,
+                        style: TextButton.styleFrom(
+                          foregroundColor: p.text,
+                          textStyle: RiffText.s14.strong,
+                        ),
+                        child: Text(s.skipBtn),
+                      )
+                    else
+                      SizedBox(height: 48.h),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 18.h),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: RiffText.s34.copyWith(
+                                color: p.text,
+                                fontSize: 32,
+                              ),
+                            ),
+                            SizedBox(height: 6.h),
+                            Text(
+                              subtitle,
+                              style: RiffText.s15.copyWith(color: p.muted),
+                            ),
+                          ],
                         ),
                       ),
                     ),
+                    sliver,
                   ],
-                ],
+                ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsetsDirectional.only(start: 16.w, end: 8.w),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      step == 1 ? s.step1Of2 : s.step2Of2,
-                      style: RiffText.s13.copyWith(color: p.muted),
-                    ),
-                  ),
-                  if (onSkip != null)
-                    TextButton(
-                      onPressed: onSkip,
-                      style: TextButton.styleFrom(
-                        foregroundColor: p.text,
-                        textStyle: RiffText.s14.strong,
-                      ),
-                      child: Text(s.skipBtn),
-                    )
-                  else
-                    SizedBox(height: 48.h),
-                ],
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
+                child: action,
               ),
-            ),
-            Expanded(
-              child: CustomScrollView(
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 18.h),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: RiffText.s34.copyWith(
-                              color: p.text,
-                              fontSize: 32,
-                            ),
-                          ),
-                          SizedBox(height: 6.h),
-                          Text(
-                            subtitle,
-                            style: RiffText.s15.copyWith(color: p.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  sliver,
-                ],
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
-              child: action,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

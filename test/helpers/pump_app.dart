@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riff/generated/l10n.dart';
 
@@ -16,9 +16,8 @@ Future<void> pumpApp(
   Map<String, WidgetBuilder> routes = const {},
 }) async {
   await tester.pumpWidget(
-    ScreenUtilInit(
-      designSize: const Size(375, 812),
-      builder: (_, __) => MaterialApp(
+    RiffScale(
+      builder: (_) => MaterialApp(
         localizationsDelegates: const [
           S.delegate,
           GlobalMaterialLocalizations.delegate,

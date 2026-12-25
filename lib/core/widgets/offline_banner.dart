@@ -70,7 +70,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
     // tidier but sat on top of every screen's AppBar, hiding the title and the
     // chat/notification actions exactly when the user most wants to see what
     // still works.
-    final topInset = MediaQuery.of(context).padding.top;
+    final topInset = MediaQuery.paddingOf(context).top;
     return Column(
       children: [
         AnimatedSwitcher(
@@ -103,11 +103,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
 }
 
 class _StatusBar extends StatelessWidget {
-  const _StatusBar({
-    super.key,
-    required this.offline,
-    required this.topInset,
-  });
+  const _StatusBar({super.key, required this.offline, required this.topInset});
 
   final bool offline;
 
@@ -122,35 +118,39 @@ class _StatusBar extends StatelessWidget {
 
     return Material(
       color: p.raised,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16.w, topInset + 10.h, 16.w, 10.h),
-        child: Row(
-          children: [
-            RiffIcon(
-              offline ? RiffIcons.cloudOff : RiffIcons.check,
-              size: 20.r,
-              color: offline ? p.text : p.accentText,
-            ),
-            SizedBox(width: 10.w),
-            Flexible(
-              child: Text(
-                offline ? s.offlineBannerTitle : s.offlineBackOnline,
-                overflow: TextOverflow.ellipsis,
-                style: RiffText.s14.copyWith(color: p.text),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, topInset + 10.h, 16.w, 10.h),
+          child: Row(
+            children: [
+              RiffIcon(
+                offline ? RiffIcons.cloudOff : RiffIcons.check,
+                size: 20.r,
+                color: offline ? p.text : p.accentText,
               ),
-            ),
-            if (offline) ...[
               SizedBox(width: 10.w),
-              Expanded(
+              Flexible(
                 child: Text(
-                  s.offlineBannerSubtitle,
-                  textAlign: TextAlign.end,
+                  offline ? s.offlineBannerTitle : s.offlineBackOnline,
                   overflow: TextOverflow.ellipsis,
-                  style: RiffText.s13.copyWith(color: p.muted),
+                  style: RiffText.s14.copyWith(color: p.text),
                 ),
               ),
+              if (offline) ...[
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    s.offlineBannerSubtitle,
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: RiffText.s13.copyWith(color: p.muted),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -183,7 +183,10 @@ class OfflineCachedNotice extends StatelessWidget {
           RiffIcon(RiffIcons.info, size: 16.r, color: p.muted),
           SizedBox(width: 8.w),
           Expanded(
-            child: Text(label(s, savedAt), style: RiffText.s13.copyWith(color: p.muted)),
+            child: Text(
+              label(s, savedAt),
+              style: RiffText.s13.copyWith(color: p.muted),
+            ),
           ),
         ],
       ),

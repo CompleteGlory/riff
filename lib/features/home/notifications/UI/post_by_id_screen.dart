@@ -9,6 +9,7 @@ import 'package:riff/features/home/feed/data/repos/feed_repo.dart';
 import 'package:riff/features/home/feed/Ui/widgets/comments/comment_sheet.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_item.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Navigates to a post by its numeric ID. Used by like / comment notifications.
 /// When [openComments] is true the comment sheet is automatically shown after
@@ -79,19 +80,21 @@ class _PostByIdScreenState extends State<PostByIdScreen> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: RiffAppBar(title: S.of(context).postScreenTitle),
-      body: _loading
-          ? const Center(child: RiffSpinner())
-          : _post == null
-          ? AppErrorWidget(message: _error, onRetry: _fetchPost)
-          : RefreshIndicator(
-              onRefresh: _fetchPost,
-              color: p.accentText,
-              backgroundColor: p.raised,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: PostItem(post: _post!, disableTap: true),
+      body: RiffColumn(
+        child: _loading
+            ? const Center(child: RiffSpinner())
+            : _post == null
+            ? AppErrorWidget(message: _error, onRetry: _fetchPost)
+            : RefreshIndicator(
+                onRefresh: _fetchPost,
+                color: p.accentText,
+                backgroundColor: p.raised,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: PostItem(post: _post!, disableTap: true),
+                ),
               ),
-            ),
+      ),
     );
   }
 }

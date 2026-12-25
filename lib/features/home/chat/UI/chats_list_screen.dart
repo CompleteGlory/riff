@@ -21,6 +21,7 @@ import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/core/helpers/constants.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 class ChatsListScreen extends StatefulWidget {
   const ChatsListScreen({super.key});
@@ -282,114 +283,120 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
-            child: RiffSearchField(
-              controller: _searchCtrl,
-              hint: s.searchConversationsHint,
+      body: RiffColumn(
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
+              child: RiffSearchField(
+                controller: _searchCtrl,
+                hint: s.searchConversationsHint,
+              ),
             ),
-          ),
-          if (_query.isEmpty)
-            TabBar(
-              controller: _tabs,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(text: s.chatTabChats),
-                Tab(text: s.chatTabRequests),
-              ],
-              labelStyle: RiffText.s15,
-              unselectedLabelStyle: RiffText.s15,
-              labelColor: p.text,
-              unselectedLabelColor: p.muted,
-              labelPadding: EdgeInsets.symmetric(horizontal: 12.w),
-              padding: EdgeInsets.symmetric(horizontal: 4.w),
-              indicatorColor: p.accentText,
-              indicatorWeight: 3,
-              dividerColor: p.line,
+            if (_query.isEmpty)
+              TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [
+                  Tab(text: s.chatTabChats),
+                  Tab(text: s.chatTabRequests),
+                ],
+                labelStyle: RiffText.s15,
+                unselectedLabelStyle: RiffText.s15,
+                labelColor: p.text,
+                unselectedLabelColor: p.muted,
+                labelPadding: EdgeInsets.symmetric(horizontal: 12.w),
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                indicatorColor: p.accentText,
+                indicatorWeight: 3,
+                dividerColor: p.line,
+              ),
+
+            // Loading indicator for user search
+            BlocBuilder<UserSearchCubit, UserSearchState>(
+              builder: (_, search) => search.isSearching
+                  ? LinearProgressIndicator(
+                      minHeight: 2,
+                      color: p.accentText,
+                      backgroundColor: p.line,
+                    )
+                  : const SizedBox.shrink(),
             ),
 
-          // Loading indicator for user search
-          BlocBuilder<UserSearchCubit, UserSearchState>(
-            builder: (_, search) => search.isSearching
-                ? LinearProgressIndicator(
-                    minHeight: 2,
-                    color: p.accentText,
-                    backgroundColor: p.line,
-                  )
-                : const SizedBox.shrink(),
-          ),
-
-          // Says which list is a snapshot; the global banner says why.
-          BlocBuilder<ChatsListCubit, ChatsListState>(
-            builder: (ctx, _) {
-              final cubit = ctx.read<ChatsListCubit>();
-              if (!cubit.isShowingCached) return const SizedBox.shrink();
-              return OfflineCachedNotice(savedAt: cubit.cacheSavedAt);
-            },
-          ),
-
-          Expanded(
-            child: BlocBuilder<ChatsListCubit, ChatsListState>(
-              builder: (ctx, state) {
-                // Build the set of user IDs already in conversations
-                if (state is ChatsListLoaded) {
-                  _existingUserIds = state.conversations
-                      .where((c) => c.type == 'direct' && c.otherUser != null)
-                      .map((c) => c.otherUser!.id)
-                      .toSet();
-                }
-
-                if (_query.isNotEmpty) {
-                  return _SearchResults(
-                    query: _query,
-                    state: state,
-                    userResults: context.watch<UserSearchCubit>().state.results,
-                    existingUserIds: _existingUserIds,
-                    onConvTap: _openChat,
-                    onUserTap: _startChat,
-                    filterConvs: _filterConvs,
-                    myId: _myId,
-                  );
-                }
-
-                // Normal tabs view
-                if (state is ChatsListLoading) {
-                  return const _LoadingRows();
-                }
-                if (state is ChatsListError) {
-                  return RiffEmptyState(
-                    art: RiffArt.techno,
-                    title: s.somethingWentWrong,
-                    body: s.checkConnectionTryAgain,
-                    actionLabel: s.retryBtn,
-                    onAction: () => ctx.read<ChatsListCubit>().load(),
-                  );
-                }
-                if (state is ChatsListLoaded) {
-                  return TabBarView(
-                    controller: _tabs,
-                    children: [
-                      _ConversationList(
-                        conversations: state.conversations,
-                        onTap: _openChat,
-                        onLongPress: (conv) => _showConvOptions(context, conv),
-                        myId: _myId,
-                      ),
-                      _RequestList(
-                        requests: state.requests,
-                        onTap: _openRequest,
-                      ),
-                    ],
-                  );
-                }
-                return const SizedBox();
+            // Says which list is a snapshot; the global banner says why.
+            BlocBuilder<ChatsListCubit, ChatsListState>(
+              builder: (ctx, _) {
+                final cubit = ctx.read<ChatsListCubit>();
+                if (!cubit.isShowingCached) return const SizedBox.shrink();
+                return OfflineCachedNotice(savedAt: cubit.cacheSavedAt);
               },
             ),
-          ),
-        ],
+
+            Expanded(
+              child: BlocBuilder<ChatsListCubit, ChatsListState>(
+                builder: (ctx, state) {
+                  // Build the set of user IDs already in conversations
+                  if (state is ChatsListLoaded) {
+                    _existingUserIds = state.conversations
+                        .where((c) => c.type == 'direct' && c.otherUser != null)
+                        .map((c) => c.otherUser!.id)
+                        .toSet();
+                  }
+
+                  if (_query.isNotEmpty) {
+                    return _SearchResults(
+                      query: _query,
+                      state: state,
+                      userResults: context
+                          .watch<UserSearchCubit>()
+                          .state
+                          .results,
+                      existingUserIds: _existingUserIds,
+                      onConvTap: _openChat,
+                      onUserTap: _startChat,
+                      filterConvs: _filterConvs,
+                      myId: _myId,
+                    );
+                  }
+
+                  // Normal tabs view
+                  if (state is ChatsListLoading) {
+                    return const _LoadingRows();
+                  }
+                  if (state is ChatsListError) {
+                    return RiffEmptyState(
+                      art: RiffArt.techno,
+                      title: s.somethingWentWrong,
+                      body: s.checkConnectionTryAgain,
+                      actionLabel: s.retryBtn,
+                      onAction: () => ctx.read<ChatsListCubit>().load(),
+                    );
+                  }
+                  if (state is ChatsListLoaded) {
+                    return TabBarView(
+                      controller: _tabs,
+                      children: [
+                        _ConversationList(
+                          conversations: state.conversations,
+                          onTap: _openChat,
+                          onLongPress: (conv) =>
+                              _showConvOptions(context, conv),
+                          myId: _myId,
+                        ),
+                        _RequestList(
+                          requests: state.requests,
+                          onTap: _openRequest,
+                        ),
+                      ],
+                    );
+                  }
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -257,62 +257,84 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     action: const ProfileMenuButton(),
                   ),
                 ),
-                const SliverToBoxAdapter(
-                  child: NowPlayingCard(isOwnProfile: true),
-                ),
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      BlocBuilder<ProfileCubit, ProfileState>(
-                        buildWhen: (_, state) => state is ProfileSuccess,
-                        builder: (context, _) => ProfileCounts(
-                          posts: _cubit.posts.length,
-                          followers: _profile.followersCount,
-                          following: _profile.followingCount,
-                          onFollowers: () =>
-                              _openList(FollowListType.followers),
-                          onFollowing: () =>
-                              _openList(FollowListType.following),
-                        ),
+                SliverSafeArea(
+                  top: false,
+                  bottom: false,
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      const SliverToBoxAdapter(
+                        child: NowPlayingCard(isOwnProfile: true),
                       ),
-                      ProfileBio(_profile.bio),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 16.h),
-                        child: Row(
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
-                              child: RiffButton(
-                                label: s.editProfileBtn,
-                                kind: RiffButtonKind.quiet,
-                                onPressed: _editProfile,
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
                             BlocBuilder<ProfileCubit, ProfileState>(
-                              builder: (context, state) => RiffRoundButton(
-                                icon: RiffIcons.camera,
-                                label: s.changePhoto,
-                                onPressed: state is ProfileImageUploading
-                                    ? null
-                                    : _changePhoto,
+                              buildWhen: (_, state) => state is ProfileSuccess,
+                              builder: (context, _) => ProfileCounts(
+                                posts: _cubit.posts.length,
+                                followers: _profile.followersCount,
+                                following: _profile.followingCount,
+                                onFollowers: () =>
+                                    _openList(FollowListType.followers),
+                                onFollowing: () =>
+                                    _openList(FollowListType.following),
                               ),
                             ),
+                            ProfileBio(_profile.bio),
+                            ProfileActions(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  16.w,
+                                  14.h,
+                                  16.w,
+                                  16.h,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: RiffButton(
+                                        label: s.editProfileBtn,
+                                        kind: RiffButtonKind.quiet,
+                                        onPressed: _editProfile,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    BlocBuilder<ProfileCubit, ProfileState>(
+                                      builder: (context, state) =>
+                                          RiffRoundButton(
+                                            icon: RiffIcons.camera,
+                                            label: s.changePhoto,
+                                            onPressed:
+                                                state is ProfileImageUploading
+                                                ? null
+                                                : _changePhoto,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (tags.isNotEmpty)
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  16.w,
+                                  0,
+                                  16.w,
+                                  16.h,
+                                ),
+                                child: MusicTags(tags),
+                              ),
                           ],
                         ),
                       ),
-                      if (tags.isNotEmpty)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
-                          child: MusicTags(tags),
+                      _posts(),
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: MediaQuery.paddingOf(context).bottom + 16.h,
                         ),
+                      ),
                     ],
-                  ),
-                ),
-                _posts(),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.paddingOf(context).bottom + 16.h,
                   ),
                 ),
               ],

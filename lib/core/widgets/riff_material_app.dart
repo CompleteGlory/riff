@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/routing/app_router.dart';
 import 'package:riff/core/routing/navigation_service.dart';
 import 'package:riff/core/routing/routes.dart';
@@ -9,8 +8,9 @@ import 'package:riff/core/themes/app_theme.dart';
 import 'package:riff/core/widgets/offline_banner.dart';
 import 'package:riff/core/widgets/upload_overlay.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
-/// The [MaterialApp] for Riff, wrapped in [ScreenUtilInit].
+/// The [MaterialApp] for Riff, wrapped in [RiffScale].
 ///
 /// Accepts [themeMode] and [locale] from the parent BlocBuilders so those
 /// remain reactive, while keeping all routing and localisation config here.
@@ -32,10 +32,8 @@ class RiffMaterialApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ScreenUtilInit(
-      designSize: const Size(375, 812),
-      minTextAdapt: true,
-      builder: (_, __) => MaterialApp(
+    return RiffScale(
+      builder: (_) => MaterialApp(
         title: 'Riff',
         // The app's single root navigator key. Everything that navigates
         // without a BuildContext (401 handling, push-notification taps) uses

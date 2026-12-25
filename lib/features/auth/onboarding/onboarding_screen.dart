@@ -8,6 +8,7 @@ import 'package:riff/core/widgets/riff_record.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/auth/widgets/auth_parts.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 class OnBoardingScreen extends StatelessWidget {
   const OnBoardingScreen({super.key});
@@ -16,6 +17,7 @@ class OnBoardingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     const p = RiffPalette.dark;
+    final wide = MediaQuery.sizeOf(context).width >= kRiffWide;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Dark clock and battery: the top of the screen is always orange.
       value: SystemUiOverlayStyle.dark,
@@ -44,8 +46,12 @@ class OnBoardingScreen extends StatelessWidget {
                         top: 70.h,
                         child: Image.asset(
                           'assets/images/bassist.png',
-                          fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
+                          // Filling a wide screen would crop him at the
+                          // glasses.
+                          fit: wide ? BoxFit.contain : BoxFit.cover,
+                          alignment: wide
+                              ? Alignment.bottomCenter
+                              : Alignment.topCenter,
                           excludeFromSemantics: true,
                         ),
                       ),
@@ -66,39 +72,43 @@ class OnBoardingScreen extends StatelessWidget {
                 ),
                 child: SafeArea(
                   top: false,
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(16.w, 26.h, 16.w, 14.h),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          s.defineYourself,
-                          style: RiffText.s34.copyWith(
-                            color: p.text,
-                            fontSize: 40,
-                            letterSpacing: -.8,
+                  child: RiffColumn(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(16.w, 26.h, 16.w, 14.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            s.defineYourself,
+                            style: RiffText.s34.copyWith(
+                              color: p.text,
+                              fontSize: 40,
+                              letterSpacing: -.8,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 10.h),
-                        Text(
-                          s.shareYourSound,
-                          style: RiffText.s15.copyWith(color: p.muted),
-                        ),
-                        SizedBox(height: 24.h),
-                        RiffButton(
-                          label: s.getStarted,
-                          onPressed: () =>
-                              Navigator.pushNamed(context, Routes.instruments),
-                        ),
-                        // Someone who already has an account shouldn't have to go
-                        // through choosing instruments and genres to reach it.
-                        AuthLink(
-                          question: s.alreadyHaveAnAccount,
-                          link: s.loginLink,
-                          onPressed: () =>
-                              Navigator.pushNamed(context, Routes.login),
-                        ),
-                      ],
+                          SizedBox(height: 10.h),
+                          Text(
+                            s.shareYourSound,
+                            style: RiffText.s15.copyWith(color: p.muted),
+                          ),
+                          SizedBox(height: 24.h),
+                          RiffButton(
+                            label: s.getStarted,
+                            onPressed: () => Navigator.pushNamed(
+                              context,
+                              Routes.instruments,
+                            ),
+                          ),
+                          // Someone who already has an account shouldn't have to go
+                          // through choosing instruments and genres to reach it.
+                          AuthLink(
+                            question: s.alreadyHaveAnAccount,
+                            link: s.loginLink,
+                            onPressed: () =>
+                                Navigator.pushNamed(context, Routes.login),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

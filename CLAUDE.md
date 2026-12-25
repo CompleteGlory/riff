@@ -117,6 +117,12 @@ missing. Use these rather than `ColorManager` / `TextStyles`:
   and genre. `MusicIcons.byName` finds it; a new name needs a new drawing.
 - `lib/core/widgets/riff_record.dart`: `RiffRecord`, the record used for missing
   photos, empty states and the profile header.
+- `lib/core/widgets/riff_layout.dart`: fitting every screen size, above all the
+  folding iPhone Duo (466 x 678 closed, 951 x 669 open, resized while running).
+  Wrap a page's body in `RiffColumn`, and take grid columns from
+  `riffGridColumns`. The Duo's camera and clock sit in a strip down the **right**
+  side, so never assume the left and right safe margins match. `RiffScale` sets
+  up `.w`/`.h`/`.r`; don't use `ScreenUtilInit` directly.
 - `lib/core/widgets/riff_icon.dart`: the icon set (`RiffIcon(RiffIcons.send)`).
 - `lib/core/widgets/riff_ui.dart`: app bar, buttons, fields, rows, empty states,
   chips, sheets, dialogs, snackbars, forms (`RiffFormPage`, `RiffField`) and
@@ -780,6 +786,7 @@ test file has a co-located `.md` explaining coverage, mocks and gotchas:
 | Duplicate-conversation collapsing | `test/features/home/chat/logic/cubit/conversation_dedupe_test.dart` | [conversation_dedupe_test.md](test/features/home/chat/logic/cubit/conversation_dedupe_test.md) |
 | Chats list dedupe wiring | `test/features/home/chat/logic/cubit/chats_list_cubit_test.dart` | [chats_list_cubit_test.md](test/features/home/chat/logic/cubit/chats_list_cubit_test.md) |
 | Notification rows, taps, follow answers, mark-all-read | `test/features/home/notifications/UI/notifications_screen_test.dart` | [notifications_screen_test.md](test/features/home/notifications/UI/notifications_screen_test.md) |
+| Fitting the iPhone Duo and other sizes | `test/core/widgets/riff_layout_test.dart` | [riff_layout_test.md](test/core/widgets/riff_layout_test.md) |
 | Instrument and genre drawings, the record | `test/core/widgets/music_icon_test.dart` | [music_icon_test.md](test/core/widgets/music_icon_test.md) |
 | Requests: refresh skipped for sign-in endpoints | `test/core/networks/dio_factory_test.dart` | [dio_factory_test.md](test/core/networks/dio_factory_test.md) |
 | One start page, status bar icons | `test/core/widgets/riff_material_app_test.dart` | [riff_material_app_test.md](test/core/widgets/riff_material_app_test.md) |

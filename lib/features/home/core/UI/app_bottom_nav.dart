@@ -4,6 +4,7 @@ import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// The five tabs. The middle one starts a post, so it is the accent action.
 class AppBottomNav extends StatelessWidget {
@@ -40,38 +41,41 @@ class AppBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         minimum: EdgeInsets.only(bottom: 12.h),
-        child: Container(
-          height: 64.h,
-          margin: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
-          padding: EdgeInsets.all(7.r),
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(32.h),
-            border: Border.all(color: p.line),
-          ),
-          child: Row(
-            children: [
-              tab(0, RiffIcons.home, s.tabHome),
-              tab(1, RiffIcons.search, s.searchTitle),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  label: s.tabPost,
-                  child: InkResponse(
-                    onTap: () => cubit.changeScreen(2),
-                    child: Center(
-                      child: AspectRatio(
-                        aspectRatio: 1,
-                        child: DecoratedBox(
-                          decoration: const BoxDecoration(
-                            color: RiffPalette.accent,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: RiffIcon(
-                              RiffIcons.plus,
-                              size: 24.r,
-                              color: RiffPalette.ink,
+        child: RiffColumn(
+          maxWidth: 480,
+          child: Container(
+            height: 64.h,
+            margin: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
+            padding: EdgeInsets.all(7.r),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(32.h),
+              border: Border.all(color: p.line),
+            ),
+            child: Row(
+              children: [
+                tab(0, RiffIcons.home, s.tabHome),
+                tab(1, RiffIcons.search, s.searchTitle),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: s.tabPost,
+                    child: InkResponse(
+                      onTap: () => cubit.changeScreen(2),
+                      child: Center(
+                        child: AspectRatio(
+                          aspectRatio: 1,
+                          child: DecoratedBox(
+                            decoration: const BoxDecoration(
+                              color: RiffPalette.accent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: RiffIcon(
+                                RiffIcons.plus,
+                                size: 24.r,
+                                color: RiffPalette.ink,
+                              ),
                             ),
                           ),
                         ),
@@ -79,10 +83,10 @@ class AppBottomNav extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-              tab(3, RiffIcons.reels, s.reelsTitle),
-              tab(4, RiffIcons.profile, s.tabProfile),
-            ],
+                tab(3, RiffIcons.reels, s.reelsTitle),
+                tab(4, RiffIcons.profile, s.tabProfile),
+              ],
+            ),
           ),
         ),
       ),

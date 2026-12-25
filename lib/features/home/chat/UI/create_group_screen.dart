@@ -16,6 +16,7 @@ import 'package:riff/features/home/chat/logic/cubit/user_search_cubit.dart';
 import 'package:riff/features/home/search/data/models/search_user.dart';
 import 'package:riff/generated/l10n.dart';
 import 'package:riff/core/utils/media_limits.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 class CreateGroupScreen extends StatefulWidget {
   const CreateGroupScreen({super.key});
@@ -190,103 +191,112 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         ],
       ),
       // One scroll view, so the keyboard can't squeeze the results to nothing.
-      body: CustomScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 22.h, 16.w, 0),
-            sliver: SliverList.list(
-              children: [
-                Center(
-                  child: GroupPhoto(
-                    image: _groupImage == null ? null : FileImage(_groupImage!),
-                    isUploading: _uploadingImage,
-                    onTap: _pickGroupPhoto,
+      body: RiffColumn(
+        child: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16.w, 22.h, 16.w, 0),
+              sliver: SliverList.list(
+                children: [
+                  Center(
+                    child: GroupPhoto(
+                      image: _groupImage == null
+                          ? null
+                          : FileImage(_groupImage!),
+                      isUploading: _uploadingImage,
+                      onTap: _pickGroupPhoto,
+                    ),
                   ),
+                  SizedBox(height: 24.h),
+                  RiffField(
+                    label: s.groupNameHint,
+                    controller: _nameCtrl,
+                    error: _nameMissing ? s.groupNameRequired : null,
+                    onChanged: (_) {
+                      if (_nameMissing) setState(() => _nameMissing = false);
+                    },
+                  ),
+                  SizedBox(height: 18.h),
+                  RiffField(
+                    label: s.groupDescriptionHint,
+                    controller: _descCtrl,
+                    maxLines: 3,
+                  ),
+                  SizedBox(height: 18.h),
+                  RiffSearchField(
+                    controller: _searchCtrl,
+                    hint: s.searchUsersHint,
+                    onChanged: _search,
+                  ),
+                  SizedBox(height: 12.h),
+                  if (_selected.isNotEmpty)
+                    Wrap(
+                      spacing: 8.w,
+                      runSpacing: 8.h,
+                      children: [
+                        for (final user in _selected)
+                          _MemberChip(
+                            user: user,
+                            onRemove: () => _toggle(user),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            if (search.isSearching && search.results.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(40.r),
+                  child: const Center(child: RiffSpinner()),
                 ),
-                SizedBox(height: 24.h),
-                RiffField(
-                  label: s.groupNameHint,
-                  controller: _nameCtrl,
-                  error: _nameMissing ? s.groupNameRequired : null,
-                  onChanged: (_) {
-                    if (_nameMissing) setState(() => _nameMissing = false);
-                  },
-                ),
-                SizedBox(height: 18.h),
-                RiffField(
-                  label: s.groupDescriptionHint,
-                  controller: _descCtrl,
-                  maxLines: 3,
-                ),
-                SizedBox(height: 18.h),
-                RiffSearchField(
-                  controller: _searchCtrl,
-                  hint: s.searchUsersHint,
-                  onChanged: _search,
-                ),
-                SizedBox(height: 12.h),
-                if (_selected.isNotEmpty)
-                  Wrap(
-                    spacing: 8.w,
-                    runSpacing: 8.h,
+              )
+            else if (query.isNotEmpty && search.results.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(40.r),
+                  child: Column(
                     children: [
-                      for (final user in _selected)
-                        _MemberChip(user: user, onRemove: () => _toggle(user)),
+                      RiffIcon(RiffIcons.search, size: 30.r, color: p.muted),
+                      SizedBox(height: 10.h),
+                      Text(
+                        s.noResultsForQuery(query),
+                        textAlign: TextAlign.center,
+                        style: RiffText.s15.copyWith(color: p.muted),
+                      ),
                     ],
                   ),
-              ],
-            ),
-          ),
-          if (search.isSearching && search.results.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.all(40.r),
-                child: const Center(child: RiffSpinner()),
-              ),
-            )
-          else if (query.isNotEmpty && search.results.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.all(40.r),
-                child: Column(
-                  children: [
-                    RiffIcon(RiffIcons.search, size: 30.r, color: p.muted),
-                    SizedBox(height: 10.h),
-                    Text(
-                      s.noResultsForQuery(query),
-                      textAlign: TextAlign.center,
-                      style: RiffText.s15.copyWith(color: p.muted),
-                    ),
-                  ],
                 ),
+              )
+            else
+              SliverList.builder(
+                itemCount: search.results.length,
+                itemBuilder: (_, i) {
+                  final user = search.results[i];
+                  final selected = _isSelected(user.id);
+                  return Semantics(
+                    selected: selected,
+                    child: RiffPersonRow(
+                      seed: user.id,
+                      imageUrl: user.profileImageUrl,
+                      name: user.fullName.isEmpty
+                          ? user.username
+                          : user.fullName,
+                      subtitle: '@${user.username}',
+                      trailing: _Tick(on: selected),
+                      onTap: () => _toggle(user),
+                    ),
+                  );
+                },
               ),
-            )
-          else
-            SliverList.builder(
-              itemCount: search.results.length,
-              itemBuilder: (_, i) {
-                final user = search.results[i];
-                final selected = _isSelected(user.id);
-                return Semantics(
-                  selected: selected,
-                  child: RiffPersonRow(
-                    seed: user.id,
-                    imageUrl: user.profileImageUrl,
-                    name: user.fullName.isEmpty ? user.username : user.fullName,
-                    subtitle: '@${user.username}',
-                    trailing: _Tick(on: selected),
-                    onTap: () => _toggle(user),
-                  ),
-                );
-              },
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 24.h + MediaQuery.paddingOf(context).bottom,
+              ),
             ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 24.h + MediaQuery.paddingOf(context).bottom,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

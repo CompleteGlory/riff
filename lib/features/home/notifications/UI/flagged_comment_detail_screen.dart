@@ -13,6 +13,7 @@ import 'package:riff/features/home/feed/data/repos/feed_repo.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_item.dart';
 import 'package:riff/features/home/notifications/UI/flag_banner.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// A comment of the user's that was reported, under the reason why, with the
 /// post it was on.
@@ -86,72 +87,74 @@ class _FlaggedCommentDetailScreenState
     return Scaffold(
       backgroundColor: p.background,
       appBar: RiffAppBar(title: s.flaggedComment),
-      body: ListView(
-        children: [
-          FlagBanner(
-            title: widget.flagTitle ?? s.yourCommentFlagged,
-            body: widget.flagBody,
-          ),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(40),
-              child: Center(child: RiffSpinner()),
-            )
-          else if (_error != null)
-            AppErrorWidget(message: _error, onRetry: _fetch)
-          else ...[
-            if (_comment == null)
-              Padding(
-                padding: EdgeInsets.all(24.r),
-                child: Text(
-                  s.commentUnavailable,
-                  textAlign: TextAlign.center,
-                  style: RiffText.s15.copyWith(color: p.muted),
-                ),
+      body: RiffColumn(
+        child: ListView(
+          children: [
+            FlagBanner(
+              title: widget.flagTitle ?? s.yourCommentFlagged,
+              body: widget.flagBody,
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: RiffSpinner()),
               )
-            else
-              Padding(
-                padding: EdgeInsets.all(16.r),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    RiffAvatar(
-                      seed: _comment!.author?.id ?? '',
-                      imageUrl: _comment!.author?.profileImageUrl,
-                      size: 38,
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _comment!.author?.fullName ?? s.unknown,
-                            style: muted,
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            _comment!.content ?? '',
-                            style: RiffText.s15.copyWith(color: p.text),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(timeAgo(_comment!.createdAt), style: muted),
-                        ],
+            else if (_error != null)
+              AppErrorWidget(message: _error, onRetry: _fetch)
+            else ...[
+              if (_comment == null)
+                Padding(
+                  padding: EdgeInsets.all(24.r),
+                  child: Text(
+                    s.commentUnavailable,
+                    textAlign: TextAlign.center,
+                    style: RiffText.s15.copyWith(color: p.muted),
+                  ),
+                )
+              else
+                Padding(
+                  padding: EdgeInsets.all(16.r),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RiffAvatar(
+                        seed: _comment!.author?.id ?? '',
+                        imageUrl: _comment!.author?.profileImageUrl,
+                        size: 38,
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _comment!.author?.fullName ?? s.unknown,
+                              style: muted,
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              _comment!.content ?? '',
+                              style: RiffText.s15.copyWith(color: p.text),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(timeAgo(_comment!.createdAt), style: muted),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            if (_post != null) ...[
-              Divider(height: 1, color: p.line),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
-                child: Text(s.commentWasOnPost, style: muted),
-              ),
-              PostItem(post: _post!, disableTap: true),
+              if (_post != null) ...[
+                Divider(height: 1, color: p.line),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+                  child: Text(s.commentWasOnPost, style: muted),
+                ),
+                PostItem(post: _post!, disableTap: true),
+              ],
             ],
           ],
-        ],
+        ),
       ),
     );
   }

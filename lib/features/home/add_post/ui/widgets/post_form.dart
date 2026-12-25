@@ -16,6 +16,7 @@ import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_media.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// How many photos and videos one post holds.
 const kMaxPostMedia = 10;
@@ -141,135 +142,140 @@ class _PostFormState extends State<PostForm> {
     final takesMedia = widget.onAdd != null;
     return Scaffold(
       backgroundColor: p.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              height: 60,
-              padding: EdgeInsetsDirectional.only(start: 8.w, end: 16.w),
-              child: NavigationToolbar(
-                leading: Center(
-                  widthFactor: 1,
-                  child: TextButton(
-                    onPressed: widget.onCancel,
-                    child: Text(
-                      s.cancelBtn,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: RiffText.s15.copyWith(color: p.muted),
+      body: RiffColumn(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                height: 60,
+                padding: EdgeInsetsDirectional.only(start: 8.w, end: 16.w),
+                child: NavigationToolbar(
+                  leading: Center(
+                    widthFactor: 1,
+                    child: TextButton(
+                      onPressed: widget.onCancel,
+                      child: Text(
+                        s.cancelBtn,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: RiffText.s15.copyWith(color: p.muted),
+                      ),
+                    ),
+                  ),
+                  middle: Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: RiffText.s18.copyWith(color: p.text),
+                  ),
+                  trailing: ValueListenableBuilder(
+                    valueListenable: widget.content,
+                    builder: (_, value, _) => RiffButton(
+                      label: widget.actionLabel,
+                      small: true,
+                      loading: widget.busy,
+                      onPressed:
+                          value.text.trim().isEmpty && widget.media.isEmpty
+                          ? null
+                          : _submit,
                     ),
                   ),
                 ),
-                middle: Text(
-                  widget.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: RiffText.s18.copyWith(color: p.text),
-                ),
-                trailing: ValueListenableBuilder(
-                  valueListenable: widget.content,
-                  builder: (_, value, _) => RiffButton(
-                    label: widget.actionLabel,
-                    small: true,
-                    loading: widget.busy,
-                    onPressed: value.text.trim().isEmpty && widget.media.isEmpty
-                        ? null
-                        : _submit,
-                  ),
-                ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.all(16.r),
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      RiffAvatar(seed: _myId, imageUrl: _myPhoto),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: TextField(
-                          controller: widget.content,
-                          minLines: 2,
-                          maxLines: null,
-                          keyboardType: TextInputType.multiline,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: RiffText.s18.copyWith(color: p.text),
-                          cursorColor: p.accentText,
-                          decoration: InputDecoration(
-                            hintText: widget.hint,
-                            hintMaxLines: 3,
-                            hintStyle: RiffText.s18.copyWith(color: p.muted),
-                            isDense: true,
-                            filled: false,
-                            contentPadding: EdgeInsets.symmetric(vertical: 8.h),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.all(16.r),
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        RiffAvatar(seed: _myId, imageUrl: _myPhoto),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: TextField(
+                            controller: widget.content,
+                            minLines: 2,
+                            maxLines: null,
+                            keyboardType: TextInputType.multiline,
+                            textCapitalization: TextCapitalization.sentences,
+                            style: RiffText.s18.copyWith(color: p.text),
+                            cursorColor: p.accentText,
+                            decoration: InputDecoration(
+                              hintText: widget.hint,
+                              hintMaxLines: 3,
+                              hintStyle: RiffText.s18.copyWith(color: p.muted),
+                              isDense: true,
+                              filled: false,
+                              contentPadding: EdgeInsets.symmetric(
+                                vertical: 8.h,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  if (widget.about != null) ...[
-                    SizedBox(height: 14.h),
-                    widget.about!,
-                  ],
-                  if (widget.media.isNotEmpty) ...[
-                    SizedBox(height: 14.h),
-                    GridView.count(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: EdgeInsets.zero,
-                      crossAxisCount: 3,
-                      mainAxisSpacing: 8.r,
-                      crossAxisSpacing: 8.r,
-                      children: [
-                        for (final (i, item) in widget.media.indexed)
-                          _MediaCell(
-                            key: ValueKey(item is File ? item.path : item),
-                            item: item,
-                            onRemove: () => widget.onRemove!(i),
-                          ),
-                        if (takesMedia && _room > 0)
-                          _AddMore(onTap: () => unawaited(_openCamera())),
                       ],
                     ),
+                    if (widget.about != null) ...[
+                      SizedBox(height: 14.h),
+                      widget.about!,
+                    ],
+                    if (widget.media.isNotEmpty) ...[
+                      SizedBox(height: 14.h),
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.zero,
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 8.r,
+                        crossAxisSpacing: 8.r,
+                        children: [
+                          for (final (i, item) in widget.media.indexed)
+                            _MediaCell(
+                              key: ValueKey(item is File ? item.path : item),
+                              item: item,
+                              onRemove: () => widget.onRemove!(i),
+                            ),
+                          if (takesMedia && _room > 0)
+                            _AddMore(onTap: () => unawaited(_openCamera())),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            if (takesMedia) ...[
-              SizedBox(height: 8.h),
-              GalleryStrip(
-                allowVideo: true,
-                onPicked: _pick,
-                leading: StripTile(
-                  label: s.openCameraLabel,
-                  color: RiffPalette.accent,
-                  onTap: () => unawaited(_openCamera()),
-                  child: RiffIcon(
-                    RiffIcons.camera,
-                    size: 24.r,
-                    color: RiffPalette.ink,
-                  ),
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    s.videosUpToMinutes(
-                      '${kMaxGalleryVideoDuration.inMinutes}',
+              if (takesMedia) ...[
+                SizedBox(height: 8.h),
+                GalleryStrip(
+                  allowVideo: true,
+                  onPicked: _pick,
+                  leading: StripTile(
+                    label: s.openCameraLabel,
+                    color: RiffPalette.accent,
+                    onTap: () => unawaited(_openCamera()),
+                    child: RiffIcon(
+                      RiffIcons.camera,
+                      size: 24.r,
+                      color: RiffPalette.ink,
                     ),
-                    style: RiffText.s12.copyWith(color: p.muted),
                   ),
                 ),
-              ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      s.videosUpToMinutes(
+                        '${kMaxGalleryVideoDuration.inMinutes}',
+                      ),
+                      style: RiffText.s12.copyWith(color: p.muted),
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

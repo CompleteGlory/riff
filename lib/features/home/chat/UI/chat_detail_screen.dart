@@ -19,6 +19,7 @@ import 'package:riff/core/widgets/offline_banner.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 class ChatDetailScreen extends StatefulWidget {
   final Conversation conversation;
@@ -186,202 +187,212 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           ),
         ],
       ),
-      body: BlocConsumer<ChatCubit, ChatState>(
-        listenWhen: (prev, cur) {
-          if (cur is ChatDeleted) return true;
-          // Scroll to bottom only when a new message arrives at the front
-          if (prev is ChatLoaded && cur is ChatLoaded) {
-            return cur.messages.isNotEmpty &&
-                (prev.messages.isEmpty ||
-                    cur.messages.first.id != prev.messages.first.id);
-          }
-          return cur is ChatLoaded && prev is ChatLoading;
-        },
-        listener: (ctx, state) {
-          if (state is ChatDeleted) {
-            if (_declining) return;
-            ctx.read<ChatsListCubit>().removeConversation(
-              widget.conversation.id,
-            );
-            Navigator.pop(ctx);
-            showRiffSnack(
-              ctx,
-              S.of(ctx).conversationDeleted,
-              icon: RiffIcons.check,
-            );
-            return;
-          }
-          _scrollToBottom();
-        },
-        builder: (ctx, state) {
-          if (state is ChatLoading) {
-            return const _LoadingThread();
-          }
-          if (state is ChatError) {
-            return RiffEmptyState(
-              art: RiffArt.techno,
-              title: S.of(ctx).somethingWentWrong,
-              body: S.of(ctx).checkConnectionTryAgain,
-              actionLabel: S.of(ctx).retryBtn,
-              onAction: () => ctx.read<ChatCubit>().open(widget.conversation),
-            );
-          }
-          if (state is ChatLoaded) {
-            final isRequest = state.conversation.isRequest;
-            // Extra slot at the end (top in reverse) for the request info tile
-            final requestInfoCount = isRequest ? 1 : 0;
-            return Column(
-              children: [
-                // Say so when this history came off disk rather than the server.
-                if (state.isFromCache) const OfflineCachedNotice(),
-                Expanded(
-                  child: state.messages.isEmpty && !isRequest
-                      ? RiffEmptyState(
-                          art: conv.isGroup ? RiffArt.jazz : RiffArt.saxophone,
-                          title: conv.isGroup
-                              ? S.of(ctx).groupStartTitle
-                              : S.of(ctx).chatStartTitle,
-                          body: conv.isGroup
-                              ? S.of(ctx).groupStartBody
-                              : S.of(ctx).chatStartBody(conv.displayName),
-                        )
-                      : ListView.builder(
-                          controller: _scrollCtrl,
-                          reverse:
-                              true, // index 0 at bottom → newest visible without scrolling
-                          padding: EdgeInsets.symmetric(vertical: 12.h),
-                          itemCount: state.messages.length + requestInfoCount,
-                          itemBuilder: (_, i) {
-                            // Request info tile at the top (last index in reverse list)
-                            if (isRequest && i == state.messages.length) {
-                              return _RequestInfoTile(conv: state.conversation);
-                            }
-                            final msg = state.messages[i];
-                            // An optimistic bubble normally carries the signed-in user
-                            // as its sender, so the usual check works. The fallback is
-                            // for the case where the stored user id was unavailable
-                            // when the bubble was built: only our own sends have a
-                            // client id, and only an unattributed one has no sender.
-                            final isMe =
-                                msg.sender?.id == _myId ||
-                                (msg.clientId != null && msg.sender == null);
-                            // Newest first, so the older neighbour is the next one.
-                            final older = i + 1 < state.messages.length
-                                ? state.messages[i + 1]
-                                : null;
-                            final newer = i > 0 ? state.messages[i - 1] : null;
-                            final startsDay =
-                                older == null ||
-                                !_isSameDay(older.createdAt, msg.createdAt);
-                            final startsRun =
-                                startsDay || !_isSameRun(older, msg);
-                            final endsRun =
-                                newer == null ||
-                                !_isSameDay(newer.createdAt, msg.createdAt) ||
-                                !_isSameRun(msg, newer);
-                            final row = AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              padding: EdgeInsets.fromLTRB(
-                                16.w,
-                                3.h,
-                                16.w,
-                                endsRun ? 8.h : 3.h,
-                              ),
-                              decoration: BoxDecoration(
-                                // Tints the message a reply's quote just jumped to, so
-                                // it's findable among bubbles that otherwise look alike.
-                                color: _highlightedMessageId == msg.id
-                                    ? RiffPalette.accent.withValues(alpha: 0.14)
-                                    : RiffPalette.accent.withValues(alpha: 0),
-                              ),
-                              child: MessageBubble(
-                                message: msg,
-                                isMe: isMe,
-                                showSender: conv.isGroup,
-                                startsRun: startsRun,
-                                endsRun: endsRun,
-                                showStatus: isMe,
-                                myId: _myId,
-                                onReactionTap: msg.isDeleted
-                                    ? null
-                                    : (emoji) => ctx
-                                          .read<ChatCubit>()
-                                          .toggleReaction(msg.id, emoji),
-                                onRetry: msg.hasFailed
-                                    ? () => ctx.read<ChatCubit>().retryMessage(
-                                        msg.clientId!,
-                                      )
-                                    : null,
-                                // Nothing to offer while a send is still in flight, or
-                                // once the message is gone: reacting to — or deleting
-                                // "for everyone" — a message the server has never
-                                // heard of means nothing.
-                                onQuoteTap: _jumpToMessage,
-                                // A message still in flight has no server id to quote,
-                                // and a deleted one has nothing left to answer.
-                                onSwipeReply:
-                                    msg.isPending ||
-                                        msg.hasFailed ||
-                                        msg.isDeleted
-                                    ? null
-                                    : () => ctx.read<ChatCubit>().startReplying(
-                                        msg,
-                                      ),
-                                onLongPress: msg.isPending || msg.isDeleted
-                                    ? null
-                                    : () => msg.hasFailed
-                                          ? _showFailedOptions(
-                                              ctx,
-                                              msg.clientId!,
-                                            )
-                                          : _showMessageOptions(
-                                              ctx,
-                                              msg,
-                                              isMe: isMe,
-                                            ),
-                              ),
-                            );
-                            if (!startsDay) return row;
-                            return Column(
-                              children: [
-                                _DayLabel(day: msg.createdAt),
-                                row,
-                              ],
-                            );
-                          },
-                        ),
-                ),
-                // Typing indicator (only for accepted chats)
-                if (!isRequest)
-                  BlocBuilder<ChatCubit, ChatState>(
-                    builder: (_, s) {
-                      if (s is! ChatLoaded) return const SizedBox.shrink();
-                      final anyTyping = s.typingUsers.entries.any(
-                        (e) => e.value && e.key != _myId,
-                      );
-                      if (!anyTyping) return const SizedBox.shrink();
-                      return Padding(
-                        padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _TypingDots(),
-                        ),
-                      );
-                    },
+      body: RiffColumn(
+        child: BlocConsumer<ChatCubit, ChatState>(
+          listenWhen: (prev, cur) {
+            if (cur is ChatDeleted) return true;
+            // Scroll to bottom only when a new message arrives at the front
+            if (prev is ChatLoaded && cur is ChatLoaded) {
+              return cur.messages.isNotEmpty &&
+                  (prev.messages.isEmpty ||
+                      cur.messages.first.id != prev.messages.first.id);
+            }
+            return cur is ChatLoaded && prev is ChatLoading;
+          },
+          listener: (ctx, state) {
+            if (state is ChatDeleted) {
+              if (_declining) return;
+              ctx.read<ChatsListCubit>().removeConversation(
+                widget.conversation.id,
+              );
+              Navigator.pop(ctx);
+              showRiffSnack(
+                ctx,
+                S.of(ctx).conversationDeleted,
+                icon: RiffIcons.check,
+              );
+              return;
+            }
+            _scrollToBottom();
+          },
+          builder: (ctx, state) {
+            if (state is ChatLoading) {
+              return const _LoadingThread();
+            }
+            if (state is ChatError) {
+              return RiffEmptyState(
+                art: RiffArt.techno,
+                title: S.of(ctx).somethingWentWrong,
+                body: S.of(ctx).checkConnectionTryAgain,
+                actionLabel: S.of(ctx).retryBtn,
+                onAction: () => ctx.read<ChatCubit>().open(widget.conversation),
+              );
+            }
+            if (state is ChatLoaded) {
+              final isRequest = state.conversation.isRequest;
+              // Extra slot at the end (top in reverse) for the request info tile
+              final requestInfoCount = isRequest ? 1 : 0;
+              return Column(
+                children: [
+                  // Say so when this history came off disk rather than the server.
+                  if (state.isFromCache) const OfflineCachedNotice(),
+                  Expanded(
+                    child: state.messages.isEmpty && !isRequest
+                        ? RiffEmptyState(
+                            art: conv.isGroup
+                                ? RiffArt.jazz
+                                : RiffArt.saxophone,
+                            title: conv.isGroup
+                                ? S.of(ctx).groupStartTitle
+                                : S.of(ctx).chatStartTitle,
+                            body: conv.isGroup
+                                ? S.of(ctx).groupStartBody
+                                : S.of(ctx).chatStartBody(conv.displayName),
+                          )
+                        : ListView.builder(
+                            controller: _scrollCtrl,
+                            reverse:
+                                true, // index 0 at bottom → newest visible without scrolling
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                            itemCount: state.messages.length + requestInfoCount,
+                            itemBuilder: (_, i) {
+                              // Request info tile at the top (last index in reverse list)
+                              if (isRequest && i == state.messages.length) {
+                                return _RequestInfoTile(
+                                  conv: state.conversation,
+                                );
+                              }
+                              final msg = state.messages[i];
+                              // An optimistic bubble normally carries the signed-in user
+                              // as its sender, so the usual check works. The fallback is
+                              // for the case where the stored user id was unavailable
+                              // when the bubble was built: only our own sends have a
+                              // client id, and only an unattributed one has no sender.
+                              final isMe =
+                                  msg.sender?.id == _myId ||
+                                  (msg.clientId != null && msg.sender == null);
+                              // Newest first, so the older neighbour is the next one.
+                              final older = i + 1 < state.messages.length
+                                  ? state.messages[i + 1]
+                                  : null;
+                              final newer = i > 0
+                                  ? state.messages[i - 1]
+                                  : null;
+                              final startsDay =
+                                  older == null ||
+                                  !_isSameDay(older.createdAt, msg.createdAt);
+                              final startsRun =
+                                  startsDay || !_isSameRun(older, msg);
+                              final endsRun =
+                                  newer == null ||
+                                  !_isSameDay(newer.createdAt, msg.createdAt) ||
+                                  !_isSameRun(msg, newer);
+                              final row = AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                padding: EdgeInsets.fromLTRB(
+                                  16.w,
+                                  3.h,
+                                  16.w,
+                                  endsRun ? 8.h : 3.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  // Tints the message a reply's quote just jumped to, so
+                                  // it's findable among bubbles that otherwise look alike.
+                                  color: _highlightedMessageId == msg.id
+                                      ? RiffPalette.accent.withValues(
+                                          alpha: 0.14,
+                                        )
+                                      : RiffPalette.accent.withValues(alpha: 0),
+                                ),
+                                child: MessageBubble(
+                                  message: msg,
+                                  isMe: isMe,
+                                  showSender: conv.isGroup,
+                                  startsRun: startsRun,
+                                  endsRun: endsRun,
+                                  showStatus: isMe,
+                                  myId: _myId,
+                                  onReactionTap: msg.isDeleted
+                                      ? null
+                                      : (emoji) => ctx
+                                            .read<ChatCubit>()
+                                            .toggleReaction(msg.id, emoji),
+                                  onRetry: msg.hasFailed
+                                      ? () => ctx
+                                            .read<ChatCubit>()
+                                            .retryMessage(msg.clientId!)
+                                      : null,
+                                  // Nothing to offer while a send is still in flight, or
+                                  // once the message is gone: reacting to — or deleting
+                                  // "for everyone" — a message the server has never
+                                  // heard of means nothing.
+                                  onQuoteTap: _jumpToMessage,
+                                  // A message still in flight has no server id to quote,
+                                  // and a deleted one has nothing left to answer.
+                                  onSwipeReply:
+                                      msg.isPending ||
+                                          msg.hasFailed ||
+                                          msg.isDeleted
+                                      ? null
+                                      : () => ctx
+                                            .read<ChatCubit>()
+                                            .startReplying(msg),
+                                  onLongPress: msg.isPending || msg.isDeleted
+                                      ? null
+                                      : () => msg.hasFailed
+                                            ? _showFailedOptions(
+                                                ctx,
+                                                msg.clientId!,
+                                              )
+                                            : _showMessageOptions(
+                                                ctx,
+                                                msg,
+                                                isMe: isMe,
+                                              ),
+                                ),
+                              );
+                              if (!startsDay) return row;
+                              return Column(
+                                children: [
+                                  _DayLabel(day: msg.createdAt),
+                                  row,
+                                ],
+                              );
+                            },
+                          ),
                   ),
-                // Accept/Decline banner for requests; normal input for accepted chats
-                if (isRequest)
-                  _RequestActionBar(
-                    onAccept: () => _handleAccept(ctx),
-                    onDecline: () => _handleDecline(ctx),
-                  )
-                else
-                  ChatInputBar(cubit: ctx.read<ChatCubit>()),
-              ],
-            );
-          }
-          return const SizedBox();
-        },
+                  // Typing indicator (only for accepted chats)
+                  if (!isRequest)
+                    BlocBuilder<ChatCubit, ChatState>(
+                      builder: (_, s) {
+                        if (s is! ChatLoaded) return const SizedBox.shrink();
+                        final anyTyping = s.typingUsers.entries.any(
+                          (e) => e.value && e.key != _myId,
+                        );
+                        if (!anyTyping) return const SizedBox.shrink();
+                        return Padding(
+                          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _TypingDots(),
+                          ),
+                        );
+                      },
+                    ),
+                  // Accept/Decline banner for requests; normal input for accepted chats
+                  if (isRequest)
+                    _RequestActionBar(
+                      onAccept: () => _handleAccept(ctx),
+                      onDecline: () => _handleDecline(ctx),
+                    )
+                  else
+                    ChatInputBar(cubit: ctx.read<ChatCubit>()),
+                ],
+              );
+            }
+            return const SizedBox();
+          },
+        ),
       ),
     );
   }

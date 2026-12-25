@@ -381,13 +381,13 @@ class _ReelItemState extends State<ReelItem> {
             ),
           Positioned(
             top: padding.top,
-            left: 0,
-            right: 0,
+            left: padding.left,
+            right: padding.right,
             child: _topBar(context),
           ),
           Positioned(
-            left: 0,
-            right: 0,
+            left: padding.left,
+            right: padding.right,
             bottom: padding.bottom,
             child: Column(
               children: [

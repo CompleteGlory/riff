@@ -13,6 +13,7 @@ import 'package:riff/features/home/feed/Ui/post_detail_screen.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_tile.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Parts shared by your own profile and everyone else's.
 
@@ -87,7 +88,8 @@ class ProfileStage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RiffPalette.of(context);
     final url = MediaUrl.resolve(imageUrl);
-    final top = MediaQuery.paddingOf(context).top;
+    final safe = MediaQuery.paddingOf(context);
+    final top = safe.top;
     return SliverAppBar(
       pinned: true,
       automaticallyImplyLeading: false,
@@ -126,7 +128,7 @@ class ProfileStage extends StatelessWidget {
                   )
                 : FlexibleSpaceBar(
                     collapseMode: CollapseMode.pin,
-                    background: _picture(context, url, top),
+                    background: _picture(context, url, safe),
                   ),
           );
         },
@@ -135,7 +137,11 @@ class ProfileStage extends StatelessWidget {
     );
   }
 
-  Widget _picture(BuildContext context, String? url, double top) {
+  Widget _picture(BuildContext context, String? url, EdgeInsets safe) {
+    final top = safe.top;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final start = 16.w + (rtl ? safe.right : safe.left);
+    final end = 16.w + (rtl ? safe.left : safe.right);
     final art = RiffArt.forPerson(seed);
     const ink = Colors.white;
     // The room takes on the colour of the record that is playing in it.
@@ -183,8 +189,8 @@ class ProfileStage extends StatelessWidget {
           ),
         ],
         PositionedDirectional(
-          start: 16.w,
-          end: 16.w,
+          start: start,
+          end: end,
           bottom: 20.h,
           // The stage has a fixed height, so its type stops growing before it
           // would run out of room. The rest of the page scales in full.
@@ -238,7 +244,7 @@ class ProfileStage extends StatelessWidget {
         ),
         if (notice != null)
           PositionedDirectional(
-            start: 16.w,
+            start: start,
             top: top + 13,
             child: Container(
               constraints: BoxConstraints(maxWidth: 260.w),
@@ -358,6 +364,23 @@ class ProfileCounts extends StatelessWidget {
   }
 }
 
+/// The buttons under a profile's numbers. A button as wide as an open iPhone
+/// Duo looks like a bar, so they stop growing.
+class ProfileActions extends StatelessWidget {
+  const ProfileActions({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 440),
+      child: child,
+    ),
+  );
+}
+
 class ProfileBio extends StatelessWidget {
   const ProfileBio(this.bio, {super.key});
 
@@ -407,7 +430,7 @@ class ProfilePosts extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 10.w),
       sliver: SliverGrid.builder(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+          crossAxisCount: riffGridColumns(context, 2),
           crossAxisSpacing: 8.w,
           mainAxisSpacing: 8.w,
         ),
@@ -547,7 +570,7 @@ class _GridBlocks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GridView.count(
-    crossAxisCount: 2,
+    crossAxisCount: riffGridColumns(context, 2),
     mainAxisSpacing: 8.w,
     crossAxisSpacing: 8.w,
     shrinkWrap: true,

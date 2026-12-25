@@ -23,7 +23,15 @@ platform :android do
       release_notes: <<~RELEASE_NOTES
         Version 1.0.22
 
-        Date: 2026-12-25 (build 10030)
+        Date: 2026-12-25 (build 10031)
+
+        iPhone Duo
+
+        - Riff now fits the iPhone Duo, closed, half open and fully open,
+          and rearranges itself when you open or close the phone.
+        - Nothing sits under the camera and clock at the side.
+        - On wide screens, profiles and search show more posts across, and
+          the feed, chats and settings stay in a readable column.
 
         New look
 

@@ -7,6 +7,7 @@ import 'package:riff/core/widgets/music_icon.dart';
 import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_record.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Building blocks of the redesign, shared by every screen that has moved to it.
 
@@ -652,23 +653,25 @@ class RiffFormPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: RiffPalette.of(context).background,
     appBar: RiffAppBar(title: title),
-    body: SafeArea(
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 20.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+    body: RiffColumn(
+      child: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 20.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
-            child: SizedBox(width: double.infinity, child: action),
-          ),
-        ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
+              child: SizedBox(width: double.infinity, child: action),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -1138,6 +1141,7 @@ Future<bool> showRiffConfirm(
     builder: (context) => Dialog(
       backgroundColor: p.surface,
       insetPadding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 24.h),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.r)),
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(22.w, 24.h, 22.w, 18.h),

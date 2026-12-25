@@ -17,6 +17,7 @@ import 'package:riff/features/home/search/logic/search_cubit.dart';
 import 'package:riff/features/home/search/logic/search_state.dart';
 import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 // The values the API filters by, so they are not translated.
 const _genres = [
@@ -365,11 +366,12 @@ const _gap = 6.0;
 /// Clear of the screen's edges, like every other card.
 const _edge = EdgeInsets.symmetric(horizontal: 10);
 
-const _threeAcross = SliverGridDelegateWithFixedCrossAxisCount(
-  crossAxisCount: 3,
-  crossAxisSpacing: _gap,
-  mainAxisSpacing: _gap,
-);
+SliverGridDelegate _tiles(BuildContext context) =>
+    SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: riffGridColumns(context, 3),
+      crossAxisSpacing: _gap,
+      mainAxisSpacing: _gap,
+    );
 
 class _PostGrid extends StatelessWidget {
   const _PostGrid({required this.posts, required this.onOpen});
@@ -381,7 +383,7 @@ class _PostGrid extends StatelessWidget {
   Widget build(BuildContext context) => SliverPadding(
     padding: _edge,
     sliver: SliverGrid.builder(
-      gridDelegate: _threeAcross,
+      gridDelegate: _tiles(context),
       itemCount: posts.length,
       itemBuilder: (_, i) => PostTile(
         key: ValueKey(posts[i].id),
@@ -405,11 +407,21 @@ class _Mosaic extends StatelessWidget {
     padding: _edge,
     sliver: SliverLayoutBuilder(
       builder: (context, constraints) {
-        final cell = (constraints.crossAxisExtent - 2 * _gap) / 3;
+        final across = riffGridColumns(context, 3);
+        final cell =
+            (constraints.crossAxisExtent - (across - 1) * _gap) / across;
+        // One large picture with small ones stacked beside it, then a plain row.
+        final inLarge = 1 + 2 * (across - 2);
+        final blocks = <List<Post>>[];
+        for (var i = 0; i < posts.length;) {
+          final size = blocks.length.isEven ? inLarge : across;
+          blocks.add(posts.skip(i).take(size).toList());
+          i += size;
+        }
         return SliverList.builder(
-          itemCount: (posts.length / 3).ceil(),
+          itemCount: blocks.length,
           itemBuilder: (_, block) {
-            final group = posts.skip(block * 3).take(3).toList();
+            final group = blocks[block];
             Widget tile(int i, {double span = 1}) => SizedBox(
               width: cell * span + (span - 1) * _gap,
               height: cell * span + (span - 1) * _gap,
@@ -421,22 +433,22 @@ class _Mosaic extends StatelessWidget {
               ),
             );
             final Widget row;
-            if (block.isEven && group.length == 3) {
+            if (block.isEven && group.length == inLarge) {
               final large = tile(0, span: 2);
-              final small = Column(
-                children: [
-                  tile(1),
-                  const SizedBox(height: _gap),
-                  tile(2),
-                ],
-              );
+              final small = [
+                for (var i = 1; i < group.length; i += 2)
+                  Column(spacing: _gap, children: [tile(i), tile(i + 1)]),
+              ];
               row = Row(
                 spacing: _gap,
-                children: block % 4 == 0 ? [large, small] : [small, large],
+                children: block % 4 == 0
+                    ? [large, ...small]
+                    : [...small, large],
               );
             } else {
-              row = Row(
+              row = Wrap(
                 spacing: _gap,
+                runSpacing: _gap,
                 children: [for (var i = 0; i < group.length; i++) tile(i)],
               );
             }
@@ -521,7 +533,7 @@ class _GridSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GridView.builder(
     padding: _edge,
-    gridDelegate: _threeAcross,
+    gridDelegate: _tiles(context),
     itemCount: 18,
     itemBuilder: (context, _) => DecoratedBox(
       decoration: BoxDecoration(

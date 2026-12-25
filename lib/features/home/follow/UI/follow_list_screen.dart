@@ -13,6 +13,7 @@ import 'package:riff/features/home/follow/data/repos/follow_repo.dart';
 import 'package:riff/features/home/follow/logic/cubit/follow_cubit.dart';
 import 'package:riff/features/home/user_profile/ui/user_profile_screen.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Which list of people the screen is showing.
 ///
@@ -159,52 +160,54 @@ class _FollowListScreenState extends State<FollowListScreen> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: RiffAppBar(title: title),
-      body: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 8.h),
-            child: RiffSearchField(
-              controller: _searchController,
-              hint: s.searchHintFollow,
-              onChanged: (v) => setState(() => _query = v),
+      body: RiffColumn(
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 8.h),
+              child: RiffSearchField(
+                controller: _searchController,
+                hint: s.searchHintFollow,
+                onChanged: (v) => setState(() => _query = v),
+              ),
             ),
-          ),
-          Expanded(
-            child: FutureBuilder<List<FollowUser>>(
-              future: _future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const _Loading();
-                }
-                if (snapshot.hasError) {
-                  return RiffEmptyState(
-                    art: RiffArt.techno,
-                    title: s.failedToLoad,
-                    body: s.checkConnectionTryAgain,
-                    actionLabel: s.retryBtn,
-                    onAction: () => setState(_load),
+            Expanded(
+              child: FutureBuilder<List<FollowUser>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const _Loading();
+                  }
+                  if (snapshot.hasError) {
+                    return RiffEmptyState(
+                      art: RiffArt.techno,
+                      title: s.failedToLoad,
+                      body: s.checkConnectionTryAgain,
+                      actionLabel: s.retryBtn,
+                      onAction: () => setState(_load),
+                    );
+                  }
+                  if (_allUsers.isEmpty) return _empty(s);
+                  final visible = _filtered;
+                  if (visible.isEmpty) {
+                    return RiffEmptyState(
+                      art: RiffArt.hang,
+                      title: s.noResultsForQueryShort(_query.trim()),
+                      body: s.tryDifferentName,
+                    );
+                  }
+                  return ListView.builder(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.paddingOf(context).bottom + 16.h,
+                    ),
+                    itemCount: visible.length,
+                    itemBuilder: (_, i) => _row(visible[i]),
                   );
-                }
-                if (_allUsers.isEmpty) return _empty(s);
-                final visible = _filtered;
-                if (visible.isEmpty) {
-                  return RiffEmptyState(
-                    art: RiffArt.hang,
-                    title: s.noResultsForQueryShort(_query.trim()),
-                    body: s.tryDifferentName,
-                  );
-                }
-                return ListView.builder(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom + 16.h,
-                  ),
-                  itemCount: visible.length,
-                  itemBuilder: (_, i) => _row(visible[i]),
-                );
-              },
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

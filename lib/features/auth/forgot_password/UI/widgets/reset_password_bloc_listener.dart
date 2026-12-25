@@ -7,6 +7,7 @@ import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/auth/forgot_password/logic/cubit/forgot_password_cubit.dart';
 import 'package:riff/features/auth/forgot_password/logic/cubit/forgot_password_state.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Ends the reset once the new password is saved.
 class ResetPasswordBlocListener extends StatelessWidget {
@@ -43,29 +44,31 @@ class PasswordUpdatedScreen extends StatelessWidget {
     final s = S.of(context);
     return Scaffold(
       backgroundColor: RiffPalette.of(context).background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: RiffEmptyState(
-                art: RiffArt.guitar,
-                title: s.successTitle,
-                body: s.passwordUpdatedSuccessfully,
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
-              child: SizedBox(
-                width: double.infinity,
-                child: RiffButton(
-                  label: s.proceedToLogin,
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).pushNamedAndRemoveUntil(Routes.login, (_) => false),
+      body: RiffColumn(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: RiffEmptyState(
+                  art: RiffArt.guitar,
+                  title: s.successTitle,
+                  body: s.passwordUpdatedSuccessfully,
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: RiffButton(
+                    label: s.proceedToLogin,
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pushNamedAndRemoveUntil(Routes.login, (_) => false),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

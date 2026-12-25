@@ -7,6 +7,7 @@ import 'package:riff/core/widgets/riff_icon.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/settings/logic/cubit/language_cubit.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -20,26 +21,31 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: RiffPalette.of(context).background,
       appBar: RiffAppBar(title: s.appSettingsTitle),
-      body: ListView(
-        padding: EdgeInsets.only(bottom: 24.h),
-        children: [
-          RiffSectionLabel(s.appearanceSection),
-          RiffTile(
-            icon: RiffIcons.moon,
-            title: s.darkMode,
-            subtitle: dark ? s.darkModeOn : s.darkModeOff,
-            trailing: RiffSwitch(value: dark, onChanged: (_) => toggleTheme()),
-            onTap: toggleTheme,
-          ),
-          RiffSectionLabel(s.languageSection),
-          RiffTile(icon: RiffIcons.globe, title: s.appLanguage),
-          // Under the title, not beside it: the names don't fit there with
-          // large text.
-          Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(54.w, 2.h, 16.w, 0),
-            child: const _LanguageSwitch(),
-          ),
-        ],
+      body: RiffColumn(
+        child: ListView(
+          padding: EdgeInsets.only(bottom: 24.h),
+          children: [
+            RiffSectionLabel(s.appearanceSection),
+            RiffTile(
+              icon: RiffIcons.moon,
+              title: s.darkMode,
+              subtitle: dark ? s.darkModeOn : s.darkModeOff,
+              trailing: RiffSwitch(
+                value: dark,
+                onChanged: (_) => toggleTheme(),
+              ),
+              onTap: toggleTheme,
+            ),
+            RiffSectionLabel(s.languageSection),
+            RiffTile(icon: RiffIcons.globe, title: s.appLanguage),
+            // Under the title, not beside it: the names don't fit there with
+            // large text.
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(54.w, 2.h, 16.w, 0),
+              child: const _LanguageSwitch(),
+            ),
+          ],
+        ),
       ),
     );
   }

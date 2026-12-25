@@ -6,6 +6,7 @@ import 'package:riff/features/home/feed/Ui/widgets/feed/feed_screen_body.dart';
 import 'package:riff/features/home/feed/logic/cubit/feed/feed_cubit.dart';
 import 'package:riff/features/home/core/logic/cubit/home_cubit.dart';
 import 'package:riff/features/home/core/logic/cubit/home_state.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 class FeedScreen extends StatelessWidget {
   const FeedScreen({super.key});
@@ -25,7 +26,10 @@ class FeedScreen extends StatelessWidget {
               before.index != 0,
           listener: (context, _) =>
               context.read<FeedCubit>().getPosts(refresh: true),
-          child: const FeedScreenBody(),
+          child: RiffColumn(
+            maxWidth: riffPostColumn(context),
+            child: const FeedScreenBody(),
+          ),
         ),
       ),
     );

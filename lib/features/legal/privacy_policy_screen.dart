@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:riff/core/themes/riff_palette.dart';
 import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Full Privacy Policy screen.
 /// Opened from the signup flow (TermsAndConditionsText) and from the app drawer.
@@ -13,7 +14,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: RiffPalette.of(context).background,
     appBar: RiffAppBar(title: S.of(context).privacyPolicyScreenTitle),
-    body: const PrivacyPolicyBody(),
+    body: RiffColumn(child: const PrivacyPolicyBody()),
   );
 }
 

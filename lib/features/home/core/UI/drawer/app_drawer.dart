@@ -58,12 +58,18 @@ class AppDrawer extends StatelessWidget {
     final s = S.of(context);
     final p = RiffPalette.of(context);
 
+    final safe = MediaQuery.paddingOf(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return Drawer(
       backgroundColor: p.background,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(),
-      width: 320.w,
+      // The menu only meets the edge it slides in from. An iPhone Duo keeps its
+      // camera on the right, which the menu reaches in Arabic alone.
+      width: 320.w + (rtl ? safe.right : safe.left),
       child: SafeArea(
+        left: !rtl,
+        right: rtl,
         child: BlocBuilder<HomeCubit, HomeState>(
           builder: (context, _) {
             final home = context.read<HomeCubit>();

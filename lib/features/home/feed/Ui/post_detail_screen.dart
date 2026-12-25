@@ -8,6 +8,7 @@ import 'package:riff/core/widgets/riff_ui.dart';
 import 'package:riff/features/home/feed/Ui/widgets/post/post_item.dart';
 import 'package:riff/features/home/feed/data/models/post.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// One post on a screen of its own.
 class PostDetailScreen extends StatefulWidget {
@@ -62,10 +63,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: RiffPalette.of(context).background,
     appBar: RiffAppBar(title: S.of(context).postScreenTitle),
-    body: SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        child: PostItem(post: _post, disableTap: true),
+    body: RiffColumn(
+      maxWidth: riffPostColumn(context),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: PostItem(post: _post, disableTap: true),
+        ),
       ),
     ),
   );

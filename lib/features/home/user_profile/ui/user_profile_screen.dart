@@ -306,43 +306,54 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     onPressed: () => _showMenu(profile.username),
                   ),
           ),
-          SliverToBoxAdapter(
-            child: NowPlayingCard(isOwnProfile: false, userId: profile.id),
-          ),
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ProfileCounts(
-                  posts: profile.postsCount,
-                  followers: profile.followersCount,
-                  following: profile.followingCount,
-                  onFollowers: list(FollowListType.followers),
-                  onFollowing: list(FollowListType.following),
+          SliverSafeArea(
+            top: false,
+            bottom: false,
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: NowPlayingCard(
+                    isOwnProfile: false,
+                    userId: profile.id,
+                  ),
                 ),
-                ProfileBio(profile.bio),
-                if (!_isMe) _actions(profile),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
-                  child: tags.isEmpty ? null : MusicTags(tags),
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ProfileCounts(
+                        posts: profile.postsCount,
+                        followers: profile.followersCount,
+                        following: profile.followingCount,
+                        onFollowers: list(FollowListType.followers),
+                        onFollowing: list(FollowListType.following),
+                      ),
+                      ProfileBio(profile.bio),
+                      if (!_isMe) _actions(profile),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
+                        child: tags.isEmpty ? null : MusicTags(tags),
+                      ),
+                      if (tags.isNotEmpty) SizedBox(height: 16.h),
+                    ],
+                  ),
                 ),
-                if (tags.isNotEmpty) SizedBox(height: 16.h),
+                if (canSeeInside)
+                  ProfilePosts(posts: state.posts)
+                else
+                  SliverToBoxAdapter(
+                    child: ProfileNote(
+                      icon: RiffIcons.lock,
+                      title: s.accountIsPrivate,
+                      body: s.onlyFollowersSeePosts,
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: MediaQuery.paddingOf(context).bottom + 24.h,
+                  ),
+                ),
               ],
-            ),
-          ),
-          if (canSeeInside)
-            ProfilePosts(posts: state.posts)
-          else
-            SliverToBoxAdapter(
-              child: ProfileNote(
-                icon: RiffIcons.lock,
-                title: s.accountIsPrivate,
-                body: s.onlyFollowersSeePosts,
-              ),
-            ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: MediaQuery.paddingOf(context).bottom + 24.h,
             ),
           ),
         ],
@@ -370,23 +381,25 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     };
     final canMessage =
         profile.followStatus == 'following' || profile.isFollowingMe;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
-      child: Row(
-        children: [
-          Expanded(child: follow),
-          if (canMessage) ...[
-            SizedBox(width: 8.w),
-            Expanded(
-              child: RiffButton(
-                label: s.messageBtn,
-                kind: RiffButtonKind.quiet,
-                loading: _openingChat,
-                onPressed: _openChat,
+    return ProfileActions(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+        child: Row(
+          children: [
+            Expanded(child: follow),
+            if (canMessage) ...[
+              SizedBox(width: 8.w),
+              Expanded(
+                child: RiffButton(
+                  label: s.messageBtn,
+                  kind: RiffButtonKind.quiet,
+                  loading: _openingChat,
+                  onPressed: _openChat,
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

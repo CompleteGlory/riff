@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 import 'package:riff/core/di/dependency_injection.dart';
 import 'package:riff/core/themes/app_theme.dart';
 import 'package:riff/features/home/chat/UI/chat_detail_screen.dart';
@@ -18,6 +18,9 @@ import 'package:riff/features/home/chat/logic/cubit/user_search_cubit.dart';
 import 'package:riff/features/home/search/data/models/search_user.dart';
 import 'package:riff/features/home/search/data/repos/search_repo.dart';
 import 'package:riff/generated/l10n.dart';
+
+import '../../../../helpers/pump_screen.dart'
+    show duoClosed, duoOpen, useWindow;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_fixtures.dart';
@@ -63,14 +66,10 @@ void main() {
     double textScale = 1,
     Size size = const Size(393, 852),
   }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useWindow(tester, size);
     await tester.pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(375, 812),
-        minTextAdapt: true,
-        builder: (_, __) => MultiBlocProvider(
+      RiffScale(
+        builder: (_) => MultiBlocProvider(
           providers: [
             BlocProvider<ChatsListCubit>(
               create: (_) => FakeChatsListCubit(
@@ -382,6 +381,8 @@ void main() {
     };
     const settings = <String, (Brightness, String, double, Size)>{
       'dark': (Brightness.dark, 'en', 1, Size(393, 852)),
+      'iPhone Duo closed': (Brightness.dark, 'en', 1.0, duoClosed),
+      'iPhone Duo open': (Brightness.dark, 'en', 1.0, duoOpen),
       'light, small phone, large text': (
         Brightness.light,
         'en',

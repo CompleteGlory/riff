@@ -14,10 +14,12 @@ import 'package:riff/features/home/feed/Ui/widgets/post/fullscsreen_image.dart';
 import 'package:riff/features/social_share/UI/widgets/link_preview_card.dart';
 import 'package:riff/features/social_share/data/models/link_preview.dart';
 import 'package:riff/generated/l10n.dart';
+import 'package:riff/core/widgets/riff_layout.dart';
 
 /// Bubbles never grow past this, so a long message still reads as one side of
 /// a conversation.
-double get _maxBubbleWidth => 276.w;
+double get _maxBubbleWidth =>
+    ScreenUtil().screenWidth >= kRiffWide ? 420 : 276.w;
 
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
